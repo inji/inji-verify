@@ -72,14 +72,14 @@ const VcDetailsGrid: React.FC<VcDetailsGridProps> = ({
   orderedDetails,
   vc
 }) => {
-  const BIOMETRIC_KEYS = ["face", "portrait", "signature_usual_mark"].map((key) => key.toLowerCase());
+  const BIOMETRIC_KEYS = new Set(["face", "portrait", "signature_usual_mark"]);
   const detailKey = (key: string) => key.split(".").pop()?.toLocaleLowerCase() ?? key.toLocaleLowerCase();
 
   const biometricItems = orderedDetails.filter((item) =>
-    BIOMETRIC_KEYS.includes(detailKey(item.key))
+    BIOMETRIC_KEYS.has(detailKey(item.key))
   );
   const otherItems = orderedDetails.filter(
-    (item) => !BIOMETRIC_KEYS.includes(detailKey(item.key))
+    (item) => !BIOMETRIC_KEYS.has(detailKey(item.key))
   );
 
   const renderingItems = [...biometricItems, ...otherItems];
@@ -87,7 +87,7 @@ const VcDetailsGrid: React.FC<VcDetailsGridProps> = ({
   return (
     <div className="grid relative lg:grid-cols-12 lg:gap-y-4">
       {renderingItems.map((label, index) => {
-        const isImage = BIOMETRIC_KEYS.includes(detailKey(label.key));
+        const isImage = BIOMETRIC_KEYS.has(detailKey(label.key));
         const isEven = index % 2 === 0;
         const normalizeKey = (key: string) => key.toLowerCase().trim();
         const disclosedClaims =
