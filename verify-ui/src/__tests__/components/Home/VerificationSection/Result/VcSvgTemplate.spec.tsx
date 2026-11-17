@@ -81,4 +81,56 @@ describe("VcSvgTemplate", () => {
 
     await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.any(Error)));
   });
+
+  test("preserves standard Mustache section closing tags", async () => {
+    const actualMustache = jest.requireActual("mustache") as typeof Mustache;
+    mockedMustache.mockImplementation((template: string, view: any) =>
+      actualMustache.render(template, view)
+    );
+    mockedFetch.mockResolvedValue(`
+      <svg xmlns="http://www.w3.org/2000/svg">
+        {{#credentialSubject}}
+          <text id="full-name">{{fullName}}</text>
+        {{/credentialSubject}}
+      </svg>
+    `);
+
+    const sectionVc = { credentialSubject: { fullName: "Alice Smith" } };
+    const { container } = render(
+      <VcSvgTemplate vc={sectionVc} templateUrl="sections.svg" />
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector("#full-name")).toBeInTheDocument();
+    });
+    expect(container.querySelector("#full-name")?.textContent).toBe("Alice Smith");
+  });
+
+  test("converts JSON Pointer paths while preserving Mustache sections", async () => {
+    const actualMustache = jest.requireActual("mustache") as typeof Mustache;
+    mockedMustache.mockImplementation((template: string, view: any) =>
+      actualMustache.render(template, view)
+    );
+    mockedFetch.mockResolvedValue(`
+      <svg xmlns="http://www.w3.org/2000/svg">
+        <text id="policy">{{/credentialSubject/policyNumber}}</text>
+        {{#credentialSubject}}
+          <text id="full-name">{{fullName}}</text>
+        {{/credentialSubject}}
+      </svg>
+    `);
+
+    const sectionVc = {
+      credentialSubject: { fullName: "Alice Smith", policyNumber: "POL-12345" },
+    };
+    const { container } = render(
+      <VcSvgTemplate vc={sectionVc} templateUrl="pointer.svg" />
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector("#policy")).toBeInTheDocument();
+    });
+    expect(container.querySelector("#policy")?.textContent).toBe("POL-12345");
+    expect(container.querySelector("#full-name")?.textContent).toBe("Alice Smith");
+  });
 });
