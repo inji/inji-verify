@@ -7,7 +7,7 @@ import {
 } from "../../../redux/features/verification/verification.slice";
 import { raiseAlert } from "../../../redux/features/alerts/alerts.slice";
 import { QRCodeVerification } from "@injistack/react-inji-verify-sdk";
-import { getClientId, isVPSubmissionSupported, vcVerificationV2Request} from "../../../utils/commonUtils";
+import { getClientId, isVPSubmissionSupported, vcStatusFromVerificationResponse, vcVerificationV2Request} from "../../../utils/commonUtils";
 
 function QrScanner({ onClose, scannerActive }: {
   onClose: () => void;
@@ -24,9 +24,7 @@ function QrScanner({ onClose, scannerActive }: {
 const handleOnVCProcessed = (data: any[]) => {
         const vc = data[0].vc;
         const verificationResponse = data[0].verificationResponse;
-    const vcStatus = verificationResponse.verificationStatus ??
-        verificationResponse.vcResults?.[0]?.vcStatus ??
-        verificationResponse.vpResultStatus;
+        const vcStatus = vcStatusFromVerificationResponse(verificationResponse);
 
         dispatch(verificationComplete({verificationResult: {
                     vc,
@@ -51,11 +49,11 @@ const handleOnVCProcessed = (data: any[]) => {
       <div className="w-full h-full lg:h-auto lg:w-full flex items-center justify-center rounded-lg overflow-hidden">
         <QRCodeVerification
           scannerActive={scannerActive}
-          verifyServiceUrl={window.location.origin + window._env_.VERIFY_SERVICE_API_URL}
+          verifyServiceUrl={globalThis.location.origin + globalThis._env_.VERIFY_SERVICE_API_URL}
           isEnableUpload={false}
           onVCProcessed={handleOnVCProcessed}
           onClose={onClose}
-          onError={(error) => {
+          onError={(error: Error | { errorCode?: string; errorMessage?: string }) => {
             if (error instanceof Error && error.name === "NotAllowedError") {
               setIsCameraBlocked(true);
             } else {

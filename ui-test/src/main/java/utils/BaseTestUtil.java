@@ -80,13 +80,23 @@ public class BaseTestUtil {
         return mobileEmulation;
     }
 
-    protected ChromeOptions getLocalChromeOptions(boolean scanMode, boolean mobileView) {
+    protected ChromeOptions getLocalChromeOptions(boolean scanMode, boolean mobileView, boolean allowInsecureConnection) {
         ChromeOptions chromeOptions = new ChromeOptions();
         chromeOptions.addArguments("--remote-allow-origins=*");
         chromeOptions.addArguments("--disable-notifications");
         chromeOptions.addArguments("--disable-infobars");
         chromeOptions.addArguments("--no-sandbox");
         chromeOptions.addArguments("--disable-dev-shm-usage");
+
+        // Combine every disabled feature into a single --disable-features switch;
+        // passing the switch twice makes Chrome keep only one of them. Scenarios
+        // tagged @allowInsecureConnection also disable the HTTPS-upgrade interstitial
+        // so an HTTP test URL loads without Chrome's "secure connection" warning.
+        String disabledFeatures = "LocalNetworkAccessChecks";
+        if (allowInsecureConnection) {
+            disabledFeatures += ",HttpsUpgrades,HttpsFirstBalancedMode";
+        }
+        chromeOptions.addArguments("--disable-features=" + disabledFeatures);
         chromeOptions.setExperimentalOption("prefs", getLocalChromePreferences());
         chromeOptions.setCapability("goog:loggingPrefs", getChromeLoggingPreferences());
 
@@ -401,6 +411,16 @@ public class BaseTestUtil {
         }
         if (scenario.getSourceTagNames().contains("@browser_back_navigation")) {
             return createNavigationOnlyScanSourceImage().getAbsolutePath();
+        }
+        if (scenario.getSourceTagNames().contains("@qr_health_insurance")) {
+            return "src/test/resources/QRCodes/health_insurance.png";
+        }
+        if (scenario.getSourceTagNames().contains("@qr_svg")) {
+            String farmerCredentialPng = BaseTest.getFarmerCredentialPngPath();
+            if (farmerCredentialPng != null && new File(farmerCredentialPng).exists()) {
+                return farmerCredentialPng;
+            }
+            return "src/test/resources/QRCodes/SVG.png";
         }
         if (scenario.getSourceTagNames().contains("@qr_valid")) {
             return generateRuntimeScanQrCodeFromInsuranceCredential();

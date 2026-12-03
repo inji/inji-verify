@@ -10,6 +10,7 @@ Feature: Inji Verify vpVerification testing
     #And User opens the inji-web issuer catalog
     Then User search the issuers sunbird
     When User click on StayProtected Insurance credentials button
+    Then Verify if user is logged into injiweb
     When User click on health insurance by e-signet button
     #And User click on validity dropdown
     #And User click on no limit
@@ -25,6 +26,7 @@ Feature: Inji Verify vpVerification testing
     #Then Validate the title of the page
     #And Click on right arrow
     And Click on vp verification tab
+    And Get current URL of VP verification tab
     And Verify click on request verifiable credentials button
     And Uncheck credential "mosipId"
     And Select credential "healthInsurance"
@@ -38,7 +40,8 @@ Feature: Inji Verify vpVerification testing
     And User clicks consent and share button
     And User clicks consent and share card button
     And VP result is posted back to inji-verify successfully
-    
+    And Verify user is still on the VP verification page
+
 
   @smoke @verifyingVpVerification
   Scenario Outline: Verify the VP verification panel
@@ -64,7 +67,7 @@ Feature: Inji Verify vpVerification testing
 
     Examples:
       | credential type |
-      | life            |
+      | lifeInsurance            |
 
 
   @smoke @verifyingVpVerification
@@ -129,7 +132,7 @@ Scenario: Verify VP verification same device flow
     
     Examples:
       | credential type |
-      | SD JWT     |
+      | sdJwt     |
 	  
 	
 	@smoke @verifyingVpVerificationNegative @dependsOnVP
@@ -146,6 +149,7 @@ Scenario: Verify VP verification same device flow
     And User confirms inji-web wallet with configured passcode
     #And User click on submit button
     And User click on trust verifier
+    Then Verify if user is logged into injiweb
     Then Verify error message is displayed
 
 	@smoke @verifyingVpVerificationNegative @dependsOnVP
@@ -156,6 +160,7 @@ Scenario: Verify VP verification same device flow
     And User confirms inji-web wallet with configured passcode
     Then User search the issuers sunbird
     When User click on StayProtected Insurance credentials button
+    Then Verify if user is logged into injiweb
     When User click on health insurance by e-signet button
     And User enter the policy number
     And User enter the full name
@@ -185,6 +190,7 @@ Scenario: Verify VP verification same device flow
     #And User opens the inji-web issuer catalog
     Then User search the issuers sunbird
     When User click on StayProtected Insurance credentials button
+    Then Verify if user is logged into injiweb
     When User click on health insurance by e-signet button
     And User enter the policy number
     And User enter the full name
@@ -215,6 +221,7 @@ Scenario: Verify VP verification same device flow
     And User select the second credential for verification
     And User clicks consent and share button
     And User clicks consent and share card button
+    And wait for 10 seconds
     Then Verify multiple VC verification success message
 
   @smoke @verifyingVpVerification @dependsOnVP
@@ -227,6 +234,7 @@ Scenario: Verify VP verification same device flow
     And User opens the inji-web issuer catalog
     Then User search the issuers sunbird
     When User click on StayProtected Insurance credentials button
+    Then Verify if user is logged into injiweb
     When User click on health insurance by e-signet button
     And User enter the policy number
     And User enter the full name
@@ -270,6 +278,18 @@ Scenario: Verify VP verification same device flow
     And Verify Click on Generate QR Code button
     And Verify QR code generated
 
+  @smoke @verifyingVpVerification
+  Scenario: Verify QR code is not displayed after navigating away from VP verification tab
+    Given User gets the title of the page
+    Then Validate the title of the page
+    And Click on vp verification tab
+    And Verify click on request verifiable credentials button
+    And Verify Verifiable Credential Panel label
+    And Verify Click on Generate QR Code button
+    And Verify QR code generated
+    And Click on vp verification tab
+    And Verify QR code is not displayed
+
   @smoke @verifyingVpVerification @credentialAutoSelect
   Scenario: Verify user can override auto selected credential from config.json
     Given User gets the title of the page
@@ -306,6 +326,7 @@ Scenario: Verify VP verification same device flow
     And User confirms inji-web wallet with configured passcode
     Then User search the issuers sunbird
     When User click on StayProtected Insurance credentials button
+    Then Verify if user is logged into injiweb
     When User click on health insurance by e-signet button
     And User enter the policy number
     And User enter the full name
@@ -351,6 +372,7 @@ Scenario: Verify VP verification same device flow
     And User confirms inji-web wallet with configured passcode
     Then User search the issuers sunbird
     When User click on StayProtected Insurance credentials button
+    Then Verify if user is logged into injiweb
     When User click on health insurance by e-signet button
     And User enter the policy number
     And User enter the full name

@@ -24,7 +24,7 @@ function SelectionPanelContent() {
   const [isAscending, setIsAscending] = useState(true);
   const dispatch = useAppDispatch();
   let language = useAppSelector((state: RootState) => state.common.language);
-  language = language ?? window._env_.DEFAULT_LANG;
+  language = language ?? globalThis._env_.DEFAULT_LANG;
   const rtl = isRTL(language);
   const selectedCredentials = useVerifyFlowSelector((state) => state.selectedCredentials);
   const dcqlQuery = useVerifyFlowSelector((state) => state.dcqlQuery);
@@ -141,6 +141,7 @@ function SelectionPanelContent() {
               } mt-3 rounded-md shadow-lg bg-background overflow-hidden font-normal border border-gray-200`}
             >
               <button
+                type="button"
                 role="menuitem"
                 onClick={() => setIsAscending(true)}
                 className="w-full h-[44px] text-sortByText text-left text-verySmallTextSize px-4 py-2 hover:bg-gray-100"
@@ -149,6 +150,7 @@ function SelectionPanelContent() {
               </button>
               <div className="w-full border-t-[2px] border-sortByBorder" />
               <button
+                type="button"
                 role="menuitem"
                 onClick={() => setIsAscending(false)}
                 className="w-full h-[44px] text-sortByText text-left text-verySmallTextSize px-4 py-2 hover:bg-gray-100"
@@ -174,7 +176,7 @@ function SelectionPanelContent() {
                   key={index}
                   className={`grid mb-2 ${
                     isSelectedClaim
-                      ? `bg-${window._env_.DEFAULT_THEME}-gradient bg-no-repeat rounded-[5px] p-px bg-opacity-95`
+                      ? `bg-${globalThis._env_.DEFAULT_THEME}-gradient bg-no-repeat rounded-[5px] p-px bg-opacity-95`
                       : ""
                   }`}
                 >
@@ -206,7 +208,7 @@ function SelectionPanelContent() {
                       <div
                         className={`w-5 h-5 ${
                           isSelectedClaim
-                            ? ` bg-${window._env_.DEFAULT_THEME}-gradient`
+                            ? ` bg-${globalThis._env_.DEFAULT_THEME}-gradient`
                             : "border-2 border-gray-300 bg-white"
                         } rounded-sm flex items-center justify-center p-px`}
                       >

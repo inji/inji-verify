@@ -728,6 +728,627 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "mso_mdoc",
+          "item": [
+            {
+              "name": "mso_mdoc valid",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"mDL verifies and returns the mandatory data elements\", function () {",
+                      "    pm.expect(body.allChecksSuccessful).to.eql(true);",
+                      "    pm.expect(body.schemaAndSignatureCheck.valid).to.eql(true);",
+                      "    pm.expect(body.schemaAndSignatureCheck.error).to.eql(null);",
+                      "    pm.expect(body.expiryCheck.valid).to.eql(true);",
+                      "    pm.expect(body.statusCheck).to.eql([]);",
+                      "    pm.expect(body.claims).not.to.have.property(\"docType\");",
+                      "    const claims = body.claims[\"org.iso.18013.5.1\"];",
+                      "    pm.expect(claims.family_name).to.eql(\"Doe\");",
+                      "    pm.expect(claims.given_name).to.eql(\"Jane\");",
+                      "    pm.expect(claims.birth_date).to.eql(\"1990-01-15\");",
+                      "    pm.expect(claims.issue_date).to.eql(\"2026-11-05\");",
+                      "    pm.expect(claims.expiry_date).to.eql(\"2031-11-05\");",
+                      "    pm.expect(claims.issuing_country).to.eql(\"IN\");",
+                      "    pm.expect(claims.issuing_authority).to.eql(\"Inji Verify Test Authority\");",
+                      "    pm.expect(claims.document_number).to.eql(\"TEST-DL-0000001\");",
+                      "    pm.expect(claims.driving_privileges).to.deep.equal([{\"vehicle_category_code\": \"B\", \"issue_date\": \"2026-11-05\", \"expiry_date\": \"2031-11-05\"}]);",
+                      "    pm.expect(claims.un_distinguishing_sign).to.eql(\"IND\");",
+                      "    // portrait is a JPEG, returned as standard Base64.",
+                      "    pm.expect(claims.portrait).to.match(/^\\/9j\\//);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"omppc3N1ZXJBdXRohEOhASahGCFZAg0wggIJMIIBrqADAgECAgcBZ9HpPiooMAoGCCqGSM49BAMCMHUxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTEZMBcGA1UECgwQSW5qaSBWZXJpZnkgVGVzdDE-MDwGA1UEAww1SW5qaSBWZXJpZnkgVEVTVCBEb2N1bWVudCBTaWduZXIgLSBOT1QgRk9SIFBST0RVQ1RJT04wHhcNMjQwMTAxMDAwMDAwWhcNMzIxMTA1MDUwNTIxWjB1MQswCQYDVQQGEwJJTjELMAkGA1UECAwCS0ExGTAXBgNVBAoMEEluamkgVmVyaWZ5IFRlc3QxPjA8BgNVBAMMNUluamkgVmVyaWZ5IFRFU1QgRG9jdW1lbnQgU2lnbmVyIC0gTk9UIEZPUiBQUk9EVUNUSU9OMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEclfL8UWICBoZzL-aCPqXQZQ7FSaycdRxLfJoA-blquzYgV373fl_9_Bz94AglQZrO05wHMg7jrxo9McF8MQ0RKMpMCcwDgYDVR0PAQH_BAQDAgeAMBUGA1UdJQEB_wQLMAkGByiBjF0FAQIwCgYIKoZIzj0EAwIDSQAwRgIhAJD-Sp1ptAU7Owjh0tcyUDWfwVNlQJNufGbBnQxFiLR3AiEAi0VdsEQHxs_RRq_REKjd9zdjPkMM3foDtH5e-QT1PT9ZAmXYGFkCYKZnZG9jVHlwZXVvcmcuaXNvLjE4MDEzLjUuMS5tRExndmVyc2lvbmMxLjBsdmFsaWRpdHlJbmZvo2ZzaWduZWTAdDIwMjYtMTEtMDVUMDU6MDU6MjFaaXZhbGlkRnJvbcB0MjAyNi0xMS0wNVQwNTowNToyMVpqdmFsaWRVbnRpbMB0MjAzMS0xMS0wNVQwNTowNToyMVpsdmFsdWVEaWdlc3RzoXFvcmcuaXNvLjE4MDEzLjUuMasAWCBE_jCJ8jnfThi_-ZLOyCdA-I6hSoWh9m6uA7FbvKtIqgFYIDP3KaqG-QtGyyDvufO4GQQxTM7HliE49MnyVEHmBZ8fAlggLrCZUKOlznaTpzVGPH_GPPlOiKFxTqTF9vhYckZbOZsDWCD-XJ5y6NJ0nk6kpdBaT5iJqICvNmDSDaMlKmVs0qBt2ARYIMIbGhGft6ou62BVrFiYBj7sDqpnfhjGJOX76WO-OlCgBVgg4fgFKk_tFVizspcdk-9w3flfMXqnfNFgKTcyQdCzZggGWCCBbcdmSvhH6q4V0DZNexM_-a2XNT6VMu8LSp2h8bJnOgdYIFRGk_CIoZEREhBXJQP1nd3yVxqZ20FxMTaqx1tv4F8mCFggepP8QgE4hfk2JHm7nOoAGEUsrs9ghihBwHzZtCtUgtwJWCCIE7gRyfhyR1rtfb7-4JYzdjYbhZiPCyJDij7Umj_yfQpYIJbRI8ZVHDJTdXc47fp59lsn0dv3iip291xkImT3a4ohbWRldmljZUtleUluZm-gb2RpZ2VzdEFsZ29yaXRobWdTSEEtMjU2WEB8N6h76nhiiBosk72zGNK-971mN6R3TIO-HNObViBstK9ujxnest0osO1q27TSqOgCFwJw2gnoE-1alFytXImbam5hbWVTcGFjZXOhcW9yZy5pc28uMTgwMTMuNS4xi9gYWFKkZnJhbmRvbVABAQEBAQEBAQEBAQEBAQEBaGRpZ2VzdElEAGxlbGVtZW50VmFsdWVjRG9lcWVsZW1lbnRJZGVudGlmaWVya2ZhbWlseV9uYW1l2BhYUqRmcmFuZG9tUAICAgICAgICAgICAgICAgJoZGlnZXN0SUQBbGVsZW1lbnRWYWx1ZWRKYW5lcWVsZW1lbnRJZGVudGlmaWVyamdpdmVuX25hbWXYGFhbpGZyYW5kb21QAwMDAwMDAwMDAwMDAwMDA2hkaWdlc3RJRAJsZWxlbWVudFZhbHVl2QPsajE5OTAtMDEtMTVxZWxlbWVudElkZW50aWZpZXJqYmlydGhfZGF0ZdgYWFukZnJhbmRvbVAEBAQEBAQEBAQEBAQEBAQEaGRpZ2VzdElEA2xlbGVtZW50VmFsdWXZA-xqMjAyNi0xMS0wNXFlbGVtZW50SWRlbnRpZmllcmppc3N1ZV9kYXRl2BhYXKRmcmFuZG9tUAUFBQUFBQUFBQUFBQUFBQVoZGlnZXN0SUQEbGVsZW1lbnRWYWx1ZdkD7GoyMDMxLTExLTA1cWVsZW1lbnRJZGVudGlmaWVya2V4cGlyeV9kYXRl2BhYVaRmcmFuZG9tUAYGBgYGBgYGBgYGBgYGBgZoZGlnZXN0SUQFbGVsZW1lbnRWYWx1ZWJJTnFlbGVtZW50SWRlbnRpZmllcm9pc3N1aW5nX2NvdW50cnnYGFhwpGZyYW5kb21QBwcHBwcHBwcHBwcHBwcHB2hkaWdlc3RJRAZsZWxlbWVudFZhbHVleBpJbmppIFZlcmlmeSBUZXN0IEF1dGhvcml0eXFlbGVtZW50SWRlbnRpZmllcnFpc3N1aW5nX2F1dGhvcml0edgYWGKkZnJhbmRvbVAICAgICAgICAgICAgICAgIaGRpZ2VzdElEB2xlbGVtZW50VmFsdWVvVEVTVC1ETC0wMDAwMDAxcWVsZW1lbnRJZGVudGlmaWVyb2RvY3VtZW50X251bWJlctgYWQMxpGZyYW5kb21QCQkJCQkJCQkJCQkJCQkJCWhkaWdlc3RJRAhsZWxlbWVudFZhbHVlWQLj_9j_4AAQSkZJRgABAQAAAQABAAD_2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko-MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk__2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0__wAARCABQADwDASIAAhEBAxEB_8QAGwABAAIDAQEAAAAAAAAAAAAAAAUGAQMEAgf_xAAwEAACAAMFBQcEAwAAAAAAAAAAAQIDEQQFBhIhEzE1QbIUFiJRc4LiYWSDoxVxsf_EABgBAAMBAQAAAAAAAAAAAAAAAAACBAMB_8QAIBEAAwABBAMBAQAAAAAAAAAAAAECEQMSITETUWEiMv_aAAwDAQACEQMRAD8Au4ANjIAw2kqvcanPSeiqLVzPY0w66NwNcE2GLR6M2AqVLKOOXPDAAGOAAxE6Qtrkjj4BcnPNjzRUT0RrOO95drm3XaJd3x5LTFD4HWj36pPk6VVf8NGHpN4yLsUF6xuOdnbhzR5olD5N89a83vX9EDe79MuS28Ikzpkx5lRvVFXtdlvyLE8qfInNWBOGq2iUKhp4k4ebeutHvWqppY5LpMX1H03tpfRdRbpfw6QAWkYMNVTXmZAAcbVHR8jB0TZdfFDv5o0EFw5eC6LVLJg2yFWOvkeIYXE6JHTBCoIaIfRht5E1bSWD0ACwkBA3niPsFvm2Xsm02dPFtKVqk91PqTxQ8S8etPt6UPppN8i08IlO9_2H7viYeLU993p_l-JWAa-OfQu5lnWLklRXfT83xM97_sP3fEq4Dxz6Dcz6Dc95fylkin7HZZY3BlzZuSddy8zvIHB_CpvrvphJ4wpYY66BQ8S8etPt6UXwoeJePWn29KH0uzldEWADczAAAC5YP4VN9d9MJPEDg_hU3130wk8TX_TNV0f_2XFlbGVtZW50SWRlbnRpZmllcmhwb3J0cmFpdNgYWKKkZnJhbmRvbVAKCgoKCgoKCgoKCgoKCgoKaGRpZ2VzdElECWxlbGVtZW50VmFsdWWBo2ppc3N1ZV9kYXRl2QPsajIwMjYtMTEtMDVrZXhwaXJ5X2RhdGXZA-xqMjAzMS0xMS0wNXV2ZWhpY2xlX2NhdGVnb3J5X2NvZGVhQnFlbGVtZW50SWRlbnRpZmllcnJkcml2aW5nX3ByaXZpbGVnZXPYGFhdpGZyYW5kb21QCwsLCwsLCwsLCwsLCwsLC2hkaWdlc3RJRApsZWxlbWVudFZhbHVlY0lORHFlbGVtZW50SWRlbnRpZmllcnZ1bl9kaXN0aW5ndWlzaGluZ19zaWdu\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "Shape A `{ issuerAuth, nameSpaces }`. Fixed test sample: ES256 (P-256), SHA-256 digests, mandatory ISO 18013-5 mDL elements only, fictional data. Signed by the self-signed \"Inji Verify TEST Document Signer - NOT FOR PRODUCTION\" certificate (C=IN, EKU 1.0.18013.5.1.2). Same string as verify-core/src/test/resources/mdl-samples/mdl-valid.txt. **validUntil: 2031-11-05T05:05:21Z** \u2014 after this date `expiryCheck.valid` is `false` (`ERR_VC_EXPIRED`). Regenerate the sample before then."
+              },
+              "response": [
+                {
+                  "name": "mso_mdoc valid response",
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{\n  \"allChecksSuccessful\": true,\n  \"schemaAndSignatureCheck\": {\n    \"valid\": true,\n    \"error\": null\n  },\n  \"expiryCheck\": {\n    \"valid\": true\n  },\n  \"statusCheck\": [],\n  \"claims\": {\n    \"org.iso.18013.5.1\": {\n      \"family_name\": \"Doe\",\n      \"given_name\": \"Jane\",\n      \"birth_date\": \"1990-01-15\",\n      \"issue_date\": \"2026-11-05\",\n      \"expiry_date\": \"2031-11-05\",\n      \"issuing_country\": \"IN\",\n      \"issuing_authority\": \"Inji Verify Test Authority\",\n      \"document_number\": \"TEST-DL-0000001\",\n      \"portrait\": \"/9j/4AAQSkZJRgAB...\",\n      \"driving_privileges\": [\n        {\n          \"vehicle_category_code\": \"B\",\n          \"issue_date\": \"2026-11-05\",\n          \"expiry_date\": \"2031-11-05\"\n        }\n      ],\n      \"un_distinguishing_sign\": \"IND\"\n    }\n  }\n}"
+                }
+              ]
+            },
+            {
+              "name": "mso_mdoc shape B (issuerSigned)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Shape B gives the same result as shape A\", function () {",
+                      "    pm.expect(body.allChecksSuccessful).to.eql(true);",
+                      "    pm.expect(body.schemaAndSignatureCheck.valid).to.eql(true);",
+                      "    pm.expect(body.schemaAndSignatureCheck.error).to.eql(null);",
+                      "    pm.expect(body.expiryCheck.valid).to.eql(true);",
+                      "    pm.expect(body.statusCheck).to.eql([]);",
+                      "    pm.expect(body.claims).not.to.have.property(\"docType\");",
+                      "    const claims = body.claims[\"org.iso.18013.5.1\"];",
+                      "    pm.expect(claims.family_name).to.eql(\"Doe\");",
+                      "    pm.expect(claims.given_name).to.eql(\"Jane\");",
+                      "    pm.expect(claims.birth_date).to.eql(\"1990-01-15\");",
+                      "    pm.expect(claims.issue_date).to.eql(\"2026-11-05\");",
+                      "    pm.expect(claims.expiry_date).to.eql(\"2031-11-05\");",
+                      "    pm.expect(claims.issuing_country).to.eql(\"IN\");",
+                      "    pm.expect(claims.issuing_authority).to.eql(\"Inji Verify Test Authority\");",
+                      "    pm.expect(claims.document_number).to.eql(\"TEST-DL-0000001\");",
+                      "    pm.expect(claims.driving_privileges).to.deep.equal([{\"vehicle_category_code\": \"B\", \"issue_date\": \"2026-11-05\", \"expiry_date\": \"2031-11-05\"}]);",
+                      "    pm.expect(claims.un_distinguishing_sign).to.eql(\"IND\");",
+                      "    // portrait is a JPEG, returned as standard Base64.",
+                      "    pm.expect(claims.portrait).to.match(/^\\/9j\\//);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"omdkb2NUeXBldW9yZy5pc28uMTgwMTMuNS4xLm1ETGxpc3N1ZXJTaWduZWSiamlzc3VlckF1dGiEQ6EBJqEYIVkCDTCCAgkwggGuoAMCAQICBwFn0ek-KigwCgYIKoZIzj0EAwIwdTELMAkGA1UEBhMCSU4xCzAJBgNVBAgMAktBMRkwFwYDVQQKDBBJbmppIFZlcmlmeSBUZXN0MT4wPAYDVQQDDDVJbmppIFZlcmlmeSBURVNUIERvY3VtZW50IFNpZ25lciAtIE5PVCBGT1IgUFJPRFVDVElPTjAeFw0yNDAxMDEwMDAwMDBaFw0zMjExMDUwNTA1MjFaMHUxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTEZMBcGA1UECgwQSW5qaSBWZXJpZnkgVGVzdDE-MDwGA1UEAww1SW5qaSBWZXJpZnkgVEVTVCBEb2N1bWVudCBTaWduZXIgLSBOT1QgRk9SIFBST0RVQ1RJT04wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARyV8vxRYgIGhnMv5oI-pdBlDsVJrJx1HEt8mgD5uWq7NiBXfvd-X_38HP3gCCVBms7TnAcyDuOvGj0xwXwxDREoykwJzAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lAQH_BAswCQYHKIGMXQUBAjAKBggqhkjOPQQDAgNJADBGAiEAkP5KnWm0BTs7COHS1zJQNZ_BU2VAk258ZsGdDEWItHcCIQCLRV2wRAfGz9FGr9EQqN33N2M-Qwzd-gO0fl75BPU9P1kCZdgYWQJgpmdkb2NUeXBldW9yZy5pc28uMTgwMTMuNS4xLm1ETGd2ZXJzaW9uYzEuMGx2YWxpZGl0eUluZm-jZnNpZ25lZMB0MjAyNi0xMS0wNVQwNTowNToyMVppdmFsaWRGcm9twHQyMDI2LTExLTA1VDA1OjA1OjIxWmp2YWxpZFVudGlswHQyMDMxLTExLTA1VDA1OjA1OjIxWmx2YWx1ZURpZ2VzdHOhcW9yZy5pc28uMTgwMTMuNS4xqwBYIET-MInyOd9OGL_5ks7IJ0D4jqFKhaH2bq4DsVu8q0iqAVggM_cpqob5C0bLIO-587gZBDFMzseWITj0yfJUQeYFnx8CWCAusJlQo6XOdpOnNUY8f8Y8-U6IoXFOpMX2-FhyRls5mwNYIP5cnnLo0nSeTqSl0FpPmImogK82YNINoyUqZWzSoG3YBFggwhsaEZ-3qi7rYFWsWJgGPuwOqmd-GMYk5fvpY746UKAFWCDh-AUqT-0VWLOylx2T73Dd-V8xeqd80WApNzJB0LNmCAZYIIFtx2ZK-EfqrhXQNk17Ez_5rZc1PpUy7wtKnaHxsmc6B1ggVEaT8IihkRESEFclA_Wd3fJXGpnbQXExNqrHW2_gXyYIWCB6k_xCATiF-TYkebuc6gAYRSyuz2CGKEHAfNm0K1SC3AlYIIgTuBHJ-HJHWu19vv7gljN2NhuFmI8LIkOKPtSaP_J9ClggltEjxlUcMlN1dzjt-nn2WyfR2_eKKnb3XGQiZPdriiFtZGV2aWNlS2V5SW5mb6BvZGlnZXN0QWxnb3JpdGhtZ1NIQS0yNTZYQH8BK39NC-Zjj_IvMgGzC6v6hI1GC7xtVBDfnLom5bBC3lHKbqfBtra0RF9ZdiiWhTmZK1QcIYInXTBTfXXgr9VqbmFtZVNwYWNlc6Fxb3JnLmlzby4xODAxMy41LjGL2BhYUqRmcmFuZG9tUAEBAQEBAQEBAQEBAQEBAQFoZGlnZXN0SUQAbGVsZW1lbnRWYWx1ZWNEb2VxZWxlbWVudElkZW50aWZpZXJrZmFtaWx5X25hbWXYGFhSpGZyYW5kb21QAgICAgICAgICAgICAgICAmhkaWdlc3RJRAFsZWxlbWVudFZhbHVlZEphbmVxZWxlbWVudElkZW50aWZpZXJqZ2l2ZW5fbmFtZdgYWFukZnJhbmRvbVADAwMDAwMDAwMDAwMDAwMDaGRpZ2VzdElEAmxlbGVtZW50VmFsdWXZA-xqMTk5MC0wMS0xNXFlbGVtZW50SWRlbnRpZmllcmpiaXJ0aF9kYXRl2BhYW6RmcmFuZG9tUAQEBAQEBAQEBAQEBAQEBARoZGlnZXN0SUQDbGVsZW1lbnRWYWx1ZdkD7GoyMDI2LTExLTA1cWVsZW1lbnRJZGVudGlmaWVyamlzc3VlX2RhdGXYGFhcpGZyYW5kb21QBQUFBQUFBQUFBQUFBQUFBWhkaWdlc3RJRARsZWxlbWVudFZhbHVl2QPsajIwMzEtMTEtMDVxZWxlbWVudElkZW50aWZpZXJrZXhwaXJ5X2RhdGXYGFhVpGZyYW5kb21QBgYGBgYGBgYGBgYGBgYGBmhkaWdlc3RJRAVsZWxlbWVudFZhbHVlYklOcWVsZW1lbnRJZGVudGlmaWVyb2lzc3VpbmdfY291bnRyedgYWHCkZnJhbmRvbVAHBwcHBwcHBwcHBwcHBwcHaGRpZ2VzdElEBmxlbGVtZW50VmFsdWV4GkluamkgVmVyaWZ5IFRlc3QgQXV0aG9yaXR5cWVsZW1lbnRJZGVudGlmaWVycWlzc3VpbmdfYXV0aG9yaXR52BhYYqRmcmFuZG9tUAgICAgICAgICAgICAgICAhoZGlnZXN0SUQHbGVsZW1lbnRWYWx1ZW9URVNULURMLTAwMDAwMDFxZWxlbWVudElkZW50aWZpZXJvZG9jdW1lbnRfbnVtYmVy2BhZAzGkZnJhbmRvbVAJCQkJCQkJCQkJCQkJCQkJaGRpZ2VzdElECGxlbGVtZW50VmFsdWVZAuP_2P_gABBKRklGAAEBAAABAAEAAP_bAEMADQkKCwoIDQsKCw4ODQ8TIBUTEhITJxweFyAuKTEwLiktLDM6Sj4zNkY3LC1AV0FGTE5SU1IyPlphWlBgSlFST__bAEMBDg4OExETJhUVJk81LTVPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT__AABEIAFAAPAMBIgACEQEDEQH_xAAbAAEAAgMBAQAAAAAAAAAAAAAABQYBAwQCB__EADAQAAIAAwUFBwQDAAAAAAAAAAABAgMRBAUGEiETMTVBshQWIlFzguJhZIOjFXGx_8QAGAEAAwEBAAAAAAAAAAAAAAAAAAIEAwH_xAAgEQADAAEEAwEBAAAAAAAAAAAAAQIRAxIhMRNRYSIy_9oADAMBAAIRAxEAPwC7gA2MgDDaSq9xqc9J6KotXM9jTDro3A1wTYYtHozYCpUso45c8MAAY4ADETpC2uSOPgFyc82PNFRPRGs473l2ubddol3fHktMUPgdaPfqk-TpVV_w0Yek3jIuxQXrG452duHNHmiUPk3z1rze9f0QN7v0y5LbwiTOmTHmVG9UVe12W_IsTyp8ic1YE4araJQqGniTh5t660e9aqmljkukxfUfTe2l9F1Ful_DpABaRgw1VNeZkABxtUdHyMHRNl18UO_mjQQXDl4LotUsmDbIVY6-R4hhcTokdMEKghoh9GG3kTVtJYPQALCQEDeeI-wW-bZeybTZ08W0pWqT3U-pPFDxLx60-3pQ-mk3yLTwiU73_Yfu-Jh4tT33en-X4lYBr459C7mWdYuSVFd9PzfEz3v-w_d8SrgPHPoNzPoNz3l_KWSKfsdlljcGXNm5J13LzO8gcH8Km-u-mEnjClhjroFDxLx60-3pRfCh4l49afb0ofS7OV0RYANzMAAALlg_hU3130wk8QOD-FTfXfTCTxNf9M1XR__ZcWVsZW1lbnRJZGVudGlmaWVyaHBvcnRyYWl02BhYoqRmcmFuZG9tUAoKCgoKCgoKCgoKCgoKCgpoZGlnZXN0SUQJbGVsZW1lbnRWYWx1ZYGjamlzc3VlX2RhdGXZA-xqMjAyNi0xMS0wNWtleHBpcnlfZGF0ZdkD7GoyMDMxLTExLTA1dXZlaGljbGVfY2F0ZWdvcnlfY29kZWFCcWVsZW1lbnRJZGVudGlmaWVycmRyaXZpbmdfcHJpdmlsZWdlc9gYWF2kZnJhbmRvbVALCwsLCwsLCwsLCwsLCwsLaGRpZ2VzdElECmxlbGVtZW50VmFsdWVjSU5EcWVsZW1lbnRJZGVudGlmaWVydnVuX2Rpc3Rpbmd1aXNoaW5nX3NpZ24\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "The valid sample as shape B `{ docType, issuerSigned: { nameSpaces, issuerAuth } }`; same result as shape A. validUntil: 2031-11-05T05:05:21Z."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc shape C (documents)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Shape C gives the same result as shape A\", function () {",
+                      "    pm.expect(body.allChecksSuccessful).to.eql(true);",
+                      "    pm.expect(body.schemaAndSignatureCheck.valid).to.eql(true);",
+                      "    pm.expect(body.schemaAndSignatureCheck.error).to.eql(null);",
+                      "    pm.expect(body.expiryCheck.valid).to.eql(true);",
+                      "    pm.expect(body.statusCheck).to.eql([]);",
+                      "    pm.expect(body.claims).not.to.have.property(\"docType\");",
+                      "    const claims = body.claims[\"org.iso.18013.5.1\"];",
+                      "    pm.expect(claims.family_name).to.eql(\"Doe\");",
+                      "    pm.expect(claims.given_name).to.eql(\"Jane\");",
+                      "    pm.expect(claims.birth_date).to.eql(\"1990-01-15\");",
+                      "    pm.expect(claims.issue_date).to.eql(\"2026-11-05\");",
+                      "    pm.expect(claims.expiry_date).to.eql(\"2031-11-05\");",
+                      "    pm.expect(claims.issuing_country).to.eql(\"IN\");",
+                      "    pm.expect(claims.issuing_authority).to.eql(\"Inji Verify Test Authority\");",
+                      "    pm.expect(claims.document_number).to.eql(\"TEST-DL-0000001\");",
+                      "    pm.expect(claims.driving_privileges).to.deep.equal([{\"vehicle_category_code\": \"B\", \"issue_date\": \"2026-11-05\", \"expiry_date\": \"2031-11-05\"}]);",
+                      "    pm.expect(claims.un_distinguishing_sign).to.eql(\"IND\");",
+                      "    // portrait is a JPEG, returned as standard Base64.",
+                      "    pm.expect(claims.portrait).to.match(/^\\/9j\\//);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"oWlkb2N1bWVudHOBomdkb2NUeXBldW9yZy5pc28uMTgwMTMuNS4xLm1ETGxpc3N1ZXJTaWduZWSiamlzc3VlckF1dGiEQ6EBJqEYIVkCDTCCAgkwggGuoAMCAQICBwFn0ek-KigwCgYIKoZIzj0EAwIwdTELMAkGA1UEBhMCSU4xCzAJBgNVBAgMAktBMRkwFwYDVQQKDBBJbmppIFZlcmlmeSBUZXN0MT4wPAYDVQQDDDVJbmppIFZlcmlmeSBURVNUIERvY3VtZW50IFNpZ25lciAtIE5PVCBGT1IgUFJPRFVDVElPTjAeFw0yNDAxMDEwMDAwMDBaFw0zMjExMDUwNTA1MjFaMHUxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTEZMBcGA1UECgwQSW5qaSBWZXJpZnkgVGVzdDE-MDwGA1UEAww1SW5qaSBWZXJpZnkgVEVTVCBEb2N1bWVudCBTaWduZXIgLSBOT1QgRk9SIFBST0RVQ1RJT04wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARyV8vxRYgIGhnMv5oI-pdBlDsVJrJx1HEt8mgD5uWq7NiBXfvd-X_38HP3gCCVBms7TnAcyDuOvGj0xwXwxDREoykwJzAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lAQH_BAswCQYHKIGMXQUBAjAKBggqhkjOPQQDAgNJADBGAiEAkP5KnWm0BTs7COHS1zJQNZ_BU2VAk258ZsGdDEWItHcCIQCLRV2wRAfGz9FGr9EQqN33N2M-Qwzd-gO0fl75BPU9P1kCZdgYWQJgpmdkb2NUeXBldW9yZy5pc28uMTgwMTMuNS4xLm1ETGd2ZXJzaW9uYzEuMGx2YWxpZGl0eUluZm-jZnNpZ25lZMB0MjAyNi0xMS0wNVQwNTowNToyMVppdmFsaWRGcm9twHQyMDI2LTExLTA1VDA1OjA1OjIxWmp2YWxpZFVudGlswHQyMDMxLTExLTA1VDA1OjA1OjIxWmx2YWx1ZURpZ2VzdHOhcW9yZy5pc28uMTgwMTMuNS4xqwBYIET-MInyOd9OGL_5ks7IJ0D4jqFKhaH2bq4DsVu8q0iqAVggM_cpqob5C0bLIO-587gZBDFMzseWITj0yfJUQeYFnx8CWCAusJlQo6XOdpOnNUY8f8Y8-U6IoXFOpMX2-FhyRls5mwNYIP5cnnLo0nSeTqSl0FpPmImogK82YNINoyUqZWzSoG3YBFggwhsaEZ-3qi7rYFWsWJgGPuwOqmd-GMYk5fvpY746UKAFWCDh-AUqT-0VWLOylx2T73Dd-V8xeqd80WApNzJB0LNmCAZYIIFtx2ZK-EfqrhXQNk17Ez_5rZc1PpUy7wtKnaHxsmc6B1ggVEaT8IihkRESEFclA_Wd3fJXGpnbQXExNqrHW2_gXyYIWCB6k_xCATiF-TYkebuc6gAYRSyuz2CGKEHAfNm0K1SC3AlYIIgTuBHJ-HJHWu19vv7gljN2NhuFmI8LIkOKPtSaP_J9ClggltEjxlUcMlN1dzjt-nn2WyfR2_eKKnb3XGQiZPdriiFtZGV2aWNlS2V5SW5mb6BvZGlnZXN0QWxnb3JpdGhtZ1NIQS0yNTZYQNJasr9mOSLUwPdDUKH2rYqkM3BCVDzPyXk7HY2OCEqqIs_vc-aN0bx5YYKbKBKlZ0ZFp6SxongA42wN8EI_kxBqbmFtZVNwYWNlc6Fxb3JnLmlzby4xODAxMy41LjGL2BhYUqRmcmFuZG9tUAEBAQEBAQEBAQEBAQEBAQFoZGlnZXN0SUQAbGVsZW1lbnRWYWx1ZWNEb2VxZWxlbWVudElkZW50aWZpZXJrZmFtaWx5X25hbWXYGFhSpGZyYW5kb21QAgICAgICAgICAgICAgICAmhkaWdlc3RJRAFsZWxlbWVudFZhbHVlZEphbmVxZWxlbWVudElkZW50aWZpZXJqZ2l2ZW5fbmFtZdgYWFukZnJhbmRvbVADAwMDAwMDAwMDAwMDAwMDaGRpZ2VzdElEAmxlbGVtZW50VmFsdWXZA-xqMTk5MC0wMS0xNXFlbGVtZW50SWRlbnRpZmllcmpiaXJ0aF9kYXRl2BhYW6RmcmFuZG9tUAQEBAQEBAQEBAQEBAQEBARoZGlnZXN0SUQDbGVsZW1lbnRWYWx1ZdkD7GoyMDI2LTExLTA1cWVsZW1lbnRJZGVudGlmaWVyamlzc3VlX2RhdGXYGFhcpGZyYW5kb21QBQUFBQUFBQUFBQUFBQUFBWhkaWdlc3RJRARsZWxlbWVudFZhbHVl2QPsajIwMzEtMTEtMDVxZWxlbWVudElkZW50aWZpZXJrZXhwaXJ5X2RhdGXYGFhVpGZyYW5kb21QBgYGBgYGBgYGBgYGBgYGBmhkaWdlc3RJRAVsZWxlbWVudFZhbHVlYklOcWVsZW1lbnRJZGVudGlmaWVyb2lzc3VpbmdfY291bnRyedgYWHCkZnJhbmRvbVAHBwcHBwcHBwcHBwcHBwcHaGRpZ2VzdElEBmxlbGVtZW50VmFsdWV4GkluamkgVmVyaWZ5IFRlc3QgQXV0aG9yaXR5cWVsZW1lbnRJZGVudGlmaWVycWlzc3VpbmdfYXV0aG9yaXR52BhYYqRmcmFuZG9tUAgICAgICAgICAgICAgICAhoZGlnZXN0SUQHbGVsZW1lbnRWYWx1ZW9URVNULURMLTAwMDAwMDFxZWxlbWVudElkZW50aWZpZXJvZG9jdW1lbnRfbnVtYmVy2BhZAzGkZnJhbmRvbVAJCQkJCQkJCQkJCQkJCQkJaGRpZ2VzdElECGxlbGVtZW50VmFsdWVZAuP_2P_gABBKRklGAAEBAAABAAEAAP_bAEMADQkKCwoIDQsKCw4ODQ8TIBUTEhITJxweFyAuKTEwLiktLDM6Sj4zNkY3LC1AV0FGTE5SU1IyPlphWlBgSlFST__bAEMBDg4OExETJhUVJk81LTVPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT__AABEIAFAAPAMBIgACEQEDEQH_xAAbAAEAAgMBAQAAAAAAAAAAAAAABQYBAwQCB__EADAQAAIAAwUFBwQDAAAAAAAAAAABAgMRBAUGEiETMTVBshQWIlFzguJhZIOjFXGx_8QAGAEAAwEBAAAAAAAAAAAAAAAAAAIEAwH_xAAgEQADAAEEAwEBAAAAAAAAAAAAAQIRAxIhMRNRYSIy_9oADAMBAAIRAxEAPwC7gA2MgDDaSq9xqc9J6KotXM9jTDro3A1wTYYtHozYCpUso45c8MAAY4ADETpC2uSOPgFyc82PNFRPRGs473l2ubddol3fHktMUPgdaPfqk-TpVV_w0Yek3jIuxQXrG452duHNHmiUPk3z1rze9f0QN7v0y5LbwiTOmTHmVG9UVe12W_IsTyp8ic1YE4araJQqGniTh5t660e9aqmljkukxfUfTe2l9F1Ful_DpABaRgw1VNeZkABxtUdHyMHRNl18UO_mjQQXDl4LotUsmDbIVY6-R4hhcTokdMEKghoh9GG3kTVtJYPQALCQEDeeI-wW-bZeybTZ08W0pWqT3U-pPFDxLx60-3pQ-mk3yLTwiU73_Yfu-Jh4tT33en-X4lYBr459C7mWdYuSVFd9PzfEz3v-w_d8SrgPHPoNzPoNz3l_KWSKfsdlljcGXNm5J13LzO8gcH8Km-u-mEnjClhjroFDxLx60-3pRfCh4l49afb0ofS7OV0RYANzMAAALlg_hU3130wk8QOD-FTfXfTCTxNf9M1XR__ZcWVsZW1lbnRJZGVudGlmaWVyaHBvcnRyYWl02BhYoqRmcmFuZG9tUAoKCgoKCgoKCgoKCgoKCgpoZGlnZXN0SUQJbGVsZW1lbnRWYWx1ZYGjamlzc3VlX2RhdGXZA-xqMjAyNi0xMS0wNWtleHBpcnlfZGF0ZdkD7GoyMDMxLTExLTA1dXZlaGljbGVfY2F0ZWdvcnlfY29kZWFCcWVsZW1lbnRJZGVudGlmaWVycmRyaXZpbmdfcHJpdmlsZWdlc9gYWF2kZnJhbmRvbVALCwsLCwsLCwsLCwsLCwsLaGRpZ2VzdElECmxlbGVtZW50VmFsdWVjSU5EcWVsZW1lbnRJZGVudGlmaWVydnVuX2Rpc3Rpbmd1aXNoaW5nX3NpZ24\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "The valid sample as shape C `{ version, documents: [ { docType, issuerSigned } ], status }`; same result as shape A. validUntil: 2031-11-05T05:05:21Z."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc includeClaims false",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Verification succeeds without claims\", function () {",
+                      "    pm.expect(body.allChecksSuccessful).to.eql(true);",
+                      "    pm.expect(body.claims).to.eql({});",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"omppc3N1ZXJBdXRohEOhASahGCFZAg0wggIJMIIBrqADAgECAgcBZ9HpPiooMAoGCCqGSM49BAMCMHUxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTEZMBcGA1UECgwQSW5qaSBWZXJpZnkgVGVzdDE-MDwGA1UEAww1SW5qaSBWZXJpZnkgVEVTVCBEb2N1bWVudCBTaWduZXIgLSBOT1QgRk9SIFBST0RVQ1RJT04wHhcNMjQwMTAxMDAwMDAwWhcNMzIxMTA1MDUwNTIxWjB1MQswCQYDVQQGEwJJTjELMAkGA1UECAwCS0ExGTAXBgNVBAoMEEluamkgVmVyaWZ5IFRlc3QxPjA8BgNVBAMMNUluamkgVmVyaWZ5IFRFU1QgRG9jdW1lbnQgU2lnbmVyIC0gTk9UIEZPUiBQUk9EVUNUSU9OMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEclfL8UWICBoZzL-aCPqXQZQ7FSaycdRxLfJoA-blquzYgV373fl_9_Bz94AglQZrO05wHMg7jrxo9McF8MQ0RKMpMCcwDgYDVR0PAQH_BAQDAgeAMBUGA1UdJQEB_wQLMAkGByiBjF0FAQIwCgYIKoZIzj0EAwIDSQAwRgIhAJD-Sp1ptAU7Owjh0tcyUDWfwVNlQJNufGbBnQxFiLR3AiEAi0VdsEQHxs_RRq_REKjd9zdjPkMM3foDtH5e-QT1PT9ZAmXYGFkCYKZnZG9jVHlwZXVvcmcuaXNvLjE4MDEzLjUuMS5tRExndmVyc2lvbmMxLjBsdmFsaWRpdHlJbmZvo2ZzaWduZWTAdDIwMjYtMTEtMDVUMDU6MDU6MjFaaXZhbGlkRnJvbcB0MjAyNi0xMS0wNVQwNTowNToyMVpqdmFsaWRVbnRpbMB0MjAzMS0xMS0wNVQwNTowNToyMVpsdmFsdWVEaWdlc3RzoXFvcmcuaXNvLjE4MDEzLjUuMasAWCBE_jCJ8jnfThi_-ZLOyCdA-I6hSoWh9m6uA7FbvKtIqgFYIDP3KaqG-QtGyyDvufO4GQQxTM7HliE49MnyVEHmBZ8fAlggLrCZUKOlznaTpzVGPH_GPPlOiKFxTqTF9vhYckZbOZsDWCD-XJ5y6NJ0nk6kpdBaT5iJqICvNmDSDaMlKmVs0qBt2ARYIMIbGhGft6ou62BVrFiYBj7sDqpnfhjGJOX76WO-OlCgBVgg4fgFKk_tFVizspcdk-9w3flfMXqnfNFgKTcyQdCzZggGWCCBbcdmSvhH6q4V0DZNexM_-a2XNT6VMu8LSp2h8bJnOgdYIFRGk_CIoZEREhBXJQP1nd3yVxqZ20FxMTaqx1tv4F8mCFggepP8QgE4hfk2JHm7nOoAGEUsrs9ghihBwHzZtCtUgtwJWCCIE7gRyfhyR1rtfb7-4JYzdjYbhZiPCyJDij7Umj_yfQpYIJbRI8ZVHDJTdXc47fp59lsn0dv3iip291xkImT3a4ohbWRldmljZUtleUluZm-gb2RpZ2VzdEFsZ29yaXRobWdTSEEtMjU2WEB8N6h76nhiiBosk72zGNK-971mN6R3TIO-HNObViBstK9ujxnest0osO1q27TSqOgCFwJw2gnoE-1alFytXImbam5hbWVTcGFjZXOhcW9yZy5pc28uMTgwMTMuNS4xi9gYWFKkZnJhbmRvbVABAQEBAQEBAQEBAQEBAQEBaGRpZ2VzdElEAGxlbGVtZW50VmFsdWVjRG9lcWVsZW1lbnRJZGVudGlmaWVya2ZhbWlseV9uYW1l2BhYUqRmcmFuZG9tUAICAgICAgICAgICAgICAgJoZGlnZXN0SUQBbGVsZW1lbnRWYWx1ZWRKYW5lcWVsZW1lbnRJZGVudGlmaWVyamdpdmVuX25hbWXYGFhbpGZyYW5kb21QAwMDAwMDAwMDAwMDAwMDA2hkaWdlc3RJRAJsZWxlbWVudFZhbHVl2QPsajE5OTAtMDEtMTVxZWxlbWVudElkZW50aWZpZXJqYmlydGhfZGF0ZdgYWFukZnJhbmRvbVAEBAQEBAQEBAQEBAQEBAQEaGRpZ2VzdElEA2xlbGVtZW50VmFsdWXZA-xqMjAyNi0xMS0wNXFlbGVtZW50SWRlbnRpZmllcmppc3N1ZV9kYXRl2BhYXKRmcmFuZG9tUAUFBQUFBQUFBQUFBQUFBQVoZGlnZXN0SUQEbGVsZW1lbnRWYWx1ZdkD7GoyMDMxLTExLTA1cWVsZW1lbnRJZGVudGlmaWVya2V4cGlyeV9kYXRl2BhYVaRmcmFuZG9tUAYGBgYGBgYGBgYGBgYGBgZoZGlnZXN0SUQFbGVsZW1lbnRWYWx1ZWJJTnFlbGVtZW50SWRlbnRpZmllcm9pc3N1aW5nX2NvdW50cnnYGFhwpGZyYW5kb21QBwcHBwcHBwcHBwcHBwcHB2hkaWdlc3RJRAZsZWxlbWVudFZhbHVleBpJbmppIFZlcmlmeSBUZXN0IEF1dGhvcml0eXFlbGVtZW50SWRlbnRpZmllcnFpc3N1aW5nX2F1dGhvcml0edgYWGKkZnJhbmRvbVAICAgICAgICAgICAgICAgIaGRpZ2VzdElEB2xlbGVtZW50VmFsdWVvVEVTVC1ETC0wMDAwMDAxcWVsZW1lbnRJZGVudGlmaWVyb2RvY3VtZW50X251bWJlctgYWQMxpGZyYW5kb21QCQkJCQkJCQkJCQkJCQkJCWhkaWdlc3RJRAhsZWxlbWVudFZhbHVlWQLj_9j_4AAQSkZJRgABAQAAAQABAAD_2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko-MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk__2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0__wAARCABQADwDASIAAhEBAxEB_8QAGwABAAIDAQEAAAAAAAAAAAAAAAUGAQMEAgf_xAAwEAACAAMFBQcEAwAAAAAAAAAAAQIDEQQFBhIhEzE1QbIUFiJRc4LiYWSDoxVxsf_EABgBAAMBAQAAAAAAAAAAAAAAAAACBAMB_8QAIBEAAwABBAMBAQAAAAAAAAAAAAECEQMSITETUWEiMv_aAAwDAQACEQMRAD8Au4ANjIAw2kqvcanPSeiqLVzPY0w66NwNcE2GLR6M2AqVLKOOXPDAAGOAAxE6Qtrkjj4BcnPNjzRUT0RrOO95drm3XaJd3x5LTFD4HWj36pPk6VVf8NGHpN4yLsUF6xuOdnbhzR5olD5N89a83vX9EDe79MuS28Ikzpkx5lRvVFXtdlvyLE8qfInNWBOGq2iUKhp4k4ebeutHvWqppY5LpMX1H03tpfRdRbpfw6QAWkYMNVTXmZAAcbVHR8jB0TZdfFDv5o0EFw5eC6LVLJg2yFWOvkeIYXE6JHTBCoIaIfRht5E1bSWD0ACwkBA3niPsFvm2Xsm02dPFtKVqk91PqTxQ8S8etPt6UPppN8i08IlO9_2H7viYeLU993p_l-JWAa-OfQu5lnWLklRXfT83xM97_sP3fEq4Dxz6Dcz6Dc95fylkin7HZZY3BlzZuSddy8zvIHB_CpvrvphJ4wpYY66BQ8S8etPt6UXwoeJePWn29KH0uzldEWADczAAAC5YP4VN9d9MJPEDg_hU3130wk8TX_TNV0f_2XFlbGVtZW50SWRlbnRpZmllcmhwb3J0cmFpdNgYWKKkZnJhbmRvbVAKCgoKCgoKCgoKCgoKCgoKaGRpZ2VzdElECWxlbGVtZW50VmFsdWWBo2ppc3N1ZV9kYXRl2QPsajIwMjYtMTEtMDVrZXhwaXJ5X2RhdGXZA-xqMjAzMS0xMS0wNXV2ZWhpY2xlX2NhdGVnb3J5X2NvZGVhQnFlbGVtZW50SWRlbnRpZmllcnJkcml2aW5nX3ByaXZpbGVnZXPYGFhdpGZyYW5kb21QCwsLCwsLCwsLCwsLCwsLC2hkaWdlc3RJRApsZWxlbWVudFZhbHVlY0lORHFlbGVtZW50SWRlbnRpZmllcnZ1bl9kaXN0aW5ndWlzaGluZ19zaWdu\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "The valid sample with `includeClaims: false`. validUntil: 2031-11-05T05:05:21Z."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc tampered element value",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Signature check fails\", function () {",
+                      "    pm.expect(body.allChecksSuccessful).to.eql(false);",
+                      "    pm.expect(body.schemaAndSignatureCheck.valid).to.eql(false);",
+                      "    pm.expect(body.schemaAndSignatureCheck.error.errorCode).to.eql(\"ERR_LIKELY_TAMPERED\");",
+                      "    pm.expect(body.schemaAndSignatureCheck.error.errorMessage).to.include(\"likely tampered\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"omppc3N1ZXJBdXRohEOhASahGCFZAg0wggIJMIIBrqADAgECAgcBZ9HpPiooMAoGCCqGSM49BAMCMHUxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTEZMBcGA1UECgwQSW5qaSBWZXJpZnkgVGVzdDE-MDwGA1UEAww1SW5qaSBWZXJpZnkgVEVTVCBEb2N1bWVudCBTaWduZXIgLSBOT1QgRk9SIFBST0RVQ1RJT04wHhcNMjQwMTAxMDAwMDAwWhcNMzIxMTA1MDUwNTIxWjB1MQswCQYDVQQGEwJJTjELMAkGA1UECAwCS0ExGTAXBgNVBAoMEEluamkgVmVyaWZ5IFRlc3QxPjA8BgNVBAMMNUluamkgVmVyaWZ5IFRFU1QgRG9jdW1lbnQgU2lnbmVyIC0gTk9UIEZPUiBQUk9EVUNUSU9OMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEclfL8UWICBoZzL-aCPqXQZQ7FSaycdRxLfJoA-blquzYgV373fl_9_Bz94AglQZrO05wHMg7jrxo9McF8MQ0RKMpMCcwDgYDVR0PAQH_BAQDAgeAMBUGA1UdJQEB_wQLMAkGByiBjF0FAQIwCgYIKoZIzj0EAwIDSQAwRgIhAJD-Sp1ptAU7Owjh0tcyUDWfwVNlQJNufGbBnQxFiLR3AiEAi0VdsEQHxs_RRq_REKjd9zdjPkMM3foDtH5e-QT1PT9ZAmXYGFkCYKZnZG9jVHlwZXVvcmcuaXNvLjE4MDEzLjUuMS5tRExndmVyc2lvbmMxLjBsdmFsaWRpdHlJbmZvo2ZzaWduZWTAdDIwMjYtMTEtMDVUMDU6MDU6MjFaaXZhbGlkRnJvbcB0MjAyNi0xMS0wNVQwNTowNToyMVpqdmFsaWRVbnRpbMB0MjAzMS0xMS0wNVQwNTowNToyMVpsdmFsdWVEaWdlc3RzoXFvcmcuaXNvLjE4MDEzLjUuMasAWCBE_jCJ8jnfThi_-ZLOyCdA-I6hSoWh9m6uA7FbvKtIqgFYIDP3KaqG-QtGyyDvufO4GQQxTM7HliE49MnyVEHmBZ8fAlggLrCZUKOlznaTpzVGPH_GPPlOiKFxTqTF9vhYckZbOZsDWCD-XJ5y6NJ0nk6kpdBaT5iJqICvNmDSDaMlKmVs0qBt2ARYIMIbGhGft6ou62BVrFiYBj7sDqpnfhjGJOX76WO-OlCgBVgg4fgFKk_tFVizspcdk-9w3flfMXqnfNFgKTcyQdCzZggGWCCBbcdmSvhH6q4V0DZNexM_-a2XNT6VMu8LSp2h8bJnOgdYIFRGk_CIoZEREhBXJQP1nd3yVxqZ20FxMTaqx1tv4F8mCFggepP8QgE4hfk2JHm7nOoAGEUsrs9ghihBwHzZtCtUgtwJWCCIE7gRyfhyR1rtfb7-4JYzdjYbhZiPCyJDij7Umj_yfQpYIJbRI8ZVHDJTdXc47fp59lsn0dv3iip291xkImT3a4ohbWRldmljZUtleUluZm-gb2RpZ2VzdEFsZ29yaXRobWdTSEEtMjU2WEBz70fVc45NQZHU0JG3FAvkyT2ZPxJg91btgf6rXREHc32sl3DxlSke1PP8E8NRpNN9RDRlvUFozLzNmx9If0Nyam5hbWVTcGFjZXOhcW9yZy5pc28uMTgwMTMuNS4xi9gYWFSkZnJhbmRvbVABAQEBAQEBAQEBAQEBAQEBaGRpZ2VzdElEAGxlbGVtZW50VmFsdWVlU21pdGhxZWxlbWVudElkZW50aWZpZXJrZmFtaWx5X25hbWXYGFhSpGZyYW5kb21QAgICAgICAgICAgICAgICAmhkaWdlc3RJRAFsZWxlbWVudFZhbHVlZEphbmVxZWxlbWVudElkZW50aWZpZXJqZ2l2ZW5fbmFtZdgYWFukZnJhbmRvbVADAwMDAwMDAwMDAwMDAwMDaGRpZ2VzdElEAmxlbGVtZW50VmFsdWXZA-xqMTk5MC0wMS0xNXFlbGVtZW50SWRlbnRpZmllcmpiaXJ0aF9kYXRl2BhYW6RmcmFuZG9tUAQEBAQEBAQEBAQEBAQEBARoZGlnZXN0SUQDbGVsZW1lbnRWYWx1ZdkD7GoyMDI2LTExLTA1cWVsZW1lbnRJZGVudGlmaWVyamlzc3VlX2RhdGXYGFhcpGZyYW5kb21QBQUFBQUFBQUFBQUFBQUFBWhkaWdlc3RJRARsZWxlbWVudFZhbHVl2QPsajIwMzEtMTEtMDVxZWxlbWVudElkZW50aWZpZXJrZXhwaXJ5X2RhdGXYGFhVpGZyYW5kb21QBgYGBgYGBgYGBgYGBgYGBmhkaWdlc3RJRAVsZWxlbWVudFZhbHVlYklOcWVsZW1lbnRJZGVudGlmaWVyb2lzc3VpbmdfY291bnRyedgYWHCkZnJhbmRvbVAHBwcHBwcHBwcHBwcHBwcHaGRpZ2VzdElEBmxlbGVtZW50VmFsdWV4GkluamkgVmVyaWZ5IFRlc3QgQXV0aG9yaXR5cWVsZW1lbnRJZGVudGlmaWVycWlzc3VpbmdfYXV0aG9yaXR52BhYYqRmcmFuZG9tUAgICAgICAgICAgICAgICAhoZGlnZXN0SUQHbGVsZW1lbnRWYWx1ZW9URVNULURMLTAwMDAwMDFxZWxlbWVudElkZW50aWZpZXJvZG9jdW1lbnRfbnVtYmVy2BhZAzGkZnJhbmRvbVAJCQkJCQkJCQkJCQkJCQkJaGRpZ2VzdElECGxlbGVtZW50VmFsdWVZAuP_2P_gABBKRklGAAEBAAABAAEAAP_bAEMADQkKCwoIDQsKCw4ODQ8TIBUTEhITJxweFyAuKTEwLiktLDM6Sj4zNkY3LC1AV0FGTE5SU1IyPlphWlBgSlFST__bAEMBDg4OExETJhUVJk81LTVPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT__AABEIAFAAPAMBIgACEQEDEQH_xAAbAAEAAgMBAQAAAAAAAAAAAAAABQYBAwQCB__EADAQAAIAAwUFBwQDAAAAAAAAAAABAgMRBAUGEiETMTVBshQWIlFzguJhZIOjFXGx_8QAGAEAAwEBAAAAAAAAAAAAAAAAAAIEAwH_xAAgEQADAAEEAwEBAAAAAAAAAAAAAQIRAxIhMRNRYSIy_9oADAMBAAIRAxEAPwC7gA2MgDDaSq9xqc9J6KotXM9jTDro3A1wTYYtHozYCpUso45c8MAAY4ADETpC2uSOPgFyc82PNFRPRGs473l2ubddol3fHktMUPgdaPfqk-TpVV_w0Yek3jIuxQXrG452duHNHmiUPk3z1rze9f0QN7v0y5LbwiTOmTHmVG9UVe12W_IsTyp8ic1YE4araJQqGniTh5t660e9aqmljkukxfUfTe2l9F1Ful_DpABaRgw1VNeZkABxtUdHyMHRNl18UO_mjQQXDl4LotUsmDbIVY6-R4hhcTokdMEKghoh9GG3kTVtJYPQALCQEDeeI-wW-bZeybTZ08W0pWqT3U-pPFDxLx60-3pQ-mk3yLTwiU73_Yfu-Jh4tT33en-X4lYBr459C7mWdYuSVFd9PzfEz3v-w_d8SrgPHPoNzPoNz3l_KWSKfsdlljcGXNm5J13LzO8gcH8Km-u-mEnjClhjroFDxLx60-3pRfCh4l49afb0ofS7OV0RYANzMAAALlg_hU3130wk8QOD-FTfXfTCTxNf9M1XR__ZcWVsZW1lbnRJZGVudGlmaWVyaHBvcnRyYWl02BhYoqRmcmFuZG9tUAoKCgoKCgoKCgoKCgoKCgpoZGlnZXN0SUQJbGVsZW1lbnRWYWx1ZYGjamlzc3VlX2RhdGXZA-xqMjAyNi0xMS0wNWtleHBpcnlfZGF0ZdkD7GoyMDMxLTExLTA1dXZlaGljbGVfY2F0ZWdvcnlfY29kZWFCcWVsZW1lbnRJZGVudGlmaWVycmRyaXZpbmdfcHJpdmlsZWdlc9gYWF2kZnJhbmRvbVALCwsLCwsLCwsLCwsLCwsLaGRpZ2VzdElECmxlbGVtZW50VmFsdWVjSU5EcWVsZW1lbnRJZGVudGlmaWVydnVuX2Rpc3Rpbmd1aXNoaW5nX3NpZ24\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "The valid sample with the `family_name` value changed inside its signed item; the MSO digest no longer matches."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc corrupted issuerAuth signature",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Signature check fails\", function () {",
+                      "    pm.expect(body.allChecksSuccessful).to.eql(false);",
+                      "    pm.expect(body.schemaAndSignatureCheck.valid).to.eql(false);",
+                      "    pm.expect(body.schemaAndSignatureCheck.error.errorCode).to.eql(\"ERR_SIGNATURE_VERIFICATION_FAILED\");",
+                      "    pm.expect(body.schemaAndSignatureCheck.error.errorMessage).to.include(\"COSE signature verification\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"omppc3N1ZXJBdXRohEOhASahGCFZAg0wggIJMIIBrqADAgECAgcBZ9HpPiooMAoGCCqGSM49BAMCMHUxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTEZMBcGA1UECgwQSW5qaSBWZXJpZnkgVGVzdDE-MDwGA1UEAww1SW5qaSBWZXJpZnkgVEVTVCBEb2N1bWVudCBTaWduZXIgLSBOT1QgRk9SIFBST0RVQ1RJT04wHhcNMjQwMTAxMDAwMDAwWhcNMzIxMTA1MDUwNTIxWjB1MQswCQYDVQQGEwJJTjELMAkGA1UECAwCS0ExGTAXBgNVBAoMEEluamkgVmVyaWZ5IFRlc3QxPjA8BgNVBAMMNUluamkgVmVyaWZ5IFRFU1QgRG9jdW1lbnQgU2lnbmVyIC0gTk9UIEZPUiBQUk9EVUNUSU9OMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEclfL8UWICBoZzL-aCPqXQZQ7FSaycdRxLfJoA-blquzYgV373fl_9_Bz94AglQZrO05wHMg7jrxo9McF8MQ0RKMpMCcwDgYDVR0PAQH_BAQDAgeAMBUGA1UdJQEB_wQLMAkGByiBjF0FAQIwCgYIKoZIzj0EAwIDSQAwRgIhAJD-Sp1ptAU7Owjh0tcyUDWfwVNlQJNufGbBnQxFiLR3AiEAi0VdsEQHxs_RRq_REKjd9zdjPkMM3foDtH5e-QT1PT9ZAmXYGFkCYKZnZG9jVHlwZXVvcmcuaXNvLjE4MDEzLjUuMS5tRExndmVyc2lvbmMxLjBsdmFsaWRpdHlJbmZvo2ZzaWduZWTAdDIwMjYtMTEtMDVUMDU6MDU6MjFaaXZhbGlkRnJvbcB0MjAyNi0xMS0wNVQwNTowNToyMVpqdmFsaWRVbnRpbMB0MjAzMS0xMS0wNVQwNTowNToyMVpsdmFsdWVEaWdlc3RzoXFvcmcuaXNvLjE4MDEzLjUuMasAWCBE_jCJ8jnfThi_-ZLOyCdA-I6hSoWh9m6uA7FbvKtIqgFYIDP3KaqG-QtGyyDvufO4GQQxTM7HliE49MnyVEHmBZ8fAlggLrCZUKOlznaTpzVGPH_GPPlOiKFxTqTF9vhYckZbOZsDWCD-XJ5y6NJ0nk6kpdBaT5iJqICvNmDSDaMlKmVs0qBt2ARYIMIbGhGft6ou62BVrFiYBj7sDqpnfhjGJOX76WO-OlCgBVgg4fgFKk_tFVizspcdk-9w3flfMXqnfNFgKTcyQdCzZggGWCCBbcdmSvhH6q4V0DZNexM_-a2XNT6VMu8LSp2h8bJnOgdYIFRGk_CIoZEREhBXJQP1nd3yVxqZ20FxMTaqx1tv4F8mCFggepP8QgE4hfk2JHm7nOoAGEUsrs9ghihBwHzZtCtUgtwJWCCIE7gRyfhyR1rtfb7-4JYzdjYbhZiPCyJDij7Umj_yfQpYIJbRI8ZVHDJTdXc47fp59lsn0dv3iip291xkImT3a4ohbWRldmljZUtleUluZm-gb2RpZ2VzdEFsZ29yaXRobWdTSEEtMjU2WEB8N6h76nhiiBoskr2zGNK-971mN6R3TIO-HNObViBstK9ujxnest0osO1q27TSqOgCFwJw2gnoE-1alFytXImbam5hbWVTcGFjZXOhcW9yZy5pc28uMTgwMTMuNS4xi9gYWFKkZnJhbmRvbVABAQEBAQEBAQEBAQEBAQEBaGRpZ2VzdElEAGxlbGVtZW50VmFsdWVjRG9lcWVsZW1lbnRJZGVudGlmaWVya2ZhbWlseV9uYW1l2BhYUqRmcmFuZG9tUAICAgICAgICAgICAgICAgJoZGlnZXN0SUQBbGVsZW1lbnRWYWx1ZWRKYW5lcWVsZW1lbnRJZGVudGlmaWVyamdpdmVuX25hbWXYGFhbpGZyYW5kb21QAwMDAwMDAwMDAwMDAwMDA2hkaWdlc3RJRAJsZWxlbWVudFZhbHVl2QPsajE5OTAtMDEtMTVxZWxlbWVudElkZW50aWZpZXJqYmlydGhfZGF0ZdgYWFukZnJhbmRvbVAEBAQEBAQEBAQEBAQEBAQEaGRpZ2VzdElEA2xlbGVtZW50VmFsdWXZA-xqMjAyNi0xMS0wNXFlbGVtZW50SWRlbnRpZmllcmppc3N1ZV9kYXRl2BhYXKRmcmFuZG9tUAUFBQUFBQUFBQUFBQUFBQVoZGlnZXN0SUQEbGVsZW1lbnRWYWx1ZdkD7GoyMDMxLTExLTA1cWVsZW1lbnRJZGVudGlmaWVya2V4cGlyeV9kYXRl2BhYVaRmcmFuZG9tUAYGBgYGBgYGBgYGBgYGBgZoZGlnZXN0SUQFbGVsZW1lbnRWYWx1ZWJJTnFlbGVtZW50SWRlbnRpZmllcm9pc3N1aW5nX2NvdW50cnnYGFhwpGZyYW5kb21QBwcHBwcHBwcHBwcHBwcHB2hkaWdlc3RJRAZsZWxlbWVudFZhbHVleBpJbmppIFZlcmlmeSBUZXN0IEF1dGhvcml0eXFlbGVtZW50SWRlbnRpZmllcnFpc3N1aW5nX2F1dGhvcml0edgYWGKkZnJhbmRvbVAICAgICAgICAgICAgICAgIaGRpZ2VzdElEB2xlbGVtZW50VmFsdWVvVEVTVC1ETC0wMDAwMDAxcWVsZW1lbnRJZGVudGlmaWVyb2RvY3VtZW50X251bWJlctgYWQMxpGZyYW5kb21QCQkJCQkJCQkJCQkJCQkJCWhkaWdlc3RJRAhsZWxlbWVudFZhbHVlWQLj_9j_4AAQSkZJRgABAQAAAQABAAD_2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko-MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk__2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0__wAARCABQADwDASIAAhEBAxEB_8QAGwABAAIDAQEAAAAAAAAAAAAAAAUGAQMEAgf_xAAwEAACAAMFBQcEAwAAAAAAAAAAAQIDEQQFBhIhEzE1QbIUFiJRc4LiYWSDoxVxsf_EABgBAAMBAQAAAAAAAAAAAAAAAAACBAMB_8QAIBEAAwABBAMBAQAAAAAAAAAAAAECEQMSITETUWEiMv_aAAwDAQACEQMRAD8Au4ANjIAw2kqvcanPSeiqLVzPY0w66NwNcE2GLR6M2AqVLKOOXPDAAGOAAxE6Qtrkjj4BcnPNjzRUT0RrOO95drm3XaJd3x5LTFD4HWj36pPk6VVf8NGHpN4yLsUF6xuOdnbhzR5olD5N89a83vX9EDe79MuS28Ikzpkx5lRvVFXtdlvyLE8qfInNWBOGq2iUKhp4k4ebeutHvWqppY5LpMX1H03tpfRdRbpfw6QAWkYMNVTXmZAAcbVHR8jB0TZdfFDv5o0EFw5eC6LVLJg2yFWOvkeIYXE6JHTBCoIaIfRht5E1bSWD0ACwkBA3niPsFvm2Xsm02dPFtKVqk91PqTxQ8S8etPt6UPppN8i08IlO9_2H7viYeLU993p_l-JWAa-OfQu5lnWLklRXfT83xM97_sP3fEq4Dxz6Dcz6Dc95fylkin7HZZY3BlzZuSddy8zvIHB_CpvrvphJ4wpYY66BQ8S8etPt6UXwoeJePWn29KH0uzldEWADczAAAC5YP4VN9d9MJPEDg_hU3130wk8TX_TNV0f_2XFlbGVtZW50SWRlbnRpZmllcmhwb3J0cmFpdNgYWKKkZnJhbmRvbVAKCgoKCgoKCgoKCgoKCgoKaGRpZ2VzdElECWxlbGVtZW50VmFsdWWBo2ppc3N1ZV9kYXRl2QPsajIwMjYtMTEtMDVrZXhwaXJ5X2RhdGXZA-xqMjAzMS0xMS0wNXV2ZWhpY2xlX2NhdGVnb3J5X2NvZGVhQnFlbGVtZW50SWRlbnRpZmllcnJkcml2aW5nX3ByaXZpbGVnZXPYGFhdpGZyYW5kb21QCwsLCwsLCwsLCwsLCwsLC2hkaWdlc3RJRApsZWxlbWVudFZhbHVlY0lORHFlbGVtZW50SWRlbnRpZmllcnZ1bl9kaXN0aW5ndWlzaGluZ19zaWdu\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "The valid sample with one byte of the `issuerAuth` COSE_Sign1 signature flipped."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc empty documents",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"oWlkb2N1bWVudHOA\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "Shape C with `documents: []`."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc corrupt cbor",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"omppc3N1ZXJBdXRohEOhASahGCFZAg0wggIJMIIBrqADAgECAgcBZ9HpPiooMAoGCCqGSM49BAMCMHUxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTEZMBcGA1UECgwQSW5qaSBWZXJpZnkgVGVzdDE-MDwGA1UEAww1SW5qaSBWZXJpZnkgVEVTVCBEb2N1bWVudCBTaWduZXIgLSBOT1QgRk9SIFBST0RVQ1RJT04wHhcNMjQwMTAxMDAwMDAwWhcNMzIxMTA1MDUwNTIxWjB1MQswCQYDVQQGEwJJTjELMAkGA1UECAwCS0ExGTAXBgNVBAoMEEluamkgVmVyaWZ5IFRlc3QxPjA8BgNVBAMMNUluamkgVmVyaWZ5IFRFU1QgRG9jdW1lbnQgU2lnbmVyIC0gTk9UIEZPUiBQUk9EVUNUSU9OMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEclfL8UWICBoZzL-aCPqXQZQ7FSaycdRxLfJoA-blquzYgV373fl_9_Bz94AglQZrO05wHMg7jrxo9McF8MQ0RKMpMCcwDgYDVR0PAQH_BAQDAgeAMBUGA1UdJQEB_wQLMAkGByiBjF0FAQIwCgYIKoZIzj0EAwIDSQAwRgIhAJD-Sp1ptAU7Owjh0tcyUDWfwVNlQJNufGbBnQxFiLR3AiEAi0VdsEQHxs_RRq_REKjd9zdjPkMM3foDtH5e-QT1PT9ZAmXYGFkCYKZnZG9jVHlwZXVvcmcuaXNvLjE4MDEzLjUuMS5tRExndmVyc2lvbmMxLjBsdmFsaWRpdHlJbmZvo2ZzaWduZWTAdDIwMjYtMTEtMDVUMDU6MDU6MjFaaXZhbGlkRnJvbcB0MjAyNi0xMS0wNVQwNTowNToyMVpqdmFsaWRVbnRpbMB0MjAzMS0xMS0wNVQwNTowNToyMVpsdmFsdWVEaWdlc3RzoXFvcmcuaXNvLjE4MDEzLjUuMasAWCBE_jCJ8jnfThi_-ZLOyCdA-I6hSoWh9m6uA7FbvKtIqgFYIDP3KaqG-QtGyyDvufO4GQQxTM7HliE49MnyVEHmBZ8fAlggLrCZUKOlznaTpzVGPH_GPPlOiKFxTqTF9vhYckZbOZsDWCD-XJ5y6NJ0nk6kpdBaT5iJqICvNmDSDaMlKmVs0qBt2ARYIMIbGhGft6ou62BVrFiYBj7sDqpnfhjGJOX76WO-OlCgBVgg4fgFKk_tFVizspcdk-9w3flfMXqnfNFgKTcyQdCzZggGWCCBbcdmSvhH6q4V0DZNexM_-a2XNT6VMu8LSp2h8bJnOgdYIFRGk_CIoZEREhBXJQP1nd3yVxqZ20FxMTaqx1tv4F8mCFggepP8QgE4hfk2JHm7nOoAGEUsrs9ghihBwHzZtCtUgtwJWCCIE7gRyfhyR1rtfb7-4JYzdjYbhZiPCyJDij7Umj_yfQpYIJbRI8ZVHDJTdXc47fp59lsn0dv3iip291xkImT3a4ohbWRldmljZUtleUluZm-gb2RpZ2VzdEFsZ29yaXRobWdTSEEtMjU2WEB8N6h76nhiiBosk72zGNK-971mN6R3TIO-HNObViBstK9ujxnest0osO1q27TSqOgCFwJw2gnoE-1alFytXImbam5hbWVTcGFjZXOhcW9yZy5pc28uMTgwMTMuNS4xi9gYWFKkZnJhbmRvbVABAQEBAQEBAQEBAQEBAQEBaGRpZ2VzdElEAGxlbGVtZW50VmFsdWVjRG9lcWVsZW1lbnRJZGVudGlmaWVya2ZhbWlseV9uYW1l2BhYUqRmcmFuZG9tUAICAgICAgICAgICAgICAgJoZGlnZXN0SUQBbGVsZW1lbnRWYWx1ZWRKYW5lcWVsZW1lbnRJZGVudGlmaWVyamdpdmVuX25hbWXYGFhbpGZyYW5kb21QAwMDAwMDAwMDAwMDAwMDA2hkaWdlc3RJRAJsZWxlbWVudFZhbHVl2QPsajE5OTAtMDEtMTVxZWxlbWVudElkZW50aWZpZXJqYmlydGhfZGF0ZdgYWFukZnJhbmRvbVAEBAQEBAQEBAQEBAQEBA\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "The valid sample cut to half its length: still recognised as an mdoc, reported as an mdoc decode error (not JSON-LD)."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc oversized",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "// A CBOR map with issuerAuth, nameSpaces and a 1,100,001-byte zero-filled byte string, so the",
+                      "// decoded size exceeds the default inji.verify.mso-mdoc.max-size (1048576). The header is",
+                      "// 3-byte aligned, so the zero bytes encode as base64url \"A\" characters.",
+                      "const header = \"o2ppc3N1ZXJBdXRogGpuYW1lU3BhY2VzoGhwYWRCeXRlc1oAEMjh\";",
+                      "pm.variables.set(\"oversizedMdoc\", header + \"A\".repeat(1466668));"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"{{oversizedMdoc}}\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "An mdoc larger than `inji.verify.mso-mdoc.max-size` (default 1048576 decoded bytes), built by the pre-request script."
+              },
+              "response": []
+            },
+            {
+              "name": "mso_mdoc certify interop",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Certify-issued mDL fails the mandatory mDL element check\", function () {",
+                      "    pm.expect(body.allChecksSuccessful).to.eql(false);",
+                      "    pm.expect(body.schemaAndSignatureCheck.valid).to.eql(false);",
+                      "    pm.expect(body.schemaAndSignatureCheck.error.errorCode).to.eql(\"ERR_INVALID_MDL_ELEMENT\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verifiableCredential\": \"omppc3N1ZXJBdXRohEOhASahGCFZAxQwggMQMIIB-KADAgECAggH5OBze4E24DANBgkqhkiG9w0BAQsFADB4MQswCQYDVQQGEwJJTjELMAkGA1UECAwCS0ExEjAQBgNVBAcMCUJBTkdBTE9SRTEOMAwGA1UECgwFSUlJVEIxFzAVBgNVBAsMDkVYQU1QTEUtQ0VOVEVSMR8wHQYDVQQDDBZ3d3cuZXhhbXBsZS5jb20gKFJPT1QpMB4XDTI1MTIxMTA4MzE1MFoXDTI4MTIxMDA4MzE1MFowgZsxCzAJBgNVBAYTAklOMQswCQYDVQQIDAJLQTESMBAGA1UEBwwJQkFOR0FMT1JFMQ4wDAYDVQQKDAVJSUlUQjEXMBUGA1UECwwORVhBTVBMRS1DRU5URVIxQjBABgNVBAMMOXd3dy5leGFtcGxlLmNvbSAoQ0VSVElGWV9WQ19TSUdOX0VDX1IxLUVDX1NFQ1AyNTZSMV9TSUdOKTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABL2k15KBjISWyPR74YfafeKJ6nhq3CXlsuD-c1v-Bquy42JEqlexSduK7gvIHiKAdxNxNr1pimmKdRlqLOEUDDSjRTBDMBIGA1UdEwEB_wQIMAYBAf8CAQEwHQYDVR0OBBYEFDfNDlSz2v543ufjlPhOhxtEPnPkMA4GA1UdDwEB_wQEAwIChDANBgkqhkiG9w0BAQsFAAOCAQEAlB5QeiNwsA7f0ptMFd8AIS15cPe5TY6s-Y5Qfkv5n4FatwlYWz9Qo1d7EJQRHqYwo1WakJxxUp8O3WBzamUxJjQfZF6lpVn5VtV_4_8z9f-pv3j2knCp4drK9GJ9pKK2-8A4dmyVv1uetAbAEzG3FO6mBwazx-ZVW2T33Bi3SOQZn1wNDr_dqkj51p808CBX1TKKdP6IHaLZOM8js9kJRxfrrowpZ9w48DFZTaf0rDY1ix7YwUsJdMk8N93yACkiQPAboC8JRpNGjp6MSyeyjFoxABjPk_baeiA8IZQHMfSV5ZnTc2BwkRChYjswEFidiH648qihWyBoz4ZgMYCujVkBx9gYWQHCpmdkb2NUeXBldW9yZy5pc28uMTgwMTMuNS4xLm1ETGd2ZXJzaW9uYzEuMGx2YWxpZGl0eUluZm-jZnNpZ25lZMB0MjAyNi0xMC0xNFQwNzo1MzoxOFppdmFsaWRGcm9twHQyMDI2LTEwLTE0VDA3OjUzOjE4Wmp2YWxpZFVudGlswHQyMDI4LTEwLTE0VDA3OjUzOjE4Wmx2YWx1ZURpZ2VzdHOhcW9yZy5pc28uMTgwMTMuNS4xpABYICgS9UNEA5oQTsXPNVPFIZz0MRmliXXsFkggUwbmUJBTAVgg5cTt95VoLYmtsIz4o689iHHAKxuV3nf5PZIjg_DlGP4CWCBOA6obEVANQZFI_oHf7pgxcln0Aagp1miaIQ6-T7nKzAVYID8J27fMR_QR0Jo4UijcopjVT4_MSEkOedZ8hsiQ0UrAbWRldmljZUtleUluZm-haWRldmljZUtleaUBAgMmIAEhWCAFdlydDRFUmL_Dgeil7LU2iXyyxgy_5GyLvoEkqpomBCJYILsR_Aqh1Rzv1UH7VKurJq9uH5geCDSiP4ydAxmX4jtBb2RpZ2VzdEFsZ29yaXRobWdTSEEtMjU2WEBfhsCdlnvRtfr6Gj0UW2WrfD7NQiGgGIwxWZJok1piDuP1gTEYLg_oN6F03pYdhXu8OLXcduLTFAJRll5tD4IWam5hbWVTcGFjZXOhcW9yZy5pc28uMTgwMTMuNS4xhNgYWF6kZnJhbmRvbVgYTIEJldPz2tPObeO3vGfU01WKXUpoVlwjaGRpZ2VzdElEAGxlbGVtZW50VmFsdWVmQ29vcGVycWVsZW1lbnRJZGVudGlmaWVya2ZhbWlseV9uYW1l2BhYXKRmcmFuZG9tWBgCo8qWg2ljjol0PolnP5pEVl-aDg9vPfhoZGlnZXN0SUQBbGVsZW1lbnRWYWx1ZWVHb3JnZXFlbGVtZW50SWRlbnRpZmllcmpnaXZlbl9uYW1l2BhYZKRmcmFuZG9tWBhfqfqVqEgZAzQ8UVtRA7Wkseo27VBPpp1oZGlnZXN0SUQCbGVsZW1lbnRWYWx1ZdkD7GoxOTg1LTA0LTI5cWVsZW1lbnRJZGVudGlmaWVyamJpcnRoX2RhdGXYGFhopGZyYW5kb21YGAE-v038ZO8YkLrUY_j_pxQ4H6iRcbsq_mhkaWdlc3RJRAVsZWxlbWVudFZhbHVlbERMMjE1NDE4OTUzMnFlbGVtZW50SWRlbnRpZmllcm9kb2N1bWVudF9udW1iZXI\",\n  \"skipStatusChecks\": false,\n  \"statusCheckFilters\": [\n    \"revocation\"\n  ],\n  \"includeClaims\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vc-verification",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vc-verification"
+                  ]
+                },
+                "description": "Interop: an mDL issued by Inji Certify (4 data elements). It lacks the ISO 18013-5 mandatory mDL elements (inji/inji-certify#1123), so it fails with `ERR_INVALID_MDL_ELEMENT` even with `inji.verify.mso-mdoc.strict-profile=false`. Change this back to a pass test once Certify issues conformant mDLs. **validUntil: 2028-10-14T07:53:18Z**."
+              },
+              "response": []
+            }
+          ],
+          "description": "ISO 18013-5 mDL (`mso_mdoc`) on `POST /v2/vc-verification`. The fixed samples are ES256 test credentials (validUntil 2031-11-05T05:05:21Z); the Certify interop sample is valid until 2028-10-14. Expired and not-yet-valid cases are added once inji/vc-verifier#300 ships."
         }
       ]
     },
@@ -5904,7 +6525,7 @@
           "if (!currentUrl || currentUrl === \"\") {",
           "    const errorMessage = `",
           "    ",
-          "    🔴 CONFIGURATION REQUIRED 🔴",
+          "    \ud83d\udd34 CONFIGURATION REQUIRED \ud83d\udd34",
           "    ---------------------------------------------------",
           "    The 'base_url' variable is missing or empty.",
           "    ",

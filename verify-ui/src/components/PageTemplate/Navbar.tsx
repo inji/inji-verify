@@ -32,7 +32,7 @@ const SubMenu = () => {
                target="_blank"
                rel="noreferrer"
                className="inline-flex items-center w-full px-[26px] py-2 text-sm lg:px-4"> {t("documentation")} <NewTabIcon className="mx-1.5" /></a>
-            <button id="faq" onClick={showAlert} className="inline-flex items-center w-full px-[26px] py-2 text-sm lg:px-4"> {t("faqs")} </button>
+            <button type="button" id="faq" onClick={showAlert} className="inline-flex items-center w-full px-[26px] py-2 text-sm lg:px-4"> {t("faqs")} </button>
         </div>
     );
 }
@@ -64,12 +64,12 @@ const MobileDropDownMenu = ({ showMenu, setShowMenu }: { showMenu: boolean; setS
                         {t("home")}
                     </Link>
                     <Link id="verify-credentials-button" to={Pages.VerifyCredentials }
-                          className={`block px-1 py-2 font-bold text-sm bg-${window._env_.DEFAULT_THEME}-gradient bg-clip-text text-transparent`}
+                          className={`block px-1 py-2 font-bold text-sm bg-${globalThis._env_.DEFAULT_THEME}-gradient bg-clip-text text-transparent`}
                           onClick={() => setShowMenu(false)}>
                         {t('verifyCredentials')}
                     </Link>
                     <div className="relative">
-                        <button id="submenu-button"
+                        <button type="button" id="submenu-button"
                                 className="inline-flex items-center w-full text-left px-1 py-3 text-sm text-gray-700 hover:bg-gray-100"
                                 onClick={() => setShowSubMenu(show => !show)}
                         >{t('help')} <MdArrowForwardIos className={`mx-1.5 ${showSubMenu ? "rotate-90" : ""}`}/>
@@ -121,12 +121,12 @@ const DesktopMenu = () => {
                 <li>
                     <Link id="verify-credentials-button"
                           to={Pages.VerifyCredentials}
-                          className={`block py-2 font-bold rounded bg-${window._env_.DEFAULT_THEME}-gradient bg-clip-text text-transparent`}>
+                          className={`block py-2 font-bold rounded bg-${globalThis._env_.DEFAULT_THEME}-gradient bg-clip-text text-transparent`}>
                         {t("verifyCredentials")}
                     </Link>
                 </li>
                 <li className="relative" ref={helpRef}>
-                    <button id="help-button"
+                    <button type="button" id="help-button"
                             onClick={() => setShowHelp(show=>!show)}
                             className="inline-flex items-center cursor-pointer py-2 rounded text-black">
                         {t("help")} <MdExpandLess className={`mx-1.5 ${showHelp ? "" : "rotate-180"}`}/>
@@ -147,7 +147,7 @@ function Navbar(props: any) {
             <div className="container flex flex-wrap justify-between items-center h-[40px] mx-0">
                 <div className='flex items-center'>
                     <button data-collapse-toggle="navbar-default" type="button"
-                            className={`${showMenu?`bg-${window._env_.DEFAULT_THEME}-lighter-gradient`:"bg-background"} p-3 ml-2 mr-1 lg:hidden`}
+                            className={`${showMenu?`bg-${globalThis._env_.DEFAULT_THEME}-lighter-gradient`:"bg-background"} p-3 ml-2 mr-1 lg:hidden`}
                             aria-controls="navbar-default" aria-expanded="false" id="hamburger"
                             onClick={() => setShowMenu(!showMenu)}
                     >

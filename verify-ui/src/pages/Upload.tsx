@@ -9,7 +9,7 @@ import {
 import { raiseAlert } from "../redux/features/alerts/alerts.slice";
 import { useAppDispatch } from "../redux/hooks";
 import { QRCodeVerification } from "@injistack/react-inji-verify-sdk";
-import { getClientId, isVPSubmissionSupported, vcVerificationV2Request,} from "../utils/commonUtils";
+import { getClientId, isVPSubmissionSupported, vcStatusFromVerificationResponse, vcVerificationV2Request,} from "../utils/commonUtils";
 import {checkInternetStatus} from "../utils/misc";
 import {updateInternetConnectionStatus} from "../redux/features/application-state/application-state.slice";
 
@@ -19,7 +19,7 @@ export const Upload = () => {
   const triggerElement = (
       <div>
           <div
-                className={`grid bg-${window._env_.DEFAULT_THEME}-lighter-gradient rounded-[12px] w-[250px] lg:w-[320px] aspect-square content-center justify-center`}
+                className={`grid bg-${globalThis._env_.DEFAULT_THEME}-lighter-gradient rounded-[12px] w-[250px] lg:w-[320px] aspect-square content-center justify-center`}
             ></div>
             <div className="absolute top-[58px] left-[98px] lg:top-[165px] lg:left-[50%] lg:translate-x-[-50%] lg:translate-y-[-50%]">
                 <QrIcon className="w-[78px] lg:w-[100px]" />
@@ -34,9 +34,7 @@ export const Upload = () => {
 const handleOnVCProcessed = (data: any[]) => {
         const vc = data[0].vc;
         const verificationResponse = data[0].verificationResponse;
-    const vcStatus = verificationResponse.verificationStatus ??
-                  verificationResponse.vcResults?.[0]?.vcStatus ??
-                   verificationResponse.vpResultStatus;
+        const vcStatus = vcStatusFromVerificationResponse(verificationResponse);
         dispatch(verificationComplete({verificationResult: {
                     vc,
                     vcStatus,
@@ -55,12 +53,12 @@ return (
             >
                 <QRCodeVerification
                     triggerElement={triggerElement}
-                    verifyServiceUrl={ window.location.origin + window._env_.VERIFY_SERVICE_API_URL}
+                    verifyServiceUrl={ globalThis.location.origin + globalThis._env_.VERIFY_SERVICE_API_URL}
                     isEnableScan={false}
                     onVCProcessed={handleOnVCProcessed}
                     uploadButtonId={"upload-qr"}
                     uploadButtonStyle="hidden"
-                    onError={async (error) => {
+                    onError={async (error: Error | { errorCode?: string; errorMessage?: string }) => {
                         let isOnline = await checkInternetStatus();
                         dispatch(
                             updateInternetConnectionStatus({
