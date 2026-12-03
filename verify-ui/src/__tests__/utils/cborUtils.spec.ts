@@ -99,7 +99,7 @@ describe("cborUtils", () => {
       0x6c,
       ...Array.from("issuerSigned", (character) => character.charCodeAt(0)),
     ]);
-    const corruptMdoc = btoa(String.fromCharCode(...raw))
+    const corruptMdoc = btoa(String.fromCharCode(...Array.from(raw)))
       .replace(/\+/g, "-")
       .replace(/\//g, "_")
       .replace(/=+$/, "");
@@ -215,8 +215,8 @@ describe("cborUtils", () => {
 
     expect(extractMdocDisplayClaims("omppc3N1ZXJBdXRo")).toEqual({
       "org.iso.18013.5.1": {
-        portrait: `data:image/jpeg;base64,${btoa(String.fromCharCode(...jpeg))}`,
-        signature_usual_mark: `data:image/png;base64,${btoa(String.fromCharCode(...png))}`,
+        portrait: `data:image/jpeg;base64,${btoa(String.fromCharCode(...Array.from(jpeg)))}`,
+        signature_usual_mark: `data:image/png;base64,${btoa(String.fromCharCode(...Array.from(png)))}`,
       },
     });
   });

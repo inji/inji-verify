@@ -55,7 +55,7 @@ describe("common UI components", () => {
   });
 
   test("renders a QR code and footer", () => {
-    render(<QrCode data="payload" size={200} title="Scan" footer="Footer" status="ACTIVE" />);
+    render(<QrCode data="payload" size={200} title="Scan" footer="Footer" status="SUCCESS" />);
     expect(screen.getByTestId("qr-code")).toHaveTextContent("payload");
     expect(screen.getByText("Footer")).toBeInTheDocument();
   });

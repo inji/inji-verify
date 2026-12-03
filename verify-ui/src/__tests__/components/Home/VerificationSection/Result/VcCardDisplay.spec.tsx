@@ -39,7 +39,7 @@ let workingVc: any = {
 describe("Vc Card Display", () => {
 
     test("Test rendering of VC Properties", () => {
-        render(<VcDisplayCard vc={workingVc}/>)
+        render(<VcDisplayCard vc={workingVc} onExpand={jest.fn()}/>)
         Object.keys(workingVc.credentialSubject)
             .filter(key => key !== "id" && key !== "type")
             .forEach(key => {

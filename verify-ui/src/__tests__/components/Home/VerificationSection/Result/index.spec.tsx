@@ -62,7 +62,11 @@ jest.mock(
     }
 );
 
-const mockVerificationSelector = (verificationResult: VerificationResult) => {
+const mockVerificationSelector = (
+    verificationResult: Omit<VerificationResult, "vc"> & {
+        vc?: VerificationResult["vc"] | string;
+    }
+) => {
     (useVerificationFlowSelector as jest.Mock).mockImplementation(
         (selector: (state: any) => any) =>
             selector({
