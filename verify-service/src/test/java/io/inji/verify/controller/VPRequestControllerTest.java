@@ -262,7 +262,7 @@ public class VPRequestControllerTest {
     }
 
     @Test
-    public void should_setTransactionCookie_when_vpSessionRequestCreated() throws Exception {
+    void should_setTransactionCookie_when_vpSessionRequestCreated() throws Exception {
         VPRequestResponseDto responseDto = new VPRequestResponseDto("tId", "rId", mock(), 0L, "", null);
 
         when(verifiablePresentationRequestService.createAuthorizationRequest(any(), any())).thenReturn(responseDto);
