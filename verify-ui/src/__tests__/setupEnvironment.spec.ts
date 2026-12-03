@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe("console initialization", () => {
-  test.each(["production", "test"])("suppresses verbose console methods in %s", (environment) => {
+  test.each(["production", "test"] as const)("suppresses verbose console methods in %s", (environment) => {
     jest.replaceProperty(process, "env", { ...process.env, NODE_ENV: environment });
     const error = console.error;
     const warn = console.warn;

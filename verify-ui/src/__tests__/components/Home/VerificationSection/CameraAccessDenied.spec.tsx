@@ -1,4 +1,5 @@
 import React from "react";
+import "@testing-library/jest-dom/jest-globals";
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react";
 import CameraAccessDenied from "../../../../components/Home/VerificationSection/CameraAccessDenied";
