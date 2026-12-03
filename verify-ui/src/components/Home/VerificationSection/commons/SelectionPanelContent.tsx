@@ -13,7 +13,7 @@ import {
   setSelectedCredentials,
   setShowWalletSelector,
 } from "../../../../redux/features/verify/vpVerificationState";
-import { Storage } from "../../../../utils/storage";
+import { AppStorage } from "../../../../utils/storage";
 import { Button } from "./Button";
 import { FilterLinesIcon, SearchIcon } from "../../../../utils/theme-utils";
 import { useVerifyFlowSelector } from "../../../../redux/features/verification/verification.selector";
@@ -98,7 +98,7 @@ function SelectionPanelContent() {
 
   useEffect(() => {
     selectedCredentials.forEach((cred: Claim) => {
-      Storage.setItem(Storage.ESSENTIAL_CLAIM, cred);
+      AppStorage.setItem(AppStorage.ESSENTIAL_CLAIM, cred);
     });
   }, [selectedCredentials]);
 

@@ -1,4 +1,4 @@
-import { Storage } from "../../utils/storage";
+import { AppStorage } from "../../utils/storage";
 
 describe("storage helpers", () => {
   beforeEach(() => {
@@ -7,20 +7,20 @@ describe("storage helpers", () => {
   });
 
   test("stores and reads selected language", () => {
-    Storage.setItem(Storage.SELECTED_LANGUAGE, "fr");
-    expect(Storage.getItem(Storage.SELECTED_LANGUAGE)).toBe("fr");
+    AppStorage.setItem(AppStorage.SELECTED_LANGUAGE, "fr");
+    expect(AppStorage.getItem(AppStorage.SELECTED_LANGUAGE)).toBe("fr");
   });
 
   test("adds essential claims without duplicates", () => {
     const claim = { type: "Type1", name: "Credential" };
-    Storage.setItem(Storage.ESSENTIAL_CLAIM, claim);
-    Storage.setItem(Storage.ESSENTIAL_CLAIM, claim);
-    expect(Storage.getItem(Storage.ESSENTIAL_CLAIM)).toEqual([claim]);
+    AppStorage.setItem(AppStorage.ESSENTIAL_CLAIM, claim);
+    AppStorage.setItem(AppStorage.ESSENTIAL_CLAIM, claim);
+    expect(AppStorage.getItem(AppStorage.ESSENTIAL_CLAIM)).toEqual([claim]);
   });
 
   test("ignores unsupported keys and missing values", () => {
-    Storage.setItem("other", "value");
-    expect(Storage.getItem("other")).toBeNull();
-    expect(Storage.getItem(Storage.SELECTED_LANGUAGE)).toBeNull();
+    AppStorage.setItem("other", "value");
+    expect(AppStorage.getItem("other")).toBeNull();
+    expect(AppStorage.getItem(AppStorage.SELECTED_LANGUAGE)).toBeNull();
   });
 });

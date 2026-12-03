@@ -776,14 +776,14 @@ public class UploadQRCode extends BasePage {
 
 	public boolean isLanguageHighlightedWithGradient(String displayName) {
 		List<WebElement> found = driver.findElements(By.xpath(
-			"//button[@role='option' and .//span[contains(normalize-space(.), '" + displayName + "') and contains(@class, 'bg-default_theme-gradient')]]"));
+			"//button[@role='menuitemradio' and .//span[contains(normalize-space(.), '" + displayName + "') and contains(@class, 'bg-default_theme-gradient')]]"));
 		return !found.isEmpty() && found.get(0).isDisplayed();
 	}
 
 	public boolean isLanguageTickVisible(String displayName) {
 		// //svg fails across SVG namespace; local-name()='svg' is namespace-agnostic
 		List<WebElement> found = driver.findElements(By.xpath(
-			"//button[@role='option' and .//span[contains(normalize-space(.), '" + displayName + "')] and .//*[local-name()='svg']]"));
+			"//button[@role='menuitemradio' and .//span[contains(normalize-space(.), '" + displayName + "')] and .//*[local-name()='svg']]"));
 		return !found.isEmpty() && found.get(0).isDisplayed();
 	}
 

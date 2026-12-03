@@ -1,12 +1,12 @@
-export class Storage {
+export class AppStorage {
   static readonly SELECTED_LANGUAGE = "selected_language";
   static readonly ESSENTIAL_CLAIM = "essential_claim";
   static readonly setItem = (key: string, value: any) => {
     switch (key) {
-      case Storage.SELECTED_LANGUAGE:
+      case AppStorage.SELECTED_LANGUAGE:
         sessionStorage.setItem(key, JSON.stringify(value));
         break;
-      case Storage.ESSENTIAL_CLAIM: {
+      case AppStorage.ESSENTIAL_CLAIM: {
         const storedClaims = JSON.parse(localStorage.getItem(key) || "[]");
         if (!storedClaims.some((claim: { type: any }) => claim.type === value.type)) {
             storedClaims.push(value);
@@ -20,7 +20,7 @@ export class Storage {
   };
 
   static readonly getItem = (key: string) => {
-    let data = key === Storage.SELECTED_LANGUAGE
+    let data = key === AppStorage.SELECTED_LANGUAGE
       ? sessionStorage.getItem(key)
       : localStorage.getItem(key);
     if (data) {
