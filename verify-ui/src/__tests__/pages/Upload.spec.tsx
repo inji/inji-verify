@@ -82,26 +82,38 @@ describe("Upload", () => {
     });
   });
 
-  test("shows the default message when a mapped translation is missing", async () => {
+  test.each(["missing", "blank", "missing-default", "blank-default", "missing-local"])(
+    "handles unavailable translation text: %s", async (scenario) => {
     const previousLanguage = i18next.language;
     await i18next.changeLanguage("fr");
     const bundles = ["fr", "en"].map((language) => ({
       language,
       values: { ...i18next.getResourceBundle(language, "AlertMessages") },
     }));
-    const defaultMessage = i18next.t("AlertMessages:unexpectedError");
+    const expectedMessage = scenario === "missing-local"
+      ? i18next.getResource("en", "AlertMessages", "qrNotDetected")
+      : scenario.endsWith("-default")
+        ? "An unexpected error occurred. Please try again later or contact support if the issue persists."
+        : i18next.t("AlertMessages:unexpectedError");
     const { unmount } = render(<Upload />);
 
     try {
       for (const { language, values } of bundles) {
-        const { qrNotDetected, ...remainingValues } = values;
+        if (scenario === "missing-local" && language === "en") continue;
+        const remainingValues = { ...values };
+        if (scenario === "blank") remainingValues.qrNotDetected = "   ";
+        else delete remainingValues.qrNotDetected;
+        if (scenario === "missing-default") delete remainingValues.unexpectedError;
+        if (scenario === "blank-default") remainingValues.unexpectedError = "   ";
         i18next.removeResourceBundle(language, "AlertMessages");
         i18next.addResourceBundle(language, "AlertMessages", remainingValues);
       }
-      expect(i18next.exists("AlertMessages:qrNotDetected")).toBe(false);
+      if (scenario === "missing") {
+        expect(i18next.exists("AlertMessages:qrNotDetected")).toBe(false);
+      }
       await onError!(Object.assign(new Error("No QRCode found"), { name: "QR_NOT_FOUND" }));
       expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ payload: expect.objectContaining({ message: defaultMessage }) }),
+        expect.objectContaining({ payload: expect.objectContaining({ message: expectedMessage }) }),
       );
     } finally {
       unmount();
