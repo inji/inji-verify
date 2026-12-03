@@ -22,6 +22,8 @@ const uploadErrorTranslationKeys = new Map([
     ["Unsupported file format. Allowed file formats are: png, jpeg, jpg, pdf.", "AlertMessages:unsupportedFileType"],
 ]);
 
+const defaultUploadErrorMessage = "An unexpected error occurred. Please try again later or contact support if the issue persists.";
+
 export const Upload = () => {
   const { t } = useTranslation("Upload");
   const dispatch = useAppDispatch();
@@ -80,9 +82,16 @@ return (
                             const translationKey = error instanceof Error
                                 ? uploadErrorTranslationKeys.get(error.name) ?? uploadErrorTranslationKeys.get(error.message)
                                 : undefined;
+                            const defaultMessage = t("AlertMessages:unexpectedError", {
+                                defaultValue: defaultUploadErrorMessage,
+                            }).trim() || defaultUploadErrorMessage;
+                            const translatedMessage = translationKey
+                                ? t(translationKey, { defaultValue: defaultMessage })
+                                : undefined;
+                            const alertMessage = error instanceof Error ? translatedMessage : message;
                             dispatch(
                                 raiseAlert({
-                                    message: translationKey ? t(translationKey) : message,
+                                    message: alertMessage?.trim() ? alertMessage : defaultMessage,
                                     title: error instanceof Error ? undefined : "Verification Failed",
                                     errorCode: error instanceof Error ? undefined : error.errorCode,
                                     errorReason: error instanceof Error ? undefined : error.errorMessage,

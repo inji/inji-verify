@@ -4,7 +4,7 @@ import i18next from "i18next";
 import { Upload } from "../../pages/Upload";
 
 const mockDispatch = jest.fn();
-type QrError = Error | { errorMessage: string; errorCode?: string; transactionId?: string | null };
+type QrError = Error | { errorMessage?: string; errorCode?: string; transactionId?: string | null };
 
 let onError: ((error: QrError) => Promise<void>) | undefined;
 
@@ -80,5 +80,53 @@ describe("Upload", () => {
         }),
       );
     });
+  });
+
+  test("shows the default message when a mapped translation is missing", async () => {
+    const previousLanguage = i18next.language;
+    await i18next.changeLanguage("fr");
+    const bundles = ["fr", "en"].map((language) => ({
+      language,
+      values: { ...i18next.getResourceBundle(language, "AlertMessages") },
+    }));
+    const defaultMessage = i18next.t("AlertMessages:unexpectedError");
+    const { unmount } = render(<Upload />);
+
+    try {
+      for (const { language, values } of bundles) {
+        const { qrNotDetected, ...remainingValues } = values;
+        i18next.removeResourceBundle(language, "AlertMessages");
+        i18next.addResourceBundle(language, "AlertMessages", remainingValues);
+      }
+      expect(i18next.exists("AlertMessages:qrNotDetected")).toBe(false);
+      await onError!(Object.assign(new Error("No QRCode found"), { name: "QR_NOT_FOUND" }));
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ payload: expect.objectContaining({ message: defaultMessage }) }),
+      );
+    } finally {
+      unmount();
+      for (const { language, values } of bundles) {
+        i18next.removeResourceBundle(language, "AlertMessages");
+        i18next.addResourceBundle(language, "AlertMessages", values);
+      }
+      await i18next.changeLanguage(previousLanguage);
+    }
+  });
+
+  test.each([
+    new Error("Unmapped SDK error"),
+    new Error(""),
+    new Error("   "),
+    {},
+    { errorMessage: "" },
+    { errorMessage: "   " },
+  ])("shows a default message for an unmapped or empty error: %p", async (error) => {
+    render(<Upload />);
+    await onError!(error);
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ message: i18next.t("AlertMessages:unexpectedError") }),
+      }),
+    );
   });
 });
