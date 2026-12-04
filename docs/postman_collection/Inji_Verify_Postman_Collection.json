@@ -6510,6 +6510,1032 @@
           ]
         }
       ]
+    },
+    {
+      "name": "openid4vp - direct_post.jwt",
+      "item": [
+        {
+          "name": "1. decentralized_identifier - request_uri with response encryption key",
+          "item": [
+            {
+              "name": "vp request with response_mode direct_post.jwt",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
+                      "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
+                      "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                      "}",
+                      "",
+                      "var responseJson = pm.response.json();",
+                      "pm.collectionVariables.set('dpj_1_txnId', responseJson.transactionId);",
+                      "pm.collectionVariables.set('dpj_1_reqId', responseJson.requestId);",
+                      "",
+                      "pm.test(\"Status code is 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test(\"Signed request: only request_uri is returned, not the request details\", function () {",
+                      "    pm.expect(responseJson.requestUri).to.match(new RegExp(\"/v2/vp-request/\" + responseJson.requestId + \"$\"));",
+                      "    pm.expect(responseJson).to.not.have.property(\"authorizationDetails\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get jwt vp request - encryption key in client_metadata",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var decodeBase64 = require(\"atob\");",
+                      "",
+                      "function decodeJwtPart(part) {",
+                      "    var b64 = part.replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                      "    while (b64.length % 4) { b64 += \"=\"; }",
+                      "    return JSON.parse(decodeBase64(b64));",
+                      "}",
+                      "",
+                      "var jwtParts = pm.response.text().split(\".\");",
+                      "var header = decodeJwtPart(jwtParts[0]);",
+                      "var payload = decodeJwtPart(jwtParts[1]);",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Response is a signed request object (oauth-authz-req+jwt)\", function () {",
+                      "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/oauth-authz-req+jwt\");",
+                      "    pm.expect(jwtParts.length).to.eql(3);",
+                      "    pm.expect(header.typ).to.eql(\"oauth-authz-req+jwt\");",
+                      "    pm.expect(header.alg).to.eql(\"EdDSA\");",
+                      "});",
+                      "",
+                      "pm.test(\"Signing key is referenced by kid (decentralized_identifier)\", function () {",
+                      "    pm.expect(header.kid).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(header).to.not.have.property(\"x5c\");",
+                      "});",
+                      "",
+                      "pm.test(\"Request claims use direct_post.jwt\", function () {",
+                      "    pm.expect(payload.client_id).to.eql(\"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\");",
+                      "    pm.expect(payload.response_type).to.eql(\"vp_token\");",
+                      "    pm.expect(payload.response_mode).to.eql(\"direct_post.jwt\");",
+                      "    pm.expect(payload.response_uri).to.match(/\\/v2\\/vp-submission\\/direct-post-jwt$/);",
+                      "    pm.expect(payload.state).to.eql(pm.collectionVariables.get(\"dpj_1_reqId\"));",
+                      "    pm.expect(payload.nonce).to.eql(\"yMRlSK2ZT31GdWbedhk4hA\");",
+                      "    pm.expect(payload.dcql_query).to.be.an(\"object\");",
+                      "});",
+                      "",
+                      "var clientMetadata = payload.client_metadata || {};",
+                      "var keys = (clientMetadata.jwks || {}).keys || [];",
+                      "var encKey = keys[0] || {};",
+                      "",
+                      "pm.test(\"client_metadata has exactly one response encryption key\", function () {",
+                      "    pm.expect(clientMetadata.vp_formats_supported).to.be.an(\"object\");",
+                      "    pm.expect(keys).to.have.lengthOf(1);",
+                      "});",
+                      "",
+                      "pm.test(\"Encryption key is a public EC P-256 ECDH-ES key with a kid\", function () {",
+                      "    pm.expect(encKey.kty).to.eql(\"EC\");",
+                      "    pm.expect(encKey.crv).to.eql(\"P-256\");",
+                      "    pm.expect(encKey.use).to.eql(\"enc\");",
+                      "    pm.expect(encKey.alg).to.eql(\"ECDH-ES\");",
+                      "    pm.expect(encKey.kid).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.x).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.y).to.be.a(\"string\").and.not.empty;",
+                      "});",
+                      "",
+                      "pm.test(\"Private key (d) is never sent\", function () {",
+                      "    pm.expect(encKey).to.not.have.property(\"d\");",
+                      "});",
+                      "",
+                      "pm.test(\"encrypted_response_enc_values_supported lists only A128GCM / A256GCM\", function () {",
+                      "    var enc = clientMetadata.encrypted_response_enc_values_supported;",
+                      "    pm.expect(enc).to.be.an(\"array\").that.is.not.empty;",
+                      "    enc.forEach(function (value) { pm.expect([\"A128GCM\", \"A256GCM\"]).to.include(value); });",
+                      "});",
+                      "",
+                      "pm.collectionVariables.set('dpj_1_encKid', encKey.kid);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request/{{dpj_1_reqId}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request",
+                    "{{dpj_1_reqId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get jwt vp request again - same encryption key",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var decodeBase64 = require(\"atob\");",
+                      "",
+                      "function decodeJwtPart(part) {",
+                      "    var b64 = part.replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                      "    while (b64.length % 4) { b64 += \"=\"; }",
+                      "    return JSON.parse(decodeBase64(b64));",
+                      "}",
+                      "",
+                      "var jwtParts = pm.response.text().split(\".\");",
+                      "var header = decodeJwtPart(jwtParts[0]);",
+                      "var payload = decodeJwtPart(jwtParts[1]);",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Response is a signed request object (oauth-authz-req+jwt)\", function () {",
+                      "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/oauth-authz-req+jwt\");",
+                      "    pm.expect(jwtParts.length).to.eql(3);",
+                      "    pm.expect(header.typ).to.eql(\"oauth-authz-req+jwt\");",
+                      "    pm.expect(header.alg).to.eql(\"EdDSA\");",
+                      "});",
+                      "",
+                      "pm.test(\"Signing key is referenced by kid (decentralized_identifier)\", function () {",
+                      "    pm.expect(header.kid).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(header).to.not.have.property(\"x5c\");",
+                      "});",
+                      "",
+                      "pm.test(\"Request claims use direct_post.jwt\", function () {",
+                      "    pm.expect(payload.client_id).to.eql(\"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\");",
+                      "    pm.expect(payload.response_type).to.eql(\"vp_token\");",
+                      "    pm.expect(payload.response_mode).to.eql(\"direct_post.jwt\");",
+                      "    pm.expect(payload.response_uri).to.match(/\\/v2\\/vp-submission\\/direct-post-jwt$/);",
+                      "    pm.expect(payload.state).to.eql(pm.collectionVariables.get(\"dpj_1_reqId\"));",
+                      "    pm.expect(payload.nonce).to.eql(\"yMRlSK2ZT31GdWbedhk4hA\");",
+                      "    pm.expect(payload.dcql_query).to.be.an(\"object\");",
+                      "});",
+                      "",
+                      "var clientMetadata = payload.client_metadata || {};",
+                      "var keys = (clientMetadata.jwks || {}).keys || [];",
+                      "var encKey = keys[0] || {};",
+                      "",
+                      "pm.test(\"client_metadata has exactly one response encryption key\", function () {",
+                      "    pm.expect(clientMetadata.vp_formats_supported).to.be.an(\"object\");",
+                      "    pm.expect(keys).to.have.lengthOf(1);",
+                      "});",
+                      "",
+                      "pm.test(\"Encryption key is a public EC P-256 ECDH-ES key with a kid\", function () {",
+                      "    pm.expect(encKey.kty).to.eql(\"EC\");",
+                      "    pm.expect(encKey.crv).to.eql(\"P-256\");",
+                      "    pm.expect(encKey.use).to.eql(\"enc\");",
+                      "    pm.expect(encKey.alg).to.eql(\"ECDH-ES\");",
+                      "    pm.expect(encKey.kid).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.x).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.y).to.be.a(\"string\").and.not.empty;",
+                      "});",
+                      "",
+                      "pm.test(\"Private key (d) is never sent\", function () {",
+                      "    pm.expect(encKey).to.not.have.property(\"d\");",
+                      "});",
+                      "",
+                      "pm.test(\"encrypted_response_enc_values_supported lists only A128GCM / A256GCM\", function () {",
+                      "    var enc = clientMetadata.encrypted_response_enc_values_supported;",
+                      "    pm.expect(enc).to.be.an(\"array\").that.is.not.empty;",
+                      "    enc.forEach(function (value) { pm.expect([\"A128GCM\", \"A256GCM\"]).to.include(value); });",
+                      "});",
+                      "",
+                      "pm.test(\"Same encryption key is returned on every fetch of this request\", function () {",
+                      "    pm.expect(encKey.kid).to.eql(pm.collectionVariables.get(\"dpj_1_encKid\"));",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request/{{dpj_1_reqId}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request",
+                    "{{dpj_1_reqId}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2. x509_san_dns - request_uri with response encryption key",
+          "item": [
+            {
+              "name": "vp request with response_mode direct_post.jwt (x509_san_dns)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
+                      "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
+                      "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                      "}",
+                      "",
+                      "var responseJson = pm.response.json();",
+                      "pm.collectionVariables.set('dpj_2_txnId', responseJson.transactionId);",
+                      "pm.collectionVariables.set('dpj_2_reqId', responseJson.requestId);",
+                      "",
+                      "pm.test(\"Status code is 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test(\"Signed request: only request_uri is returned, not the request details\", function () {",
+                      "    pm.expect(responseJson.requestUri).to.match(new RegExp(\"/v2/vp-request/\" + responseJson.requestId + \"$\"));",
+                      "    pm.expect(responseJson).to.not.have.property(\"authorizationDetails\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"x509_san_dns:test.example.com\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get jwt vp request - encryption key in client_metadata (x5c header)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var decodeBase64 = require(\"atob\");",
+                      "",
+                      "function decodeJwtPart(part) {",
+                      "    var b64 = part.replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                      "    while (b64.length % 4) { b64 += \"=\"; }",
+                      "    return JSON.parse(decodeBase64(b64));",
+                      "}",
+                      "",
+                      "var jwtParts = pm.response.text().split(\".\");",
+                      "var header = decodeJwtPart(jwtParts[0]);",
+                      "var payload = decodeJwtPart(jwtParts[1]);",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Response is a signed request object (oauth-authz-req+jwt)\", function () {",
+                      "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/oauth-authz-req+jwt\");",
+                      "    pm.expect(jwtParts.length).to.eql(3);",
+                      "    pm.expect(header.typ).to.eql(\"oauth-authz-req+jwt\");",
+                      "    pm.expect(header.alg).to.eql(\"EdDSA\");",
+                      "});",
+                      "",
+                      "pm.test(\"Signing certificate chain is in x5c (x509_san_dns)\", function () {",
+                      "    pm.expect(header.x5c).to.be.an(\"array\").that.is.not.empty;",
+                      "    pm.expect(header).to.not.have.property(\"kid\");",
+                      "});",
+                      "",
+                      "pm.test(\"Request claims use direct_post.jwt\", function () {",
+                      "    pm.expect(payload.client_id).to.eql(\"x509_san_dns:test.example.com\");",
+                      "    pm.expect(payload.response_type).to.eql(\"vp_token\");",
+                      "    pm.expect(payload.response_mode).to.eql(\"direct_post.jwt\");",
+                      "    pm.expect(payload.response_uri).to.match(/\\/v2\\/vp-submission\\/direct-post-jwt$/);",
+                      "    pm.expect(payload.state).to.eql(pm.collectionVariables.get(\"dpj_2_reqId\"));",
+                      "    pm.expect(payload.nonce).to.eql(\"yMRlSK2ZT31GdWbedhk4hA\");",
+                      "    pm.expect(payload.dcql_query).to.be.an(\"object\");",
+                      "});",
+                      "",
+                      "var clientMetadata = payload.client_metadata || {};",
+                      "var keys = (clientMetadata.jwks || {}).keys || [];",
+                      "var encKey = keys[0] || {};",
+                      "",
+                      "pm.test(\"client_metadata has exactly one response encryption key\", function () {",
+                      "    pm.expect(clientMetadata.vp_formats_supported).to.be.an(\"object\");",
+                      "    pm.expect(keys).to.have.lengthOf(1);",
+                      "});",
+                      "",
+                      "pm.test(\"Encryption key is a public EC P-256 ECDH-ES key with a kid\", function () {",
+                      "    pm.expect(encKey.kty).to.eql(\"EC\");",
+                      "    pm.expect(encKey.crv).to.eql(\"P-256\");",
+                      "    pm.expect(encKey.use).to.eql(\"enc\");",
+                      "    pm.expect(encKey.alg).to.eql(\"ECDH-ES\");",
+                      "    pm.expect(encKey.kid).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.x).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.y).to.be.a(\"string\").and.not.empty;",
+                      "});",
+                      "",
+                      "pm.test(\"Private key (d) is never sent\", function () {",
+                      "    pm.expect(encKey).to.not.have.property(\"d\");",
+                      "});",
+                      "",
+                      "pm.test(\"encrypted_response_enc_values_supported lists only A128GCM / A256GCM\", function () {",
+                      "    var enc = clientMetadata.encrypted_response_enc_values_supported;",
+                      "    pm.expect(enc).to.be.an(\"array\").that.is.not.empty;",
+                      "    enc.forEach(function (value) { pm.expect([\"A128GCM\", \"A256GCM\"]).to.include(value); });",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request/{{dpj_2_reqId}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request",
+                    "{{dpj_2_reqId}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3. vp-session-request with response_mode direct_post.jwt",
+          "item": [
+            {
+              "name": "vp session request with response_mode direct_post.jwt",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
+                      "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
+                      "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                      "}",
+                      "",
+                      "var responseJson = pm.response.json();",
+                      "pm.collectionVariables.set('dpj_3_txnId', responseJson.transactionId);",
+                      "pm.collectionVariables.set('dpj_3_reqId', responseJson.requestId);",
+                      "",
+                      "pm.test(\"Status code is 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test(\"Signed request: only request_uri is returned, not the request details\", function () {",
+                      "    pm.expect(responseJson.requestUri).to.match(new RegExp(\"/v2/vp-request/\" + responseJson.requestId + \"$\"));",
+                      "    pm.expect(responseJson).to.not.have.property(\"authorizationDetails\");",
+                      "});",
+                      "",
+                      "pm.test(\"transaction_id cookie is set\", function () {",
+                      "    pm.expect(pm.response.headers.get(\"Set-Cookie\") || \"\").to.include(\"transaction_id=\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-session-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-session-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get jwt vp request - encryption key in client_metadata",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var decodeBase64 = require(\"atob\");",
+                      "",
+                      "function decodeJwtPart(part) {",
+                      "    var b64 = part.replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                      "    while (b64.length % 4) { b64 += \"=\"; }",
+                      "    return JSON.parse(decodeBase64(b64));",
+                      "}",
+                      "",
+                      "var jwtParts = pm.response.text().split(\".\");",
+                      "var header = decodeJwtPart(jwtParts[0]);",
+                      "var payload = decodeJwtPart(jwtParts[1]);",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Response is a signed request object (oauth-authz-req+jwt)\", function () {",
+                      "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/oauth-authz-req+jwt\");",
+                      "    pm.expect(jwtParts.length).to.eql(3);",
+                      "    pm.expect(header.typ).to.eql(\"oauth-authz-req+jwt\");",
+                      "    pm.expect(header.alg).to.eql(\"EdDSA\");",
+                      "});",
+                      "",
+                      "pm.test(\"Signing key is referenced by kid (decentralized_identifier)\", function () {",
+                      "    pm.expect(header.kid).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(header).to.not.have.property(\"x5c\");",
+                      "});",
+                      "",
+                      "pm.test(\"Request claims use direct_post.jwt\", function () {",
+                      "    pm.expect(payload.client_id).to.eql(\"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\");",
+                      "    pm.expect(payload.response_type).to.eql(\"vp_token\");",
+                      "    pm.expect(payload.response_mode).to.eql(\"direct_post.jwt\");",
+                      "    pm.expect(payload.response_uri).to.match(/\\/v2\\/vp-submission\\/direct-post-jwt$/);",
+                      "    pm.expect(payload.state).to.eql(pm.collectionVariables.get(\"dpj_3_reqId\"));",
+                      "    pm.expect(payload.nonce).to.eql(\"yMRlSK2ZT31GdWbedhk4hA\");",
+                      "    pm.expect(payload.dcql_query).to.be.an(\"object\");",
+                      "});",
+                      "",
+                      "var clientMetadata = payload.client_metadata || {};",
+                      "var keys = (clientMetadata.jwks || {}).keys || [];",
+                      "var encKey = keys[0] || {};",
+                      "",
+                      "pm.test(\"client_metadata has exactly one response encryption key\", function () {",
+                      "    pm.expect(clientMetadata.vp_formats_supported).to.be.an(\"object\");",
+                      "    pm.expect(keys).to.have.lengthOf(1);",
+                      "});",
+                      "",
+                      "pm.test(\"Encryption key is a public EC P-256 ECDH-ES key with a kid\", function () {",
+                      "    pm.expect(encKey.kty).to.eql(\"EC\");",
+                      "    pm.expect(encKey.crv).to.eql(\"P-256\");",
+                      "    pm.expect(encKey.use).to.eql(\"enc\");",
+                      "    pm.expect(encKey.alg).to.eql(\"ECDH-ES\");",
+                      "    pm.expect(encKey.kid).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.x).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(encKey.y).to.be.a(\"string\").and.not.empty;",
+                      "});",
+                      "",
+                      "pm.test(\"Private key (d) is never sent\", function () {",
+                      "    pm.expect(encKey).to.not.have.property(\"d\");",
+                      "});",
+                      "",
+                      "pm.test(\"encrypted_response_enc_values_supported lists only A128GCM / A256GCM\", function () {",
+                      "    var enc = clientMetadata.encrypted_response_enc_values_supported;",
+                      "    pm.expect(enc).to.be.an(\"array\").that.is.not.empty;",
+                      "    enc.forEach(function (value) { pm.expect([\"A128GCM\", \"A256GCM\"]).to.include(value); });",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request/{{dpj_3_reqId}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request",
+                    "{{dpj_3_reqId}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "4. direct_post unchanged - no response encryption key",
+          "item": [
+            {
+              "name": "vp request with response_mode direct_post",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var responseJson = pm.response.json();",
+                      "pm.collectionVariables.set('dpj_4_txnId', responseJson.transactionId);",
+                      "pm.collectionVariables.set('dpj_4_reqId', responseJson.requestId);",
+                      "pm.test(\"Status code is 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "pm.test(\"Signed request: only request_uri is returned, not the request details\", function () {",
+                      "    pm.expect(responseJson.requestUri).to.match(new RegExp(\"/v2/vp-request/\" + responseJson.requestId + \"$\"));",
+                      "    pm.expect(responseJson).to.not.have.property(\"authorizationDetails\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "get jwt vp request - no jwks in client_metadata",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var decodeBase64 = require(\"atob\");",
+                      "",
+                      "function decodeJwtPart(part) {",
+                      "    var b64 = part.replace(/-/g, \"+\").replace(/_/g, \"/\");",
+                      "    while (b64.length % 4) { b64 += \"=\"; }",
+                      "    return JSON.parse(decodeBase64(b64));",
+                      "}",
+                      "",
+                      "var jwtParts = pm.response.text().split(\".\");",
+                      "var header = decodeJwtPart(jwtParts[0]);",
+                      "var payload = decodeJwtPart(jwtParts[1]);",
+                      "",
+                      "pm.test(\"Status code is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Response is a signed request object (oauth-authz-req+jwt)\", function () {",
+                      "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/oauth-authz-req+jwt\");",
+                      "    pm.expect(jwtParts.length).to.eql(3);",
+                      "    pm.expect(header.typ).to.eql(\"oauth-authz-req+jwt\");",
+                      "    pm.expect(header.alg).to.eql(\"EdDSA\");",
+                      "});",
+                      "",
+                      "pm.test(\"Request claims use direct_post\", function () {",
+                      "    pm.expect(payload.response_mode).to.eql(\"direct_post\");",
+                      "    pm.expect(payload.response_uri).to.match(/\\/v2\\/vp-submission\\/direct-post$/);",
+                      "    pm.expect(payload.state).to.eql(pm.collectionVariables.get(\"dpj_4_reqId\"));",
+                      "});",
+                      "",
+                      "pm.test(\"client_metadata has no encryption fields\", function () {",
+                      "    pm.expect(payload.client_metadata.vp_formats_supported).to.be.an(\"object\");",
+                      "    pm.expect(payload.client_metadata).to.not.have.property(\"jwks\");",
+                      "    pm.expect(payload.client_metadata).to.not.have.property(\"encrypted_response_enc_values_supported\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request/{{dpj_4_reqId}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request",
+                    "{{dpj_4_reqId}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "5. negative scenarios",
+          "item": [
+            {
+              "name": "direct_post.jwt with pre_registered client_id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var responseJson = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test(\"Error code and message\", function () {",
+                      "    pm.expect(responseJson.errorCode).to.eql(\"invalid_request\");",
+                      "    pm.expect(responseJson.errorMessage).to.eql(\"Response mode direct_post.jwt is not supported with client identifier prefix pre_registered. Supported: decentralized_identifier, x509_san_dns.\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"injiverify.dev-int-inji.mosip.net\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "direct_post.jwt with redirect_uri client_id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var responseJson = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test(\"Error code and message\", function () {",
+                      "    pm.expect(responseJson.errorCode).to.eql(\"invalid_request\");",
+                      "    pm.expect(responseJson.errorMessage).to.eql(\"Response mode direct_post.jwt is not supported with client identifier prefix redirect_uri. Supported: decentralized_identifier, x509_san_dns.\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"redirect_uri:https://injiverify.dev-int-inji.mosip.net/v1/verify/v2/vp-submission/direct-post\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "vp session request - direct_post.jwt with pre_registered client_id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var responseJson = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test(\"Error code and message\", function () {",
+                      "    pm.expect(responseJson.errorCode).to.eql(\"invalid_request\");",
+                      "    pm.expect(responseJson.errorMessage).to.eql(\"Response mode direct_post.jwt is not supported with client identifier prefix pre_registered. Supported: decentralized_identifier, x509_san_dns.\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"injiverify.dev-int-inji.mosip.net\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-session-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-session-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "unsupported response_mode - wrong case (direct_post.JWT)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var responseJson = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test(\"Error code and message\", function () {",
+                      "    pm.expect(responseJson.errorCode).to.eql(\"invalid_request\");",
+                      "    pm.expect(responseJson.errorMessage).to.eql(\"Unsupported response mode: direct_post.JWT. Supported: direct_post, direct_post.jwt, dc_api.\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.JWT\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "unsupported response_mode - query.jwt",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var responseJson = pm.response.json();",
+                      "",
+                      "pm.test(\"Status code is 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test(\"Error code and message\", function () {",
+                      "    pm.expect(responseJson.errorCode).to.eql(\"invalid_request\");",
+                      "    pm.expect(responseJson.errorMessage).to.eql(\"Unsupported response mode: query.jwt. Supported: direct_post, direct_post.jwt, dc_api.\");",
+                      "});"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"query.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"student_id_credential\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"last_name\",\r\n                        \"path\": [\r\n                            \"last_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"first_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"first_name\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"first_name\",\r\n                        \"last_name\"\r\n                    ],\r\n                    [\r\n                        \"given_name\"\r\n                    ]\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"male_gender\",\r\n                        \"path\": [\r\n                            \"gender\",\r\n                            null,\r\n                            \"value\"\r\n                        ],\r\n                        \"values\": [\r\n                            \"MLE\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"full_name_eng\",\r\n                        \"path\": [\r\n                            \"fullName\",\r\n                            0,\r\n                            \"language\"\r\n                        ]\r\n                    }\r\n                ],\r\n                \"claim_sets\": [\r\n                    [\r\n                        \"male_gender\",\r\n                        \"full_name_eng\"\r\n                    ],\r\n                    [\r\n                        \"full_name_eng\"\r\n                    ]\r\n                ]\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ],\r\n                    [\r\n                        \"student_id_credential_query\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "verify",
+                    "v2",
+                    "vp-request"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ],
+      "description": "OpenID4VP 1.0 response_mode direct_post.jwt (encrypted Wallet response, Section 8.3). Covers VP request creation only: a per-request EC P-256 (ECDH-ES) public key is sent in client_metadata.jwks of the signed request object, together with encrypted_response_enc_values_supported. The encrypted submission endpoint (/v2/vp-submission/direct-post-jwt) is not part of this folder.\n\nPrerequisite: the server must have inji.verify.response-encryption.wrapping-key (env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) set; otherwise direct_post.jwt requests fail with 500 RESPONSE_ENCRYPTION_NOT_CONFIGURED. Folder 2 also needs the x509_san_dns setup used by openid4vp > 1.4."
     }
   ],
   "event": [
@@ -6893,6 +7919,42 @@
     },
     {
       "key": "vc_sub_cwt_txnId",
+      "value": ""
+    },
+    {
+      "key": "dpj_1_encKid",
+      "value": ""
+    },
+    {
+      "key": "dpj_1_reqId",
+      "value": ""
+    },
+    {
+      "key": "dpj_1_txnId",
+      "value": ""
+    },
+    {
+      "key": "dpj_2_reqId",
+      "value": ""
+    },
+    {
+      "key": "dpj_2_txnId",
+      "value": ""
+    },
+    {
+      "key": "dpj_3_reqId",
+      "value": ""
+    },
+    {
+      "key": "dpj_3_txnId",
+      "value": ""
+    },
+    {
+      "key": "dpj_4_reqId",
+      "value": ""
+    },
+    {
+      "key": "dpj_4_txnId",
       "value": ""
     }
   ]
