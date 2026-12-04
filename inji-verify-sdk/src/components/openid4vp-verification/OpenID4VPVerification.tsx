@@ -196,16 +196,18 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
     ]
   );
 
+  // The encryption key is sent in the signed request object, so an unsigned client_id can't use it.
+  const reportUnsignedDirectPostJwt = useCallback((mode: ResponseMode) => {
+    if (mode !== "direct_post.jwt" || isSignedRequestScheme(clientId)) return false;
+    onError({
+      errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID",
+      errorMessage: "responseMode direct_post.jwt requires a decentralized_identifier or x509_san_dns clientId.",
+    });
+    return true;
+  }, [clientId, onError]);
+
   const createVPRequest = useCallback(async (isCrossDeviceFlow: boolean, responseMode: ResponseMode) => {
     if (isActiveRef.current) return;
-    // The encryption key is sent in the signed request object, so an unsigned client_id can't use it.
-    if (responseMode === "direct_post.jwt" && !isSignedRequestScheme(clientId)) {
-      onError({
-        errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID",
-        errorMessage: "responseMode direct_post.jwt requires a decentralized_identifier or x509_san_dns clientId.",
-      });
-      return;
-    }
     isActiveRef.current = true;
     setLoading(true);
     try {
@@ -398,6 +400,9 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   };
 
   const startVerificationFlow = () => {
+    // Check before choosing a flow, so the desktop same-device path can't report
+    // MISSING_WEB_WALLET_BASE_URL instead.
+    if (reportUnsignedDirectPostJwt(redirectResponseMode)) return;
     if (!isSameDeviceFlowEnabled) {
       processQRCodeGenerationFlow();
       return;
