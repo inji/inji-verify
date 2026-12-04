@@ -28,7 +28,7 @@ export const getDisplayValue = (data: any): string => {
         data.forEach(value => {
             displayValue += `${value}, `;
         });
-        return displayValue.slice(0, displayValue.length - 2);
+        return displayValue.slice(0, -2);
     }
     return data?.toString();
 }
@@ -50,17 +50,17 @@ export const fetchVerificationSteps = (
         const verifySteps = verificationContent.VERIFY;
         const stepMap = Object.fromEntries(verifySteps.map((step) => [step.label, step]));
 
-        selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.InitiateVpRequest.label")]!);
+        selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.InitiateVpRequest.label")]);
 
         if (isPartiallyShared) {
-            selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.RequestMissingCredential.label")]!);
+            selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.RequestMissingCredential.label")]);
         } else {
-            selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.SelectCredential.label")]!);
+            selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.SelectCredential.label")]);
         }
 
-        selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.ShareVerifiableCredentials.label")]!);
+        selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.ShareVerifiableCredentials.label")]);
 
-        selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.DisplayResult.label")]!);
+        selectedSteps.push(stepMap[i18next.t("VerificationStepsContent:VERIFY.DisplayResult.label")]);
     }
 
     return selectedSteps
@@ -121,6 +121,6 @@ export const saveData = (vc: any) => {
   link.download = fileName + ".json";
   document.body.appendChild(link);
   link.click();
-  document.body.removeChild(link);
+  link.remove();
   URL.revokeObjectURL(href);
 };

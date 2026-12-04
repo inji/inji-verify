@@ -2,7 +2,6 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import VcSvgTemplate from "../../../../../components/Home/VerificationSection/Result/VcSvgTemplate";
 import { fetchSvgTemplate } from "../../../../../utils/svg-template-utils";
-import QRCode from "qrcode";
 import Mustache from "mustache";
 
 jest.mock("../../../../../utils/svg-template-utils", () => ({
@@ -25,7 +24,6 @@ jest.mock("../../../../../components/commons/Loader", () => ({
 }));
 
 const mockedFetch = fetchSvgTemplate as jest.MockedFunction<typeof fetchSvgTemplate>;
-const mockedQr = QRCode.toDataURL as jest.MockedFunction<typeof QRCode.toDataURL>;
 const mockedMustache = Mustache.render as jest.MockedFunction<typeof Mustache.render>;
 
 describe("VcSvgTemplate", () => {
@@ -33,7 +31,6 @@ describe("VcSvgTemplate", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedQr.mockResolvedValue("data:image/png;base64,qr");
     mockedMustache.mockImplementation((template: string, view: any) =>
       template.replace("{{credentialSubject.name}}", view.credentialSubject.name)
     );

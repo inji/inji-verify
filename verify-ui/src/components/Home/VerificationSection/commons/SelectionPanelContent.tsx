@@ -1,6 +1,7 @@
+import { getKeyedItems } from "../../../../utils/listUtils";
 import React, { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
-import { claim } from "../../../../types/data-types";
+import { Claim } from "../../../../types/data-types";
 import { RootState } from "../../../../redux/store";
 import { useTranslation } from "react-i18next";
 import { isRTL } from "../../../../utils/i18n";
@@ -12,7 +13,7 @@ import {
   setSelectedCredentials,
   setShowWalletSelector,
 } from "../../../../redux/features/verify/vpVerificationState";
-import { storage } from "../../../../utils/storage";
+import { AppStorage } from "../../../../utils/storage";
 import { Button } from "./Button";
 import { FilterLinesIcon, SearchIcon } from "../../../../utils/theme-utils";
 import { useVerifyFlowSelector } from "../../../../redux/features/verification/verification.selector";
@@ -30,8 +31,8 @@ function SelectionPanelContent() {
   const dcqlQuery = useVerifyFlowSelector((state) => state.dcqlQuery);
   const isMobile = isMobileDevice();
 
-  const isCredentialSelected = (cred: claim) =>
-    selectedCredentials.some((c: claim) => c.name === cred.name);
+  const isCredentialSelected = (cred: Claim) =>
+    selectedCredentials.some((c: Claim) => c.name === cred.name);
 
   const filteredClaims = getVerifiableClaims()
     .filter((claim) => claim.name.toLowerCase().includes(search.toLowerCase()))
@@ -51,12 +52,12 @@ function SelectionPanelContent() {
     setSearch(event.target.value);
   };
 
-  const toggleClaimSelection = (cred: claim) => {
+  const toggleClaimSelection = (cred: Claim) => {
     if (isCredentialSelected(cred)) {
       dispatch(
         setSelectedCredentials({
           selectedCredentials: selectedCredentials.filter(
-            (c: claim) => c.name !== cred.name
+            (c: Claim) => c.name !== cred.name
           ),
         })
       );
@@ -96,8 +97,8 @@ function SelectionPanelContent() {
   };
 
   useEffect(() => {
-    selectedCredentials.forEach((cred: claim) => {
-      storage.setItem(storage.ESSENTIAL_CLAIM, cred);
+    selectedCredentials.forEach((cred: Claim) => {
+      AppStorage.setItem(AppStorage.ESSENTIAL_CLAIM, cred);
     });
   }, [selectedCredentials]);
 
@@ -168,12 +169,12 @@ function SelectionPanelContent() {
         </h2>
         {filteredClaims.length > 0 ? (
           <ul className="grid gap-4 max-h-[120px] lg:max-h-[250px] pr-4">
-            {filteredClaims.map((claim, index) => {
+            {getKeyedItems(filteredClaims, (claim) => claim.type).map(({ item: claim, key }, index) => {
               const isSelectedClaim = isCredentialSelected(claim);
               return (
                 <li
                   id={`${claim.name}-ItemBox`}
-                  key={index}
+                  key={key}
                   className={`grid mb-2 ${
                     isSelectedClaim
                       ? `bg-${globalThis._env_.DEFAULT_THEME}-gradient bg-no-repeat rounded-[5px] p-px bg-opacity-95`
