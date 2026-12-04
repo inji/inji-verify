@@ -28,7 +28,8 @@ public class VPRequestCreateDto {
     private DCQLQueryDto dcqlQuery;
     @Schema(description = "Indicates whether response code validation is required.")
     boolean responseCodeValidationRequired;
-    @Schema(description = "OpenID4VP response_mode. Omit or use direct_post for wallet HTTP submission; use dc_api for Digital Credentials API.")
+    @Schema(description = "OpenID4VP response_mode. Omit or use direct_post for wallet HTTP submission; use direct_post.jwt for an encrypted wallet response (requires a decentralized_identifier or x509_san_dns client_id and a configured inji.verify.response-encryption.wrapping-key); use dc_api for Digital Credentials API.",
+            allowableValues = {"direct_post", "direct_post.jwt", "dc_api"})
     String responseMode;
 
     /** Backward-compatible constructor used by existing tests and call sites. */
