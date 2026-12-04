@@ -6,6 +6,11 @@ import java.util.*;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.InputStream;
+import java.net.URI;
+
+import com.apicatalog.jsonld.document.JsonDocument;
+import com.apicatalog.jsonld.http.media.MediaType;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,6 +29,68 @@ public final class PresentationVpUtil {
 
     private static final ObjectMapper MAPPER =
             new ObjectMapper();
+    
+    private static final ConfigurableDocumentLoader DOCUMENT_LOADER =
+            createDocumentLoader();
+
+    private static ConfigurableDocumentLoader createDocumentLoader() {
+        try {
+            Map<URI, JsonDocument> contexts = new HashMap<>();
+            contexts.putAll(
+                    info.weboftrust.ldsignatures.jsonld.LDSecurityContexts.CONTEXTS);
+
+            addContext(
+                    contexts,
+                    "https://www.w3.org/2018/credentials/v1",
+                    "/contexts/credentials-v1.jsonld");
+
+            addContext(
+                    contexts,
+                    "https://w3id.org/security/suites/jws-2020/v1",
+                    "/contexts/jws-2020-v1.jsonld");
+
+            addContext(
+                    contexts,
+                    "https://inji.github.io/inji-config/contexts/mosip-identity-context.json",
+                    "/contexts/mosip-identity-context.jsonld");
+
+            ConfigurableDocumentLoader loader =
+                    new ConfigurableDocumentLoader(contexts);
+
+            loader.setEnableHttp(false);
+            loader.setEnableHttps(false);
+            loader.setEnableFile(false);
+
+            return loader;
+
+        } catch (Exception e) {
+            throw new ExceptionInInitializerError(
+                    "Failed to load local JSON-LD contexts: " + e.getMessage());
+        }
+    }
+
+    private static void addContext(
+            Map<URI, JsonDocument> contexts,
+            String contextUrl,
+            String resourcePath) throws Exception {
+
+        URI contextUri = URI.create(contextUrl);
+
+        try (InputStream inputStream =
+                     PresentationVpUtil.class.getResourceAsStream(resourcePath)) {
+
+            if (inputStream == null) {
+                throw new IllegalStateException(
+                        "Missing JSON-LD context resource: " + resourcePath);
+            }
+
+            JsonDocument document =
+                    JsonDocument.of(MediaType.JSON_LD, inputStream);
+
+            document.setDocumentUrl(contextUri);
+            contexts.put(contextUri, document);
+        }
+    }
 
     private PresentationVpUtil() {
     }
@@ -219,14 +286,7 @@ public final class PresentationVpUtil {
         JsonLDObject ld =
                 JsonLDObject.fromJsonObject(map);
 
-        ConfigurableDocumentLoader loader =
-                new ConfigurableDocumentLoader();
-
-        loader.setEnableHttps(true);
-        loader.setEnableHttp(true);
-        loader.setEnableFile(false);
-
-        ld.setDocumentLoader(loader);
+        ld.setDocumentLoader(DOCUMENT_LOADER);
 
         return new URDNA2015Canonicalizer()
                 .canonicalize(
