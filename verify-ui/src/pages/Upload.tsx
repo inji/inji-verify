@@ -1,3 +1,4 @@
+import { getUploadErrorAlert } from "../utils/config";
 import { QrIcon, ScanOutline } from "../utils/theme-utils";
 import { UploadQrCode } from "../components/Home/VerificationSection/UploadQrCode";
 import { useTranslation } from "react-i18next";
@@ -57,7 +58,7 @@ return (
                     onVCProcessed={handleOnVCProcessed}
                     uploadButtonId={"upload-qr"}
                     uploadButtonStyle="hidden"
-                    onError={async (error: Error | { errorCode?: string; errorMessage?: string }) => {
+                    onError={async (error: Error | { errorCode?: string; errorMessage: string }) => {
                         let isOnline = await checkInternetStatus();
                         dispatch(
                             updateInternetConnectionStatus({
@@ -66,13 +67,14 @@ return (
                         );
                         if (isOnline) {
                             document.getElementById("trigger-upload")?.click();
+                            const alert = getUploadErrorAlert(error);
                             dispatch(
                                 raiseAlert({
-                                    message: error instanceof Error ? error.message : error.errorMessage,
+                                    ...alert,
+                                    severity: "error",
                                     title: error instanceof Error ? undefined : "Verification Failed",
                                     errorCode: error instanceof Error ? undefined : error.errorCode,
                                     errorReason: error instanceof Error ? undefined : error.errorMessage,
-                                    severity: "error",
                                     open: true,
                                 })
                             );
