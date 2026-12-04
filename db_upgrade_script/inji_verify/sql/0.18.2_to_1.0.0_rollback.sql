@@ -31,3 +31,13 @@ CREATE TABLE IF NOT EXISTS presentation_definition(
     vp_format text,
     submission_requirements text
 );
+
+-- -------------------------------------------------------------------------------------------------
+-- SECTION 3: Remove response encryption columns from authorization_request_details (direct_post.jwt)
+-- Introduced in: 1.0.0-rc.2
+-- -------------------------------------------------------------------------------------------------
+DROP INDEX IF EXISTS idx_auth_req_response_encryption_kid;
+ALTER TABLE authorization_request_details
+    DROP COLUMN IF EXISTS response_encryption_kid,
+    DROP COLUMN IF EXISTS response_encryption_private_key,
+    DROP COLUMN IF EXISTS response_encryption_public_jwk;
