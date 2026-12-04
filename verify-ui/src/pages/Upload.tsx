@@ -1,7 +1,6 @@
 import { getUploadErrorAlert } from "../utils/config";
-import { QrIcon } from "../utils/theme-utils";
+import { QrIcon, ScanOutline } from "../utils/theme-utils";
 import { UploadQrCode } from "../components/Home/VerificationSection/UploadQrCode";
-import { ScanOutline } from "../utils/theme-utils";
 import { useTranslation } from "react-i18next";
 import {
   goToHomeScreen,
@@ -20,7 +19,7 @@ export const Upload = () => {
   const triggerElement = (
       <div>
           <div
-                className={`grid bg-${window._env_.DEFAULT_THEME}-lighter-gradient rounded-[12px] w-[250px] lg:w-[320px] aspect-square content-center justify-center`}
+                className={`grid bg-${globalThis._env_.DEFAULT_THEME}-lighter-gradient rounded-[12px] w-[250px] lg:w-[320px] aspect-square content-center justify-center`}
             ></div>
             <div className="absolute top-[58px] left-[98px] lg:top-[165px] lg:left-[50%] lg:translate-x-[-50%] lg:translate-y-[-50%]">
                 <QrIcon className="w-[78px] lg:w-[100px]" />
@@ -54,7 +53,7 @@ return (
             >
                 <QRCodeVerification
                     triggerElement={triggerElement}
-                    verifyServiceUrl={ window.location.origin + window._env_.VERIFY_SERVICE_API_URL}
+                    verifyServiceUrl={ globalThis.location.origin + globalThis._env_.VERIFY_SERVICE_API_URL}
                     isEnableScan={false}
                     onVCProcessed={handleOnVCProcessed}
                     uploadButtonId={"upload-qr"}

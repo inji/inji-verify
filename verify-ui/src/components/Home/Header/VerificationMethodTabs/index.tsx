@@ -5,8 +5,7 @@ import { goToHomeScreen } from "../../../../redux/features/verification/verifica
 import { VerificationMethod } from "../../../../types/data-types";
 import { raiseAlert } from "../../../../redux/features/alerts/alerts.slice";
 import { AlertMessages, Pages } from "../../../../utils/config";
-import { MdArrowForwardIos } from "react-icons/md";
-import { MdArrowBackIos } from "react-icons/md";
+import { MdArrowForwardIos, MdArrowBackIos } from "react-icons/md";
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from "react-router-dom";
 import { resetVpRequest } from "../../../../redux/features/verify/vpVerificationState";
@@ -25,12 +24,13 @@ const Tab = ({
   onClick?: () => void;
 }) => {
   const activeTab =
-    `bg-${window._env_.DEFAULT_THEME}-gradient border-t-[6px] border-y-transparent text-activeTabText`;
+    `bg-${globalThis._env_.DEFAULT_THEME}-gradient border-t-[6px] border-y-transparent text-activeTabText`;
   const inactiveTab = "bg-inactiveTabBackground text-inactiveTabText";
   const disabledTab = "text-disableTabText bg-disableTabBackground";
   const enabledTab = active ? activeTab : inactiveTab;
   return (
       <button
+        type="button"
         id={id}
         className={`min-w-[214px] py-4 px-4 focus:outline-none self-end rounded-t-xl shadow-xl shadow-[0_2px_6px_0] ${
           disabled ? disabledTab : enabledTab
@@ -51,10 +51,8 @@ function VerificationMethodTabs(props: any) {
 
   function switchToVerificationMethod(method: VerificationMethod) {
     if (!localStorage.getItem("path")) localStorage.setItem("path", "/");
-    localStorage.setItem(
-      "path",
-      method === "UPLOAD" ? Pages.Home : method === "SCAN" ? Pages.Scan : Pages.VerifyCredentials
-    );
+    const scanOrVerifyPage = method === "SCAN" ? Pages.Scan : Pages.VerifyCredentials;
+    localStorage.setItem("path", method === "UPLOAD" ? Pages.Home : scanOrVerifyPage);
     dispatch(goToHomeScreen({ method }));
     dispatch(resetVpRequest());
   }
@@ -78,17 +76,16 @@ function VerificationMethodTabs(props: any) {
   };
 
   return (
-    <div className={`container mx-auto w-[100%] bg-${window._env_.DEFAULT_THEME}-lighter-gradient  max-w-[100vw] overflow-x-hidden lg:overflow-x-auto`}>
+    <div className={`container mx-auto w-[100%] bg-${globalThis._env_.DEFAULT_THEME}-lighter-gradient  max-w-[100vw] overflow-x-hidden lg:overflow-x-auto`}>
       <div className="flex flex-row items-center mx-auto justify-center relative">
         <div className="absolute left-0 h-full w-12 bg-light-gradient md:hidden grid items-center">
           <button
+            type="button"
             id="tabs-carousel-left-icon"
             onClick={handlePrevious}
             className="focus:outline-none"
           >
-            <>
-              <MdArrowBackIos className="mx-auto" />
-            </>
+            <MdArrowBackIos className="mx-auto" />
           </button>
         </div>
         <div
@@ -134,19 +131,18 @@ function VerificationMethodTabs(props: any) {
         </div>
         <div className="absolute right-0 h-full w-12 bg-light-gradient md:hidden grid items-center">
           <button
+            type="button"
             id="tabs-carousel-right-icon"
             onClick={handleNext}
             className="focus:outline-none"
           >
-            <>
-              <MdArrowForwardIos className="mx-auto" />
-            </>
+            <MdArrowForwardIos className="mx-auto" />
           </button>
         </div>
       </div>
       <div
         id="horizontalLine"
-        className={`bg-${window._env_.DEFAULT_THEME}-gradient h-[3px] border-b-2 border-b-transparent`}
+        className={`bg-${globalThis._env_.DEFAULT_THEME}-gradient h-[3px] border-b-2 border-b-transparent`}
       />
     </div>
   );

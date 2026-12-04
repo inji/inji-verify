@@ -9,7 +9,7 @@ import {
   isVPSubmissionSupported,
   vcStatusFromVerificationResponse,
 } from "../../utils/commonUtils";
-import { claim, DcqlCredentialQuery, MatchingVc } from "../../types/data-types";
+import { Claim, DcqlCredentialQuery, MatchingVc } from "../../types/data-types";
 
 jest.mock("../../utils/i18n", () => ({
   getLanguageCodes: jest.fn(() => ["en"]),
@@ -30,7 +30,7 @@ const buildClaim = (
   name: string,
   type: string,
   credentials: DcqlCredentialQuery[]
-): claim => ({
+): Claim => ({
   name,
   type,
   logo: "/assets/cert.png",
@@ -715,26 +715,26 @@ describe("commonUtils credential matching", () => {
     test("counts all configured DCQL credentials", () => {
       expect(
         getDcqlCredentialQueryCount([
-          buildClaim("One", "OneCredential", [{ id: "one", format: "ldp_vc" }]),
+          buildClaim("One", "OneCredential", [{ id: "one", format: "ldp_vc", meta: { type_values: [["VerifiableCredential"]] } }]),
           buildClaim("Two", "TwoCredential", [
-            { id: "two", format: "ldp_vc" },
-            { id: "three", format: "ldp_vc" },
+            { id: "two", format: "ldp_vc", meta: { type_values: [["VerifiableCredential"]] } },
+            { id: "three", format: "ldp_vc", meta: { type_values: [["VerifiableCredential"]] } },
           ]),
         ]),
       ).toBe(3);
     });
 
     test("reads client and VP submission settings from the environment", () => {
-      (window as any)._env_ = { CLIENT_ID: "inji-verify", VP_SUBMISSION_SUPPORTED: "TRUE" };
+      (globalThis as any)._env_ = { CLIENT_ID: "inji-verify", VP_SUBMISSION_SUPPORTED: "TRUE" };
       expect(getClientId()).toBe("inji-verify");
       expect(isVPSubmissionSupported()).toBe(true);
 
-      (window as any)._env_.VP_SUBMISSION_SUPPORTED = "false";
+      (globalThis as any)._env_.VP_SUBMISSION_SUPPORTED = "false";
       expect(isVPSubmissionSupported()).toBe(false);
     });
 
     test("handles missing environment values", () => {
-      delete (window as any)._env_;
+      delete (globalThis as any)._env_;
       expect(getClientId()).toBeUndefined();
       expect(isVPSubmissionSupported()).toBe(false);
     });
