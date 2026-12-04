@@ -134,13 +134,14 @@ const UPLOAD_ERROR_I18N_KEYS = new Map<string, string>([
 ]);
 
 export const getUploadErrorAlert = (error: Error | { errorMessage: string }): AlertInfo => {
-    const originalMessage = error instanceof Error ? error.message : error.errorMessage;
     const key = error instanceof Error
-        ? UPLOAD_ERROR_I18N_KEYS.get(error.name) ?? UPLOAD_ERROR_I18N_KEYS.get(error.message.trim())
+        ? UPLOAD_ERROR_I18N_KEYS.get(error.name) ?? UPLOAD_ERROR_I18N_KEYS.get(error.message)
         : undefined;
-    const translatedMessage = key && i18next.exists(key) ? i18next.t(key).trim() : undefined;
-    const message = translatedMessage || originalMessage?.trim() || i18next.t("AlertMessages:unexpectedError");
-    return { message, severity: "error" } as AlertInfo;
+    const original = error instanceof Error ? error.message : error.errorMessage;
+    return {
+        message: key ? i18next.t(key) : original || i18next.t("AlertMessages:unexpectedError"),
+        severity: "error",
+    };
 };
 
 /**

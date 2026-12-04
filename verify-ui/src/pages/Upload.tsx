@@ -71,6 +71,7 @@ return (
                             dispatch(
                                 raiseAlert({
                                     ...alert,
+                                    severity: "error",
                                     title: error instanceof Error ? undefined : "Verification Failed",
                                     errorCode: error instanceof Error ? undefined : error.errorCode,
                                     errorReason: error instanceof Error ? undefined : error.errorMessage,
