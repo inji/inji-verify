@@ -123,7 +123,7 @@ export const vpSessionRequest = async (
   clientId: string,
   txnId?: string,
   responseCodeValidationRequired?: boolean,
-  responseMode?: "direct_post" | "dc_api"
+  responseMode?: VPRequestBody["responseMode"]
 ) => {
   const requestBody: VPRequestBody = {
     clientId: clientId,
