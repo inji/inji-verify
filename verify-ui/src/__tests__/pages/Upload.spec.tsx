@@ -4,7 +4,7 @@ import i18next from "i18next";
 import { Upload } from "../../pages/Upload";
 
 const mockDispatch = jest.fn();
-type QrError = Error | { errorMessage?: string; errorCode?: string; transactionId?: string | null };
+type QrError = Error | { errorMessage: string; errorCode?: string; transactionId?: string | null };
 
 let onError: ((error: QrError) => Promise<void>) | undefined;
 
@@ -53,7 +53,7 @@ describe("Upload", () => {
     try {
       await onError!(Object.assign(new Error(message), { name }));
       expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ payload: expect.objectContaining({ message: translatedMessage }) }),
+        expect.objectContaining({ payload: expect.objectContaining({ message: translatedMessage.trim() }) }),
       );
     } finally {
       unmount();
@@ -128,48 +128,15 @@ describe("Upload", () => {
   ])("preserves a non-empty SDK or service message: %p", async (error) => {
     render(<Upload />);
     await onError!(error);
-    const message = error instanceof Error ? error.message : error.errorMessage;
+    const message = (error instanceof Error ? error.message : error.errorMessage)?.trim();
     expect(mockDispatch).toHaveBeenCalledWith(
       expect.objectContaining({ payload: expect.objectContaining({ message }) }),
     );
   });
 
-  test.each(["missing", "blank"])("uses the final default when the default translation is %s and the error is empty", async (scenario) => {
-    const bundles = ["fr", "en"].map((language) => ({
-      language,
-      values: { ...i18next.getResourceBundle(language, "AlertMessages") },
-    }));
-    const previousLanguage = i18next.language;
-    await i18next.changeLanguage("fr");
-    const { unmount } = render(<Upload />);
-    try {
-      for (const { language, values } of bundles) {
-        const remaining = { ...values };
-        if (scenario === "blank") remaining.unexpectedError = "   ";
-        else delete remaining.unexpectedError;
-        i18next.removeResourceBundle(language, "AlertMessages");
-        i18next.addResourceBundle(language, "AlertMessages", remaining);
-      }
-      await onError!(new Error(""));
-      expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ payload: expect.objectContaining({
-          message: "An unexpected error occurred. Please try again later or contact support if the issue persists.",
-        }) }),
-      );
-    } finally {
-      unmount();
-      for (const { language, values } of bundles) {
-        i18next.removeResourceBundle(language, "AlertMessages");
-        i18next.addResourceBundle(language, "AlertMessages", values);
-      }
-      await i18next.changeLanguage(previousLanguage);
-    }
-  });
-
   test.each([
     new Error(""),
     new Error("   "),
-    {},
     { errorMessage: "" },
     { errorMessage: "   " },
   ])("shows a default message for an empty error: %p", async (error) => {

@@ -1,3 +1,4 @@
+import { getUploadErrorAlert } from "../utils/config";
 import { QrIcon } from "../utils/theme-utils";
 import { UploadQrCode } from "../components/Home/VerificationSection/UploadQrCode";
 import { ScanOutline } from "../utils/theme-utils";
@@ -12,17 +13,6 @@ import { QRCodeVerification } from "@injistack/react-inji-verify-sdk";
 import { getClientId, isVPSubmissionSupported, vcStatusFromVerificationResponse, vcVerificationV2Request,} from "../utils/commonUtils";
 import {checkInternetStatus} from "../utils/misc";
 import {updateInternetConnectionStatus} from "../redux/features/application-state/application-state.slice";
-
-const uploadErrorTranslationKeys = new Map([
-    ["QR_NOT_FOUND", "AlertMessages:qrNotDetected"],
-    ["QR_DECODE_FAILED", "AlertMessages:qrDecodeFailed"],
-    ["MULTIPLE_QR_FOUND", "AlertMessages:multipleQrFound"],
-    // The SDK sends file validation errors without a dedicated error name.
-    ["File size not supported. The file size should be between 10 KB and 5 MB.", "AlertMessages:unsupportedFileSize"],
-    ["Unsupported file format. Allowed file formats are: png, jpeg, jpg, pdf.", "AlertMessages:unsupportedFileType"],
-]);
-
-const defaultUploadErrorMessage = "An unexpected error occurred. Please try again later or contact support if the issue persists.";
 
 export const Upload = () => {
   const { t } = useTranslation("Upload");
@@ -69,7 +59,7 @@ return (
                     onVCProcessed={handleOnVCProcessed}
                     uploadButtonId={"upload-qr"}
                     uploadButtonStyle="hidden"
-                    onError={async (error: Error | { errorCode?: string; errorMessage?: string }) => {
+                    onError={async (error: Error | { errorCode?: string; errorMessage: string }) => {
                         let isOnline = await checkInternetStatus();
                         dispatch(
                             updateInternetConnectionStatus({
@@ -78,24 +68,13 @@ return (
                         );
                         if (isOnline) {
                             document.getElementById("trigger-upload")?.click();
-                            const message = error instanceof Error ? error.message : error.errorMessage;
-                            const translationKey = error instanceof Error
-                                ? uploadErrorTranslationKeys.get(error.name) ?? uploadErrorTranslationKeys.get(error.message)
-                                : undefined;
-                            const defaultMessage = t("AlertMessages:unexpectedError", {
-                                defaultValue: defaultUploadErrorMessage,
-                            }).trim() || defaultUploadErrorMessage;
-                            const translatedMessage = translationKey
-                                ? t(translationKey, { defaultValue: message?.trim() ? message : defaultMessage })
-                                : undefined;
-                            const alertMessage = translatedMessage?.trim() ? translatedMessage : message;
+                            const alert = getUploadErrorAlert(error);
                             dispatch(
                                 raiseAlert({
-                                    message: alertMessage?.trim() ? alertMessage : defaultMessage,
+                                    ...alert,
                                     title: error instanceof Error ? undefined : "Verification Failed",
                                     errorCode: error instanceof Error ? undefined : error.errorCode,
                                     errorReason: error instanceof Error ? undefined : error.errorMessage,
-                                    severity: "error",
                                     open: true,
                                 })
                             );
