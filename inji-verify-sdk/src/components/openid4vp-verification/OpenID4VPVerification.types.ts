@@ -120,9 +120,15 @@ export interface VPRequestBody {
    * Must be omitted/false for cross-device and same-device mobile-wallet (deeplink) flows.
    */
   responseCodeValidationRequired?: boolean;
-  /** OpenID4VP response_mode; use `dc_api` for Digital Credentials API. */
-  responseMode?: "direct_post" | "dc_api";
+  /**
+   * OpenID4VP response_mode; use `direct_post.jwt` for an encrypted wallet response and
+   * `dc_api` for Digital Credentials API.
+   */
+  responseMode?: ResponseMode;
 }
+
+/** OpenID4VP response_mode values supported by the SDK. */
+export type ResponseMode = "direct_post" | "direct_post.jwt" | "dc_api";
 
 type ExclusiveCallbacks =
   /**
@@ -179,16 +185,26 @@ export type OpenID4VPVerificationProps = ExclusiveCallbacks & {
   isSameDeviceFlowEnabled?: boolean;
 
   /**
-   * Same-device only: use the W3C Digital Credentials API (`response_mode=dc_api`).
-   * Defaults to false. Mutually exclusive with `webWalletBaseUrl` — passing both
-   * throws on mount/update so integrators fail fast.
-   * At runtime the SDK checks `isDcApiSupported(clientId)` (signed-request
-   * client_id, Chrome 144.0.7559.59+ security version, and protocol support).
-   * If unsupported, it falls back to the deep-link / native-wallet path without
-   * surfacing an error. When only `webWalletBaseUrl` is set, same-device redirects
-   * to that wallet. Cross-device always uses the Verify SDK OpenID4VP QR (`direct_post`).
+   * Optional, kept for backward compatibility: same as `responseMode="dc_api"`.
+   * Prefer `responseMode`. Defaults to false. When true together with a `responseMode`
+   * of `direct_post` / `direct_post.jwt`, that mode is used if DC API is not available.
    */
   enableDcApi?: boolean;
+
+  /**
+   * OpenID4VP response_mode; decides the verification flow. Defaults to `direct_post`.
+   * - `direct_post`: the wallet posts its response in plain form.
+   * - `direct_post.jwt`: the wallet encrypts its response (OpenID4VP 1.0 Section 8.3) with
+   *   a public key sent in the signed request object, so it requires a signed-request `clientId`
+   *   (`decentralized_identifier:…` or `x509_san_dns:…`); otherwise `onError` is called with
+   *   `DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID` and no request is created.
+   * - `dc_api`: same-device only, use the W3C Digital Credentials API. At runtime the SDK checks
+   *   `isDcApiSupported(clientId)` (signed-request client_id, Chrome 144.0.7559.59+ security
+   *   version, and protocol support). If unsupported, and always for cross-device QR, the SDK
+   *   falls back to `direct_post` without surfacing an error. Mutually exclusive with
+   *   `webWalletBaseUrl` — passing both throws on mount/update.
+   */
+  responseMode?: ResponseMode;
 
   /**
    * Application timeout (ms) for DC API JWT fetch and `navigator.credentials.get`.
@@ -222,7 +238,7 @@ export type OpenID4VPVerificationProps = ExclusiveCallbacks & {
 
     /**
      * Same-device web wallet authorize URL (desktop and mobile). Mutually exclusive
-     * with `enableDcApi`. When omitted on mobile, the SDK falls back to a native
+     * with `responseMode="dc_api"` / `enableDcApi`. When omitted on mobile, the SDK falls back to a native
      * wallet deep link; on desktop a web wallet URL or DC API is required.
      */
     webWalletBaseUrl?: string;
