@@ -82,7 +82,7 @@ describe("Upload", () => {
     });
   });
 
-  test.each(["missing", "blank", "missing-default", "blank-default", "missing-local"])(
+  test.each(["missing", "blank", "missing-local"])(
     "handles unavailable translation text: %s", async (scenario) => {
     const previousLanguage = i18next.language;
     await i18next.changeLanguage("fr");
@@ -92,9 +92,7 @@ describe("Upload", () => {
     }));
     const expectedMessage = scenario === "missing-local"
       ? i18next.getResource("en", "AlertMessages", "qrNotDetected")
-      : scenario.endsWith("-default")
-        ? "An unexpected error occurred. Please try again later or contact support if the issue persists."
-        : i18next.t("AlertMessages:unexpectedError");
+      : "No QRCode found";
     const { unmount } = render(<Upload />);
 
     try {
@@ -103,8 +101,6 @@ describe("Upload", () => {
         const remainingValues = { ...values };
         if (scenario === "blank") remainingValues.qrNotDetected = "   ";
         else delete remainingValues.qrNotDetected;
-        if (scenario === "missing-default") delete remainingValues.unexpectedError;
-        if (scenario === "blank-default") remainingValues.unexpectedError = "   ";
         i18next.removeResourceBundle(language, "AlertMessages");
         i18next.addResourceBundle(language, "AlertMessages", remainingValues);
       }
@@ -127,12 +123,56 @@ describe("Upload", () => {
 
   test.each([
     new Error("Unmapped SDK error"),
+    new Error("  Useful SDK details  "),
+    { errorMessage: "Useful service details", errorCode: "service_error" },
+  ])("preserves a non-empty SDK or service message: %p", async (error) => {
+    render(<Upload />);
+    await onError!(error);
+    const message = error instanceof Error ? error.message : error.errorMessage;
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: expect.objectContaining({ message }) }),
+    );
+  });
+
+  test.each(["missing", "blank"])("uses the final default when the default translation is %s and the error is empty", async (scenario) => {
+    const bundles = ["fr", "en"].map((language) => ({
+      language,
+      values: { ...i18next.getResourceBundle(language, "AlertMessages") },
+    }));
+    const previousLanguage = i18next.language;
+    await i18next.changeLanguage("fr");
+    const { unmount } = render(<Upload />);
+    try {
+      for (const { language, values } of bundles) {
+        const remaining = { ...values };
+        if (scenario === "blank") remaining.unexpectedError = "   ";
+        else delete remaining.unexpectedError;
+        i18next.removeResourceBundle(language, "AlertMessages");
+        i18next.addResourceBundle(language, "AlertMessages", remaining);
+      }
+      await onError!(new Error(""));
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ payload: expect.objectContaining({
+          message: "An unexpected error occurred. Please try again later or contact support if the issue persists.",
+        }) }),
+      );
+    } finally {
+      unmount();
+      for (const { language, values } of bundles) {
+        i18next.removeResourceBundle(language, "AlertMessages");
+        i18next.addResourceBundle(language, "AlertMessages", values);
+      }
+      await i18next.changeLanguage(previousLanguage);
+    }
+  });
+
+  test.each([
     new Error(""),
     new Error("   "),
     {},
     { errorMessage: "" },
     { errorMessage: "   " },
-  ])("shows a default message for an unmapped or empty error: %p", async (error) => {
+  ])("shows a default message for an empty error: %p", async (error) => {
     render(<Upload />);
     await onError!(error);
     expect(mockDispatch).toHaveBeenCalledWith(

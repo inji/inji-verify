@@ -86,9 +86,9 @@ return (
                                 defaultValue: defaultUploadErrorMessage,
                             }).trim() || defaultUploadErrorMessage;
                             const translatedMessage = translationKey
-                                ? t(translationKey, { defaultValue: defaultMessage })
+                                ? t(translationKey, { defaultValue: message?.trim() ? message : defaultMessage })
                                 : undefined;
-                            const alertMessage = error instanceof Error ? translatedMessage : message;
+                            const alertMessage = translatedMessage?.trim() ? translatedMessage : message;
                             dispatch(
                                 raiseAlert({
                                     message: alertMessage?.trim() ? alertMessage : defaultMessage,
