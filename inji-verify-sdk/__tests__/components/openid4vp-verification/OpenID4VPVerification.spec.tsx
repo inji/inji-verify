@@ -859,6 +859,36 @@ describe("OpenID4VPVerification UI Tests", () => {
       });
     });
 
+    it("reports DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID on desktop without webWalletBaseUrl for an unsigned clientId", async () => {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value:
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.59 Safari/537.36",
+      });
+      const fetchMock = jest.fn();
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: "pre_registered_client",
+        responseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: true,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(onError).toHaveBeenCalledWith(
+          expect.objectContaining({ errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID" }),
+        );
+      });
+      expect(onError).not.toHaveBeenCalledWith(
+        expect.objectContaining({ errorCode: "MISSING_WEB_WALLET_BASE_URL" }),
+      );
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("does not create a VP request on desktop without webWalletBaseUrl", async () => {
       Object.defineProperty(navigator, "userAgent", {
         configurable: true,
