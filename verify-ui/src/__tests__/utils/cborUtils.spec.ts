@@ -17,7 +17,7 @@ jest.mock("@injistack/pixelpass", () => ({
 
 const mockDecode = decode as jest.MockedFunction<typeof decode>;
 const mockDecodeMultiple = decodeMultiple as jest.MockedFunction<typeof decodeMultiple>;
-const mockDecodeMappedData = decodeMappedData as jest.MockedFunction<typeof decodeMappedData>;
+const mockDecodeMappedData = decodeMappedData;
 
 describe("cborUtils", () => {
   let consoleWarnSpy: jest.SpyInstance;
@@ -99,7 +99,7 @@ describe("cborUtils", () => {
       0x6c,
       ...Array.from("issuerSigned", (character) => character.charCodeAt(0)),
     ]);
-    const corruptMdoc = btoa(String.fromCharCode(...raw))
+    const corruptMdoc = btoa(String.fromCharCode(...Array.from(raw)))
       .replace(/\+/g, "-")
       .replace(/\//g, "_")
       .replace(/=+$/, "");
@@ -215,8 +215,8 @@ describe("cborUtils", () => {
 
     expect(extractMdocDisplayClaims("omppc3N1ZXJBdXRo")).toEqual({
       "org.iso.18013.5.1": {
-        portrait: `data:image/jpeg;base64,${btoa(String.fromCharCode(...jpeg))}`,
-        signature_usual_mark: `data:image/png;base64,${btoa(String.fromCharCode(...png))}`,
+        portrait: `data:image/jpeg;base64,${btoa(String.fromCharCode(...Array.from(jpeg)))}`,
+        signature_usual_mark: `data:image/png;base64,${btoa(String.fromCharCode(...Array.from(png)))}`,
       },
     });
   });
@@ -301,8 +301,8 @@ describe("cborUtils", () => {
     mockDecodeMultiple.mockReturnValue([
       { tag: 61, value: { value: ["protected", "unprotected", new Uint8Array([1]), "signature"] } },
     ] as never);
-    mockDecode.mockReturnValue({ 169: claimBytes } as never);
-    mockDecodeMappedData.mockReturnValue({ fullName: "Test User" } as never);
+    mockDecode.mockReturnValue({ 169: claimBytes });
+    mockDecodeMappedData.mockReturnValue({ fullName: "Test User" });
 
     expect(extractMappedClaim("a0", 169)).toEqual({ fullName: "Test User" });
     expect(mockDecodeMappedData).toHaveBeenCalledWith("cafe");
@@ -323,7 +323,7 @@ describe("cborUtils", () => {
     mockDecodeMultiple.mockReturnValue([
       { tag: 61, value: { value: [1, 2, new Uint8Array([1]), 4] } },
     ] as never);
-    mockDecode.mockReturnValue({} as never);
+    mockDecode.mockReturnValue({});
 
     expect(() => extractMappedClaim("a0", 169)).toThrow("Claim 169 not found in CWT");
   });

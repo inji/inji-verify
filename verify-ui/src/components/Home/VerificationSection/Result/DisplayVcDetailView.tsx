@@ -23,13 +23,13 @@ function DisplayVcDetailView({
   isMdoc = false,
   onExpand,
   className,
-}: {
+}: Readonly<{
   vc: AnyVc;
   /** True when vc holds mdoc claims grouped by namespace. */
   isMdoc?: boolean;
   onExpand: any;
   className?: string;
-}) {
+}>) {
   const { t, i18n } = useTranslation("Verify");
   const currentLang = i18next.language;
   const templateUrl = getTemplateUrl(vc);
@@ -71,7 +71,7 @@ function DisplayVcDetailView({
             {showTemplate ? (
               <VcSvgTemplate
                 vc={vc}
-                templateUrl={templateUrl!}
+                templateUrl={templateUrl}
                 onError={onTemplateError}
               />
             ) : isMdoc ? (

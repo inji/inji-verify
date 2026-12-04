@@ -5,8 +5,7 @@ import { goToHomeScreen } from "../../../../redux/features/verification/verifica
 import { VerificationMethod } from "../../../../types/data-types";
 import { raiseAlert } from "../../../../redux/features/alerts/alerts.slice";
 import { AlertMessages, Pages } from "../../../../utils/config";
-import { MdArrowForwardIos } from "react-icons/md";
-import { MdArrowBackIos } from "react-icons/md";
+import { MdArrowForwardIos, MdArrowBackIos } from "react-icons/md";
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from "react-router-dom";
 import { resetVpRequest } from "../../../../redux/features/verify/vpVerificationState";
@@ -52,10 +51,8 @@ function VerificationMethodTabs(props: any) {
 
   function switchToVerificationMethod(method: VerificationMethod) {
     if (!localStorage.getItem("path")) localStorage.setItem("path", "/");
-    localStorage.setItem(
-      "path",
-      method === "UPLOAD" ? Pages.Home : method === "SCAN" ? Pages.Scan : Pages.VerifyCredentials
-    );
+    const scanOrVerifyPage = method === "SCAN" ? Pages.Scan : Pages.VerifyCredentials;
+    localStorage.setItem("path", method === "UPLOAD" ? Pages.Home : scanOrVerifyPage);
     dispatch(goToHomeScreen({ method }));
     dispatch(resetVpRequest());
   }
@@ -88,9 +85,7 @@ function VerificationMethodTabs(props: any) {
             onClick={handlePrevious}
             className="focus:outline-none"
           >
-            <>
-              <MdArrowBackIos className="mx-auto" />
-            </>
+            <MdArrowBackIos className="mx-auto" />
           </button>
         </div>
         <div
@@ -141,9 +136,7 @@ function VerificationMethodTabs(props: any) {
             onClick={handleNext}
             className="focus:outline-none"
           >
-            <>
-              <MdArrowForwardIos className="mx-auto" />
-            </>
+            <MdArrowForwardIos className="mx-auto" />
           </button>
         </div>
       </div>

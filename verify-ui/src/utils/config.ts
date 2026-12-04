@@ -1,8 +1,7 @@
 import {
     AlertInfo,
-    claim,
+    Claim,
     VcStatus,
-    VerificationMethod,
     VerificationStep, VerificationStepsContentType,
     WebWallet,
 } from "../types/data-types";
@@ -146,7 +145,7 @@ export const getWalletErrorAlert = (errorCode?: string): AlertInfo | undefined =
     if (!i18nKey) {
         return undefined;
     }
-    return { message: i18next.t(i18nKey), severity: "error" } as AlertInfo;
+    return { message: i18next.t(i18nKey), severity: "error" };
 };
 
 export const UploadFileSizeLimits = {
@@ -167,7 +166,7 @@ export const DisplayTimeout = Number.isNaN(timeout) ? 10000 : timeout;
 export const OvpQrHeader = globalThis._env_.OVP_QR_HEADER;
 
 let VCRenderOrders: any = {};
-let verifiableClaims: claim[] = [];
+let verifiableClaims: Claim[] = [];
 let webWallets: WebWallet[] = [];
 
 export const getVCRenderOrders = () => VCRenderOrders;
@@ -190,8 +189,8 @@ export const initializeClaims = async () => {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
     const data = await response.json();
-    verifiableClaims = data.verifiableClaims as claim[];
-    VCRenderOrders = data.VCRenderOrders as any;
+    verifiableClaims = data.verifiableClaims as Claim[];
+    VCRenderOrders = data.VCRenderOrders;
     webWallets = ((data.WebWallets as WebWallet[]) ?? [])
       .filter((wallet) => !!wallet.walletBaseUrl)
       .map((wallet) => ({
@@ -254,7 +253,7 @@ export const EXCLUDE_KEYS_SD_JWT_VC = [
   "vct",
 ].map((key) => key.toLowerCase());
 
-export const getStepConfig = (method: VerificationMethod | string) => {
+export const getStepConfig = (method: string) => {
     switch (method) {
         case "SCAN":
             return VerificationSteps.SCAN;

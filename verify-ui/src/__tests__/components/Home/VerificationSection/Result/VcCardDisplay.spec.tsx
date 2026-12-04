@@ -1,7 +1,6 @@
 import React from 'react';
 import {render, screen} from "@testing-library/react";
 import VcDisplayCard from "../../../../../components/Home/VerificationSection/Result/VcDisplayCard";
-import {useAppDispatch} from "../../../../../redux/hooks";
 import {convertToTitleCase, getDisplayValue} from "../../../../../utils/misc";
 
 jest.mock("../../../../../redux/hooks", () => ({
@@ -40,7 +39,7 @@ let workingVc: any = {
 describe("Vc Card Display", () => {
 
     test("Test rendering of VC Properties", () => {
-        render(<VcDisplayCard vc={workingVc}/>)
+        render(<VcDisplayCard vc={workingVc} onExpand={jest.fn()}/>)
         Object.keys(workingVc.credentialSubject)
             .filter(key => key !== "id" && key !== "type")
             .forEach(key => {
