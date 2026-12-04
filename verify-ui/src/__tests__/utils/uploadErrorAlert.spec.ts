@@ -38,6 +38,8 @@ describe("getUploadErrorAlert", () => {
     await i18next.changeLanguage(language);
     const size = getUploadErrorAlert(new Error("File size not supported. The file size should be between 10 KB and 5 MB.")).message;
     const type = getUploadErrorAlert(new Error("Unsupported file format. Allowed file formats are: png, jpeg, jpg, pdf.")).message;
+    expect(size).not.toBe("File size not supported. The file size should be between 10 KB and 5 MB.");
+    expect(type).not.toBe("Unsupported file format. Allowed file formats are: png, jpeg, jpg, pdf.");
     expect(size).toContain("10 KB");
     expect(size).toContain("5 MB");
     for (const format of ["png", "jpeg", "jpg", "pdf"]) expect(type).toContain(format);
