@@ -159,9 +159,9 @@ jobs:
       SERVICE_LOCATION: api-test
       BUILD_ARTIFACT: apitest-inji-verify-local
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
       - name: Set up JDK 21
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: 21
@@ -184,17 +184,24 @@ jobs:
           find ${{ env.SERVICE_LOCATION }} -path '*/target/*' -exec zip ${{ env.BUILD_ARTIFACT }}.zip {} +
       - name: Upload the springboot jars
         if: ${{ !contains(github.ref, 'master') || !contains(github.ref, 'main') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ env.BUILD_ARTIFACT }}
           path: ${{ env.BUILD_ARTIFACT }}.zip
-      - uses: 8398a7/action-slack@v3
-        with:
-          status: ${{ job.status }}
-          fields: repo,message,author,commit,workflow,job # selectable (default: repo,message)
+      - name: Build Slack failure message
+        if: failure()
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }} # required
-        if: failure() # Pick up events even if the job fails or is canceled.
+          MESSAGE: "${{ github.repository }} | ${{ github.workflow }} / ${{ github.job }}: ${{ job.status }} | ref ${{ github.ref_name }} | actor ${{ github.actor }} | commit ${{ github.sha }} | ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          jq -n --arg text "$MESSAGE" '{text: $text}' > "$RUNNER_TEMP/slack-payload.json"
+      - name: Notify Slack on failure
+        uses: slackapi/slack-github-action@v3
+        if: failure()
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          errors: false
+          payload-file-path: ${{ runner.temp }}/slack-payload.json
 
   build-dockers_apitest_inji_verify:
     needs: build-apitest-inji-verify-local
@@ -242,9 +249,9 @@ jobs:
       SERVICE_LOCATION: ui-test
       BUILD_ARTIFACT: ui-test-local
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
       - name: Set up JDK 21
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -252,7 +259,7 @@ jobs:
           settings-path: ${{ github.workspace }} # location for the settings.xml file
 
       - name: Cache local Maven repository
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -275,18 +282,25 @@ jobs:
 
       - name: Upload the springboot jars
         if: ${{ !contains(github.ref, 'master') || !contains(github.ref, 'main') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ env.BUILD_ARTIFACT }}
           path: ${{ env.BUILD_ARTIFACT }}.zip
 
-      - uses: 8398a7/action-slack@v3
-        with:
-          status: ${{ job.status }}
-          fields: repo,message,author,commit,workflow,job # selectable (default: repo,message)
+      - name: Build Slack failure message
+        if: failure()
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }} # required
-        if: failure() # Pick up events even if the job fails or is canceled.
+          MESSAGE: "${{ github.repository }} | ${{ github.workflow }} / ${{ github.job }}: ${{ job.status }} | ref ${{ github.ref_name }} | actor ${{ github.actor }} | commit ${{ github.sha }} | ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          jq -n --arg text "$MESSAGE" '{text: $text}' > "$RUNNER_TEMP/slack-payload.json"
+      - name: Notify Slack on failure
+        uses: slackapi/slack-github-action@v3
+        if: failure()
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          errors: false
+          payload-file-path: ${{ runner.temp }}/slack-payload.json
 
   build-dockers-ui-test:
     needs: build-ui-test-local
@@ -314,9 +328,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: 21
@@ -407,7 +421,7 @@ jobs:
 
       - name: Upload Test Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: inji-verify-test-report
           path: ci-reports/
@@ -427,3 +441,19 @@ jobs:
       - name: Fail Job If Tests Failed
         if: env.EXIT_CODE != '0'
         run: exit 1
+
+  pr-gate:
+    if: github.event_name != 'release'
+    uses: mosip/kattu/.github/workflows/pr-gate.yml@develop
+    permissions:
+      contents: write
+      pull-requests: write
+      security-events: write
+      checks: write
+    with:
+      SERVICE_LOCATION: .
+      NPM_SERVICE_LOCATION: verify-ui
+      JAVA_SERVICE_LOCATION: .
+      JAVA_VERSION: 21
+    secrets:
+      CODECOV_LICENSE: ${{ secrets.CODECOV_LICENSE }}
