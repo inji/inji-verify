@@ -531,6 +531,135 @@ describe("OpenID4VPVerification UI Tests", () => {
       const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(sessionBody.responseMode).toBe("direct_post");
     });
+
+    it("falls back to direct_post for the QR when responseMode is dc_api", async () => {
+      const credentialsGet = mockMobileDcApi();
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce({
+          status: 201,
+          json: async () => ({
+            transactionId: "txn-qr",
+            requestId: "req-qr",
+            authorizationDetails: authorizationDetails(),
+          }),
+        })
+        .mockResolvedValue({
+          status: 200,
+          json: async () => ({ status: "PENDING" }),
+        });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "dc_api",
+        isSameDeviceFlowEnabled: false,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("ovp-qr")).toBeInTheDocument();
+      });
+      expect(credentialsGet).not.toHaveBeenCalled();
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post");
+    });
+
+    it("sends responseMode direct_post when no responseMode is passed", async () => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce({
+          status: 201,
+          json: async () => ({
+            transactionId: "txn-default",
+            requestId: "req-default",
+            authorizationDetails: authorizationDetails(),
+          }),
+        })
+        .mockResolvedValue({
+          status: 200,
+          json: async () => ({ status: "PENDING" }),
+        });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        isSameDeviceFlowEnabled: false,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("ovp-qr")).toBeInTheDocument();
+      });
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post");
+    });
+
+    it("sends responseMode direct_post.jwt when the prop is set with a signed clientId", async () => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce({
+          status: 201,
+          json: async () => ({
+            transactionId: "txn-jwt",
+            requestId: "req-jwt",
+            requestUri: "https://example.com/verify/v2/vp-request/req-jwt",
+          }),
+        })
+        .mockResolvedValue({
+          status: 200,
+          json: async () => ({ status: "PENDING" }),
+        });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: false,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("ovp-qr")).toBeInTheDocument();
+      });
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post.jwt");
+      // QR content is unchanged: the wallet reads response_mode and jwks from the signed request object.
+      const qr = screen.getByTestId("ovp-qr").getAttribute("data-qr") ?? "";
+      expect(qr).toContain("request_uri=");
+      expect(qr).not.toContain("response_mode");
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it("calls onError and creates no request for direct_post.jwt with an unsigned clientId", async () => {
+      const fetchMock = jest.fn();
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: "pre_registered_client",
+        responseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: false,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(onError).toHaveBeenCalledWith(
+          expect.objectContaining({ errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID" }),
+        );
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("ovp-qr")).not.toBeInTheDocument();
+      // The trigger is still shown so the user can retry.
+      expect(screen.getByRole("button", { name: "Verify" })).toBeInTheDocument();
+    });
   });
 
   describe("same-device web wallet", () => {
@@ -557,7 +686,7 @@ describe("OpenID4VPVerification UI Tests", () => {
 
     it("throws when enableDcApi and webWalletBaseUrl are both set", async () => {
       const errorMessage =
-        "enableDcApi and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect.";
+        "responseMode dc_api (or enableDcApi) and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect.";
       const consoleErrorMock = jest
         .spyOn(console, "error")
         .mockImplementation(() => {});
@@ -657,6 +786,34 @@ describe("OpenID4VPVerification UI Tests", () => {
       });
     });
 
+    it("sends responseMode direct_post.jwt on same-device web wallet redirect", async () => {
+      const fetchMock = jest.fn().mockResolvedValueOnce({
+        status: 201,
+        json: async () => ({
+          transactionId: "txn-ww-jwt",
+          requestId: "req-ww-jwt",
+          requestUri: "https://example.com/verify/v2/vp-request/req-ww-jwt",
+        }),
+      });
+      global.fetch = fetchMock as jest.Mock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: true,
+        webWalletBaseUrl: "https://wallet.example.com",
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(window.location.href).toContain("https://wallet.example.com/authorize?");
+      });
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post.jwt");
+    });
+
     it("redirects to webWalletBaseUrl on desktop when enableDcApi is false", async () => {
       Object.defineProperty(navigator, "userAgent", {
         configurable: true,
@@ -700,6 +857,36 @@ describe("OpenID4VPVerification UI Tests", () => {
           "https://wallet.example.com/authorize?",
         );
       });
+    });
+
+    it("reports DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID on desktop without webWalletBaseUrl for an unsigned clientId", async () => {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value:
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.59 Safari/537.36",
+      });
+      const fetchMock = jest.fn();
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: "pre_registered_client",
+        responseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: true,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(onError).toHaveBeenCalledWith(
+          expect.objectContaining({ errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID" }),
+        );
+      });
+      expect(onError).not.toHaveBeenCalledWith(
+        expect.objectContaining({ errorCode: "MISSING_WEB_WALLET_BASE_URL" }),
+      );
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("does not create a VP request on desktop without webWalletBaseUrl", async () => {
@@ -784,6 +971,95 @@ describe("OpenID4VPVerification UI Tests", () => {
       renderComponent({
         clientId: didClientId,
         enableDcApi: true,
+        isSameDeviceFlowEnabled: true,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(window.location.href).toContain("testopenid4vp://authorize?");
+      });
+      expect(onError).not.toHaveBeenCalled();
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post");
+    });
+
+    it("uses the DC API when responseMode is dc_api and the browser supports it", async () => {
+      window.DigitalCredential = {
+        userAgentAllowsProtocol: jest.fn(() => true),
+      } as unknown as typeof DigitalCredential;
+      const credentialsGet = jest.fn().mockResolvedValue({
+        protocol: "openid4vp-v1-signed",
+        data: { vp_token: { cred: "token" } },
+      });
+      Object.defineProperty(navigator, "credentials", {
+        configurable: true,
+        value: { get: credentialsGet },
+      });
+
+      const fetchMock = jest
+        .fn()
+        // vp-session-request
+        .mockResolvedValueOnce({
+          status: 201,
+          json: async () => ({
+            transactionId: "txn-dc",
+            requestId: "req-dc",
+            requestUri: "https://example.com/verify/v2/vp-request/req-dc",
+            responseUri: "https://example.com/verify/v2/vp-submission/direct-post",
+          }),
+        })
+        // signed request JWT
+        .mockResolvedValueOnce({ ok: true, text: async () => "signed.jwt.value" })
+        // DC API submission
+        .mockResolvedValueOnce({ ok: true, json: async () => ({}) })
+        // vp-session-results
+        .mockResolvedValue({
+          status: 200,
+          ok: true,
+          json: async () => ({ transactionId: "txn-dc", credentialResults: [] }),
+        });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "dc_api",
+        isSameDeviceFlowEnabled: true,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(credentialsGet).toHaveBeenCalled();
+      });
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("dc_api");
+      expect(credentialsGet.mock.calls[0][0].digital.requests[0].data.request).toBe("signed.jwt.value");
+    });
+
+    it("falls back to deep-link with direct_post when responseMode is dc_api but unsupported", async () => {
+      delete (window as { DigitalCredential?: unknown }).DigitalCredential;
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      });
+
+      const fetchMock = jest.fn().mockResolvedValueOnce({
+        status: 201,
+        json: async () => ({
+          transactionId: "txn-fallback",
+          requestId: "req-fallback",
+          authorizationDetails: authorizationDetails(),
+        }),
+      });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "dc_api",
         isSameDeviceFlowEnabled: true,
         triggerElement,
       });

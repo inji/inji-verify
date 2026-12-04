@@ -6,7 +6,8 @@ import {
   OpenID4VPVerificationProps,
   VerificationResults,
   CredentialResult,
-  DcApiSubmissionData
+  DcApiSubmissionData,
+  ResponseMode
 } from "./OpenID4VPVerification.types";
 import {
   vpRequestStatus,
@@ -34,11 +35,17 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   clientId,
   isSameDeviceFlowEnabled = true,
   enableDcApi = false,
+  responseMode = "direct_post",
   dcApiTimeoutMs = DEFAULT_DC_API_TIMEOUT_MS,
   webWalletBaseUrl,
   vpVerificationRequest,
   summariseResults = true
 }) => {
+  // responseMode decides the flow; enableDcApi is kept as an alias for responseMode="dc_api".
+  const isDcApiRequested = responseMode === "dc_api" || enableDcApi;
+  // QR, deep-link and web-wallet flows can't use dc_api, so they fall back to direct_post.
+  const redirectResponseMode: ResponseMode = responseMode === "dc_api" ? "direct_post" : responseMode;
+
   const [qrCodeData, setQrCodeData] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const isActiveRef = useRef(false);
@@ -189,7 +196,17 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
     ]
   );
 
-  const createVPRequest = useCallback(async (isCrossDeviceFlow: boolean, responseMode: "direct_post" | "dc_api") => {
+  // The encryption key is sent in the signed request object, so an unsigned client_id can't use it.
+  const reportUnsignedDirectPostJwt = useCallback((mode: ResponseMode) => {
+    if (mode !== "direct_post.jwt" || isSignedRequestScheme(clientId)) return false;
+    onError({
+      errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID",
+      errorMessage: "responseMode direct_post.jwt requires a decentralized_identifier or x509_san_dns clientId.",
+    });
+    return true;
+  }, [clientId, onError]);
+
+  const createVPRequest = useCallback(async (isCrossDeviceFlow: boolean, responseMode: ResponseMode) => {
     if (isActiveRef.current) return;
     isActiveRef.current = true;
     setLoading(true);
@@ -228,7 +245,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   ]);
 
   const processQRCodeGenerationFlow = async () => {
-    const data = await createVPRequest(true, "direct_post");
+    const data = await createVPRequest(true, redirectResponseMode);
     if (data) {
       const authParams = getAuthorizationRequestParams(data);
       const qrData = `${protocol || DEFAULT_PROTOCOL}authorize?${authParams}`;
@@ -249,7 +266,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
       return;
     }
 
-    const data = await createVPRequest(false, "direct_post");
+    const data = await createVPRequest(false, redirectResponseMode);
     if (!data) return;
     const authParams = getAuthorizationRequestParams(data);
 
@@ -383,13 +400,16 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   };
 
   const startVerificationFlow = () => {
+    // Check before choosing a flow, so the desktop same-device path can't report
+    // MISSING_WEB_WALLET_BASE_URL instead.
+    if (reportUnsignedDirectPostJwt(redirectResponseMode)) return;
     if (!isSameDeviceFlowEnabled) {
       processQRCodeGenerationFlow();
       return;
     }
-    // Prefer DC API when enabled and supported; otherwise fall back to deep-link
-    // silently (unsupported browser / client_id must not surface DC_API_NOT_SUPPORTED).
-    if (enableDcApi && !webWalletBaseUrl && isDcApiSupported(clientId)) {
+    // Prefer DC API when requested and supported; otherwise fall back to deep-link with
+    // direct_post silently (unsupported browser / client_id must not surface DC_API_NOT_SUPPORTED).
+    if (isDcApiRequested && !webWalletBaseUrl && isDcApiSupported(clientId)) {
       processDcAPIFlow();
       return;
     }
@@ -463,9 +483,9 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
     if (!onError) {
       throw new Error("onError callback is required");
     }
-    if (enableDcApi && webWalletBaseUrl) {
+    if (isDcApiRequested && webWalletBaseUrl) {
       throw new Error(
-        "enableDcApi and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect."
+        "responseMode dc_api (or enableDcApi) and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect."
       );
     }
   }, [
@@ -476,7 +496,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
     onVPReceived,
     dcqlQuery,
     triggerElement,
-    enableDcApi,
+    isDcApiRequested,
     webWalletBaseUrl,
   ]);
 

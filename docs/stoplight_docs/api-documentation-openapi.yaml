@@ -144,6 +144,7 @@ paths:
         | Value | Submission | Notes |
         |---|---|---|
         | `direct_post` (default) | Wallet POSTs form-urlencoded to `/v2/vp-submission/direct-post` | Cross-device QR / deep-link / web-wallet redirect |
+        | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created |
         | `dc_api` | Browser SDK POSTs JSON to `/vp-submission/dc-api` after `navigator.credentials.get` | Same-device only. Requires `decentralized_identifier:` or `x509_san_dns:` |
 
         ---
@@ -328,7 +329,8 @@ paths:
             | `invalid_request` | client_id is required |
             | `dcql_query_required` | dcql_query is required |
             | `invalid_request` | Nonce must contain only ASCII URL-safe characters (A-Z, a-z, 0-9, -, ., _, ~) and be at least 16 characters. |
-            | `invalid_request` | responseMode must be direct_post or dc_api. |
+            | `invalid_request` | Unsupported response mode: {value}. Supported: direct_post, direct_post.jwt, dc_api. |
+            | `invalid_request` | Response mode direct_post.jwt is not supported with client identifier prefix {prefix}. Supported: decentralized_identifier, x509_san_dns. |
             | `invalid_request` | DC API response_mode requires a decentralized_identifier or x509_san_dns client_id. |
             | `invalid_request` | responseCodeValidationRequired is not supported with response_mode=dc_api. |
             | `invalid_request` | Unable to determine verifier origin from Origin or Referer headers. |
@@ -519,6 +521,7 @@ paths:
         | Value | Submission | Notes |
         |---|---|---|
         | `direct_post` (default) | Wallet POSTs form-urlencoded to `/v2/vp-submission/direct-post` | Cross-device QR / deep-link / web-wallet redirect |
+        | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created |
         | `dc_api` | Browser SDK POSTs JSON to `/vp-submission/dc-api` after `navigator.credentials.get` | Same-device only. Requires `decentralized_identifier:` or `x509_san_dns:` |
 
         ---
@@ -1680,8 +1683,8 @@ components:
             | `redirect_uri:` | by value (`authorizationDetails`) | not supported | `direct_post` |
 
             - **Pre-registered**: simple string (e.g., `client123`). Authorization Request is returned **by value**. `client_metadata` is **not supported**. `response_mode`: `direct_post` only.
-            - **Decentralized Identifier**: `decentralized_identifier:` prefix (e.g., `decentralized_identifier:did:web:verify.example.com`). Authorization Request is returned **by reference** (`kid` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post` and `dc_api`.
-            - **Certificate SAN DNS**: `x509_san_dns:` prefix (e.g., `x509_san_dns:verify.example.com`). Authorization Request is returned **by reference** (`x5c` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post` and `dc_api`. DNS name must match `inji.verify.x509-san-dns.host`.
+            - **Decentralized Identifier**: `decentralized_identifier:` prefix (e.g., `decentralized_identifier:did:web:verify.example.com`). Authorization Request is returned **by reference** (`kid` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`.
+            - **Certificate SAN DNS**: `x509_san_dns:` prefix (e.g., `x509_san_dns:verify.example.com`). Authorization Request is returned **by reference** (`x5c` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`. DNS name must match `inji.verify.x509-san-dns.host`.
             - **Redirect URI**: `redirect_uri:` prefix (e.g., `redirect_uri:https://injiverify.example.com/v1/verify/v2/vp-submission/direct-post`). Authorization Request is returned **by value**. `client_metadata` is **not supported**. `response_mode`: `direct_post` only. URI part MUST be an absolute HTTPS URI and MUST equal `responseUri`. Plain HTTP is rejected.
           example: client123
         dcqlQuery:
@@ -1691,13 +1694,15 @@ components:
           type: string
           enum:
             - direct_post
+            - direct_post.jwt
             - dc_api
           default: direct_post
           description: |-
             OpenID4VP `response_mode`. Omit or use `direct_post` for wallet HTTP submission.
+            Use `direct_post.jwt` for an encrypted wallet response (JWE).
             Use `dc_api` for W3C Digital Credentials API (same-device browser mediation).
 
-            `dc_api` requires `client_id_prefix` `decentralized_identifier:` or `x509_san_dns:`.
+            `direct_post.jwt` and `dc_api` require `client_id_prefix` `decentralized_identifier:` or `x509_san_dns:`.
             Pre-registered and `redirect_uri:` support `direct_post` only.
           example: direct_post
         responseCodeValidationRequired:
@@ -1899,7 +1904,7 @@ components:
       description: |-
         Authorization Request returned **by reference** when `client_id_prefix` is `decentralized_identifier:` or `x509_san_dns:`.
         `client_metadata` is **supported** in the signed JWT at `requestUri`.
-        `response_mode`: `direct_post` and `dc_api`. For `dc_api`, `responseUri` is also present.
+        `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`. For `dc_api`, `responseUri` is also present.
       required:
         - requestUri
       properties:

@@ -21,6 +21,7 @@ public final class Constants {
     public static final int DEFAULT_EXPIRY = 300;
 
     public static final String VP_DIRECT_POST_SUBMISSION_URI = "/v2/vp-submission/direct-post";
+    public static final String VP_DIRECT_POST_JWT_SUBMISSION_URI = "/v2/vp-submission/direct-post-jwt";
     public static final String VP_DC_API_SUBMISSION_URI = "/vp-submission/dc-api";
     /** @deprecated use {@link #VP_DIRECT_POST_SUBMISSION_URI} */
     @Deprecated
@@ -28,7 +29,9 @@ public final class Constants {
     public static final String VP_REQUEST_URI = "/v2/vp-request";
     public static final String RESPONSE_TYPE =  "vp_token";
     public static final String RESPONSE_MODE_DIRECT_POST =  "direct_post";
+    public static final String RESPONSE_MODE_DIRECT_POST_JWT = "direct_post.jwt";
     public static final String RESPONSE_MODE_DC_API = "dc_api";
+    public static final List<String> SUPPORTED_RESPONSE_MODES = List.of(RESPONSE_MODE_DIRECT_POST, RESPONSE_MODE_DIRECT_POST_JWT, RESPONSE_MODE_DC_API);
     public static final String COOKIE_NAME = "transaction_id";
 
     public static final String TRANSACTION_ID_PREFIX = "txn";
@@ -43,6 +46,9 @@ public final class Constants {
     // the Verifier response_uri (direct_post), must be absolute HTTPS, and must match this
     // deployment's submission URL.
     public static final String CLIENT_ID_PREFIX_REDIRECT_URI = "redirect_uri";
+    // Not a real prefix: per OpenID4VP 1.0 Section 5.9, a client_id without ':' is pre-registered.
+    // Used only to name the prefix in error messages.
+    public static final String CLIENT_ID_PREFIX_PRE_REGISTERED = "pre_registered";
 
     // Fixed symbolic `aud` value for Self-Issued OpenID Provider v2 (Static Discovery), per
     // OpenID4VP 1.0 5.8: mandatory on every signed Request Object we produce, since we have no
