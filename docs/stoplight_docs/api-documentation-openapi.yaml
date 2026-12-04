@@ -1683,8 +1683,8 @@ components:
             | `redirect_uri:` | by value (`authorizationDetails`) | not supported | `direct_post` |
 
             - **Pre-registered**: simple string (e.g., `client123`). Authorization Request is returned **by value**. `client_metadata` is **not supported**. `response_mode`: `direct_post` only.
-            - **Decentralized Identifier**: `decentralized_identifier:` prefix (e.g., `decentralized_identifier:did:web:verify.example.com`). Authorization Request is returned **by reference** (`kid` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post` and `dc_api`.
-            - **Certificate SAN DNS**: `x509_san_dns:` prefix (e.g., `x509_san_dns:verify.example.com`). Authorization Request is returned **by reference** (`x5c` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post` and `dc_api`. DNS name must match `inji.verify.x509-san-dns.host`.
+            - **Decentralized Identifier**: `decentralized_identifier:` prefix (e.g., `decentralized_identifier:did:web:verify.example.com`). Authorization Request is returned **by reference** (`kid` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`.
+            - **Certificate SAN DNS**: `x509_san_dns:` prefix (e.g., `x509_san_dns:verify.example.com`). Authorization Request is returned **by reference** (`x5c` JWT header). `client_metadata` is **supported**. `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`. DNS name must match `inji.verify.x509-san-dns.host`.
             - **Redirect URI**: `redirect_uri:` prefix (e.g., `redirect_uri:https://injiverify.example.com/v1/verify/v2/vp-submission/direct-post`). Authorization Request is returned **by value**. `client_metadata` is **not supported**. `response_mode`: `direct_post` only. URI part MUST be an absolute HTTPS URI and MUST equal `responseUri`. Plain HTTP is rejected.
           example: client123
         dcqlQuery:
@@ -1694,13 +1694,15 @@ components:
           type: string
           enum:
             - direct_post
+            - direct_post.jwt
             - dc_api
           default: direct_post
           description: |-
             OpenID4VP `response_mode`. Omit or use `direct_post` for wallet HTTP submission.
+            Use `direct_post.jwt` for an encrypted wallet response (JWE).
             Use `dc_api` for W3C Digital Credentials API (same-device browser mediation).
 
-            `dc_api` requires `client_id_prefix` `decentralized_identifier:` or `x509_san_dns:`.
+            `direct_post.jwt` and `dc_api` require `client_id_prefix` `decentralized_identifier:` or `x509_san_dns:`.
             Pre-registered and `redirect_uri:` support `direct_post` only.
           example: direct_post
         responseCodeValidationRequired:
@@ -1902,7 +1904,7 @@ components:
       description: |-
         Authorization Request returned **by reference** when `client_id_prefix` is `decentralized_identifier:` or `x509_san_dns:`.
         `client_metadata` is **supported** in the signed JWT at `requestUri`.
-        `response_mode`: `direct_post` and `dc_api`. For `dc_api`, `responseUri` is also present.
+        `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`. For `dc_api`, `responseUri` is also present.
       required:
         - requestUri
       properties:
