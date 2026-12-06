@@ -213,6 +213,9 @@ public final class Utils {
     }
 
     public static boolean isCwt(String credential) {
+        if (credential == null) {
+            return false;
+        }
 
         if (credential.contains(".")) {
             return false;
@@ -805,6 +808,9 @@ public final class Utils {
     }
 
     public static CredentialFormat getCredentialFormat(String verifiableCredential) {
+        if (verifiableCredential == null) {
+            throw new InvalidCredentialException("Failed to determine credential type.", null);
+        }
         try {
             MdocDetection mdoc = detectMdoc(verifiableCredential);
             if (mdoc.isMdoc()) {
