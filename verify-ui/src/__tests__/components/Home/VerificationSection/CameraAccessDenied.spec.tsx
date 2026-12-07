@@ -71,16 +71,16 @@ describe("Camera access denied", () => {
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
-  test("keeps Okay first in focus order and provides a named backdrop button", () => {
+  test("exposes only Okay to keyboard and screen-reader users", () => {
     const handleClose = jest.fn();
     render(<CameraAccessDenied open handleClose={handleClose} />);
     const backdrop = screen.getByTestId("camera-access-denied-backdrop");
     expect(backdrop.tagName).toBe("BUTTON");
     expect(backdrop).toHaveAttribute("type", "button");
-    expect(backdrop).toHaveAccessibleName();
-    expect(screen.getAllByRole("button")[0]).toBe(screen.getByTestId("camera-access-denied-okay"));
-    backdrop.focus();
-    expect(backdrop).toHaveFocus();
+    expect(backdrop).toHaveAttribute("tabindex", "-1");
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop).not.toHaveAttribute("aria-label");
+    expect(screen.getAllByRole("button")).toEqual([screen.getByTestId("camera-access-denied-okay")]);
     fireEvent.click(screen.getByTestId("camera-access-denied-okay"));
     expect(handleClose).toHaveBeenCalledTimes(1);
   });

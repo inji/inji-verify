@@ -6,11 +6,10 @@ import { useTranslation } from "react-i18next";
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  closeLabel: string;
   children: React.ReactNode;
 }
 
-const Modal = ({ isOpen, onClose, closeLabel, children }: Readonly<ModalProps>) => {
+const Modal = ({ isOpen, onClose, children }: Readonly<ModalProps>) => {
   const dialogRef = React.useRef<HTMLDialogElement>(null);
 
   React.useEffect(() => {
@@ -42,8 +41,9 @@ const Modal = ({ isOpen, onClose, closeLabel, children }: Readonly<ModalProps>) 
       {children}
       <button
         type="button"
+        tabIndex={-1}
+        aria-hidden="true"
         className="fixed inset-0 w-full h-full border-0 bg-transparent cursor-default"
-        aria-label={closeLabel}
         onClick={onClose}
         data-testid="camera-access-denied-backdrop"
       />
@@ -55,7 +55,7 @@ const CameraAccessDenied = ({open, handleClose}: {open: boolean; handleClose: ()
   const { t } = useTranslation("CameraAccessDenied");
 
   return (
-    <Modal isOpen={open} onClose={handleClose} closeLabel={t("okay")}>
+    <Modal isOpen={open} onClose={handleClose}>
       <div
         className="
           relative
