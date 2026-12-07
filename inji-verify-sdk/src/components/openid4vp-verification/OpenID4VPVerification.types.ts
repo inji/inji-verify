@@ -196,8 +196,10 @@ export type OpenID4VPVerificationProps = ExclusiveCallbacks & {
    * - `dc_api`: same-device only, use the W3C Digital Credentials API. At runtime the SDK checks
    *   `isDcApiSupported(clientId)` (signed-request client_id, Chrome 144.0.7559.59+ security
    *   version, and protocol support). If unsupported, and always for cross-device QR, the SDK
-   *   falls back to `direct_post` without surfacing an error. Mutually exclusive with
-   *   `webWalletBaseUrl` — passing both throws on mount/update.
+   *   falls back to `direct_post`. On mobile the same-device fallback opens a native wallet
+   *   without an error; on desktop, with no `webWalletBaseUrl`, it reports
+   *   `MISSING_WEB_WALLET_BASE_URL`. Mutually exclusive with `webWalletBaseUrl` — passing both
+   *   throws on mount/update.
    */
   responseMode?: ResponseMode;
 

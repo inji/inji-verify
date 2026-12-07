@@ -231,7 +231,7 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
         }
         throw new VPRequestValidationException(errorCode,
                 "Response mode " + responseMode + " is not supported with client identifier prefix "
-                        + getClientIdPrefix(clientId) + ". Supported: "
+                        + sanitizeForMessage(getClientIdPrefix(clientId)) + ". Supported: "
                         + String.join(", ", Constants.SIGNED_CLIENT_ID_PREFIXES) + ".");
     }
 

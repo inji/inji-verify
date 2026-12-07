@@ -69,8 +69,8 @@ paths:
         | Prefix | Authorization Request | `client_metadata` | `response_mode` |
         |---|---|---|---|
         | *(none)* Pre-registered | by value (`authorizationDetails`) | not supported | `direct_post` |
-        | `decentralized_identifier:` | by reference (`requestUri`) | supported | `direct_post` and `dc_api` |
-        | `x509_san_dns:` | by reference (`requestUri`) | supported | `direct_post` and `dc_api` |
+        | `decentralized_identifier:` | by reference (`requestUri`) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
+        | `x509_san_dns:` | by reference (`requestUri`) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
         | `redirect_uri:` | by value (`authorizationDetails`) | not supported | `direct_post` |
 
         ### Pre-registered
@@ -85,7 +85,7 @@ paths:
         - Example: `decentralized_identifier:did:example:verifier123`
         - Authorization Request is returned **by reference** (`requestUri`)
         - `client_metadata` is **supported** — included in the signed request JWT (`vp_formats_supported`)
-        - `response_mode`: `direct_post` and `dc_api`
+        - `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`
         - Request JWT is signed with a `kid` header resolved via the Verifier DID document
         - The legacy `did:` prefix is **rejected** with `INVALID_CLIENT_IDENTIFIER`
 
@@ -94,7 +94,7 @@ paths:
         - Example: `x509_san_dns:verify.example.com`
         - Authorization Request is returned **by reference** (`requestUri`)
         - `client_metadata` is **supported** — included in the signed request JWT (`vp_formats_supported`)
-        - `response_mode`: `direct_post` and `dc_api`
+        - `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`
         - Request JWT is signed with an `x5c` header (leaf-first X.509 certificate chain); no `kid`
         - The DNS name after the prefix must be syntactically valid and must match this deployment's configured `inji.verify.x509-san-dns.host`
         - A signing certificate chain must be configured; outside local/dev hosts, `request_uri` must be served over HTTPS
@@ -331,7 +331,7 @@ paths:
             | `invalid_request` | Nonce must contain only ASCII URL-safe characters (A-Z, a-z, 0-9, -, ., _, ~) and be at least 16 characters. |
             | `invalid_request` | Unsupported response mode: {value}. Supported: direct_post, direct_post.jwt, dc_api. |
             | `invalid_request` | Response mode direct_post.jwt is not supported with client identifier prefix {prefix}. Supported: decentralized_identifier, x509_san_dns. |
-            | `invalid_request` | DC API response_mode requires a decentralized_identifier or x509_san_dns client_id. |
+            | `invalid_request` | Response mode dc_api is not supported with client identifier prefix {prefix}. Supported: decentralized_identifier, x509_san_dns. |
             | `invalid_request` | responseCodeValidationRequired is not supported with response_mode=dc_api. |
             | `invalid_request` | Unable to determine verifier origin from Origin or Referer headers. |
             | `invalid_request` | For the redirect_uri client_id scheme, the value after the prefix must be a non-empty, well-formed absolute https URI. |
@@ -446,8 +446,8 @@ paths:
         | Prefix | Authorization Request | `client_metadata` | `response_mode` |
         |---|---|---|---|
         | *(none)* Pre-registered | by value (`authorizationDetails`) | not supported | `direct_post` |
-        | `decentralized_identifier:` | by reference (`requestUri`) | supported | `direct_post` and `dc_api` |
-        | `x509_san_dns:` | by reference (`requestUri`) | supported | `direct_post` and `dc_api` |
+        | `decentralized_identifier:` | by reference (`requestUri`) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
+        | `x509_san_dns:` | by reference (`requestUri`) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
         | `redirect_uri:` | by value (`authorizationDetails`) | not supported | `direct_post` |
 
         ### Pre-registered
@@ -462,7 +462,7 @@ paths:
         - Example: `decentralized_identifier:did:example:verifier123`
         - Authorization Request is returned **by reference** (`requestUri`)
         - `client_metadata` is **supported** — included in the signed request JWT (`vp_formats_supported`)
-        - `response_mode`: `direct_post` and `dc_api`
+        - `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`
         - Request JWT is signed with a `kid` header resolved via the Verifier DID document
         - The legacy `did:` prefix is **rejected** with `INVALID_CLIENT_IDENTIFIER`
 
@@ -471,7 +471,7 @@ paths:
         - Example: `x509_san_dns:verify.example.com`
         - Authorization Request is returned **by reference** (`requestUri`)
         - `client_metadata` is **supported** — included in the signed request JWT (`vp_formats_supported`)
-        - `response_mode`: `direct_post` and `dc_api`
+        - `response_mode`: `direct_post`, `direct_post.jwt` and `dc_api`
         - Request JWT is signed with an `x5c` header (leaf-first X.509 certificate chain); no `kid`
         - The DNS name after the prefix must be syntactically valid and must match this deployment's configured `inji.verify.x509-san-dns.host`
         - A signing certificate chain must be configured; outside local/dev hosts, `request_uri` must be served over HTTPS
@@ -726,8 +726,8 @@ paths:
 
         | Prefix | Authorization Request | `client_metadata` | `response_mode` |
         |---|---|---|---|
-        | `decentralized_identifier:` | by reference (this JWT) | supported | `direct_post` and `dc_api` |
-        | `x509_san_dns:` | by reference (this JWT) | supported | `direct_post` and `dc_api` |
+        | `decentralized_identifier:` | by reference (this JWT) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
+        | `x509_san_dns:` | by reference (this JWT) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
 
         ---
 
@@ -1678,8 +1678,8 @@ components:
             | Prefix | Authorization Request | `client_metadata` | `response_mode` |
             |---|---|---|---|
             | *(none)* Pre-registered | by value (`authorizationDetails`) | not supported | `direct_post` |
-            | `decentralized_identifier:` | by reference (`requestUri`) | supported | `direct_post` and `dc_api` |
-            | `x509_san_dns:` | by reference (`requestUri`) | supported | `direct_post` and `dc_api` |
+            | `decentralized_identifier:` | by reference (`requestUri`) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
+            | `x509_san_dns:` | by reference (`requestUri`) | supported | `direct_post`, `direct_post.jwt` and `dc_api` |
             | `redirect_uri:` | by value (`authorizationDetails`) | not supported | `direct_post` |
 
             - **Pre-registered**: simple string (e.g., `client123`). Authorization Request is returned **by value**. `client_metadata` is **not supported**. `response_mode`: `direct_post` only.

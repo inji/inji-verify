@@ -1378,6 +1378,22 @@ class VerifiablePresentationRequestServiceImplTest {
     }
 
     @Test
+    void should_stripLineBreaksAndTruncate_when_echoingClientIdPrefix() throws Exception {
+        String injected = "evil\r\nFAKE LOG LINE " + "x".repeat(100) + ":rest";
+        for (String mode : List.of(Constants.RESPONSE_MODE_DC_API, Constants.RESPONSE_MODE_DIRECT_POST_JWT)) {
+            VPRequestCreateDto dto = new VPRequestCreateDto(injected, "tx1", null, minimalDcqlQuery(), false, mode);
+
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> service.createAuthorizationRequest(dto, Optional.of("https://verify.example.com")));
+
+            assertFalse(ex.getMessage().contains("\r"), mode);
+            assertFalse(ex.getMessage().contains("\n"), mode);
+            assertTrue(ex.getMessage().contains("client identifier prefix evil__FAKE LOG LINE "), mode);
+            assertFalse(ex.getMessage().contains("x".repeat(33)), mode);
+        }
+    }
+
+    @Test
     void should_stripLineBreaksAndTruncate_when_echoingUnknownResponseMode() throws Exception {
         String injected = "query\r\nFAKE LOG LINE " + "x".repeat(100);
         VPRequestCreateDto dto = new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null, minimalDcqlQuery(), false, injected);
