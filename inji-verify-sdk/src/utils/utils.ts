@@ -1,4 +1,4 @@
-import {VALID_SD_JWT_TYPES, DC_API_PROTOCOL, DEFAULT_DC_API_TIMEOUT_MS, CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER, CLIENT_ID_PREFIX_X509_SAN_DNS, CLIENT_ID_PREFIX_REDIRECT_URI, MIN_CHROME_DC_API_VERSION} from "./constants";
+import {VALID_SD_JWT_TYPES, DC_API_PROTOCOL, DEFAULT_DC_API_TIMEOUT_MS, CLIENT_ID_PREFIX_REDIRECT_URI, MIN_CHROME_DC_API_VERSION, SIGNED_CLIENT_ID_PREFIXES} from "./constants";
 import {CredentialResult, VCVerificationV2Response} from "../components/qrcode-verification/QRCodeVerification.types";
 
 /** Max delay accepted by `window.setTimeout` (signed 32-bit int). */
@@ -29,8 +29,7 @@ export const isMobileDevice = (): boolean => {
 
 export const isSignedRequestScheme = (clientId?: string): boolean =>
   typeof clientId === "string" &&
-  (clientId.startsWith(`${CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER}:`) ||
-    clientId.startsWith(`${CLIENT_ID_PREFIX_X509_SAN_DNS}:`));
+  SIGNED_CLIENT_ID_PREFIXES.some((prefix) => clientId.startsWith(`${prefix}:`));
 
 export const isRedirectUriClientId = (clientId?: string): boolean =>
   typeof clientId === "string" &&

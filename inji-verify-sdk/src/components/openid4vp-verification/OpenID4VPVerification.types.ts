@@ -185,14 +185,9 @@ export type OpenID4VPVerificationProps = ExclusiveCallbacks & {
   isSameDeviceFlowEnabled?: boolean;
 
   /**
-   * Optional, kept for backward compatibility: same as `responseMode="dc_api"`.
-   * Prefer `responseMode`. Defaults to false. When true together with a `responseMode`
-   * of `direct_post` / `direct_post.jwt`, that mode is used if DC API is not available.
-   */
-  enableDcApi?: boolean;
-
-  /**
    * OpenID4VP response_mode; decides the verification flow. Defaults to `direct_post`.
+   * This is the only flow input: the former `enableDcApi` prop was removed in 1.0.0-dev.14;
+   * use `responseMode="dc_api"` instead.
    * - `direct_post`: the wallet posts its response in plain form.
    * - `direct_post.jwt`: the wallet encrypts its response (OpenID4VP 1.0 Section 8.3) with
    *   a public key sent in the signed request object, so it requires a signed-request `clientId`
@@ -238,7 +233,7 @@ export type OpenID4VPVerificationProps = ExclusiveCallbacks & {
 
     /**
      * Same-device web wallet authorize URL (desktop and mobile). Mutually exclusive
-     * with `responseMode="dc_api"` / `enableDcApi`. When omitted on mobile, the SDK falls back to a native
+     * with `responseMode="dc_api"`. When omitted on mobile, the SDK falls back to a native
      * wallet deep link; on desktop a web wallet URL or DC API is required.
      */
     webWalletBaseUrl?: string;
