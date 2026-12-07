@@ -128,7 +128,7 @@ function base64UrlToBytes(value: string): Uint8Array {
   const binary = atob(padded + "=".repeat(padLength));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
+    bytes[i] = binary.codePointAt(i) ?? 0;
   }
   return bytes;
 }
@@ -136,7 +136,7 @@ function base64UrlToBytes(value: string): Uint8Array {
 function bytesToBase64(value: Uint8Array): string {
   let binary = "";
   value.forEach((byte) => {
-    binary += String.fromCharCode(byte);
+    binary += String.fromCodePoint(byte);
   });
   return btoa(binary);
 }
@@ -147,7 +147,7 @@ function isCborTag(value: unknown): value is Tag {
 }
 
 function containsCborTextKey(bytes: Uint8Array, key: string): boolean {
-  const keyBytes = Uint8Array.from(key, (character) => character.charCodeAt(0));
+  const keyBytes = Uint8Array.from(key, (character) => character.codePointAt(0) ?? 0);
   const header = 0x60 | keyBytes.length;
   for (let start = 0; start <= bytes.length - keyBytes.length - 1; start++) {
     if (bytes[start] !== header) continue;
