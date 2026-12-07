@@ -41,7 +41,7 @@ public class AuthorizationRequestCreateResponse implements Serializable {
 
     /** Key ID of the response encryption key; the Wallet echoes it in the JWE header. */
     @Column(name = "response_encryption_kid", length = 64)
-    private final String encryptionKid;
+    private final String responseEncryptionKid;
 
     /** Private JWK, encrypted with the wrapping key. Cleared once it is no longer needed. */
     @Setter
@@ -49,13 +49,13 @@ public class AuthorizationRequestCreateResponse implements Serializable {
     @Lob
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     @Column(name = "response_encryption_private_key")
-    private String encryptionPrivateKey;
+    private String responseEncryptionPrivateKey;
 
     /** Public JWK exactly as sent to the Wallet in client_metadata.jwks. */
     @Lob
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     @Column(name = "response_encryption_public_jwk")
-    private final String encryptionPublicJwk;
+    private final String responseEncryptionPublicJwk;
 
     /** For requests without response encryption (direct_post, dc_api). */
     public AuthorizationRequestCreateResponse(String requestId, String transactionId,

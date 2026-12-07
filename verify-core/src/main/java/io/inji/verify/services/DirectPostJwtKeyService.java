@@ -7,15 +7,15 @@ import java.util.List;
  * encrypts its response to the public key sent in {@code client_metadata.jwks}, and only this
  * service holds the matching private key.
  */
-public interface EncryptionKeyService {
+public interface DirectPostJwtKeyService {
 
     /**
      * Generates a new EC P-256 key pair for {@code ECDH-ES} with a random {@code kid}.
      *
-     * @throws io.inji.verify.exception.EncryptionKeyException if response encryption is not
+     * @throws io.inji.verify.exception.DirectPostJwtKeyException if response encryption is not
      *         configured or the key cannot be generated or wrapped
      */
-    EncryptionKey generateKey();
+    DirectPostJwtKey generateKey();
 
     /** The {@code enc} values sent in {@code encrypted_response_enc_values_supported}. */
     List<String> getEncValuesSupported();
@@ -25,10 +25,10 @@ public interface EncryptionKeyService {
      * @param wrappedPrivateKey private JWK, encrypted with the wrapping key (safe to store)
      * @param publicJwk         public JWK JSON, exactly as sent to the Wallet
      */
-    record EncryptionKey(String kid, String wrappedPrivateKey, String publicJwk) {
+    record DirectPostJwtKey(String kid, String wrappedPrivateKey, String publicJwk) {
         @Override
         public String toString() {
-            return "EncryptionKey[kid=" + kid + "]";
+            return "DirectPostJwtKey[kid=" + kid + "]";
         }
     }
 }

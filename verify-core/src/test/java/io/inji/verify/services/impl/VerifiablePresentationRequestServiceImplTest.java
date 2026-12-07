@@ -1,5 +1,6 @@
 package io.inji.verify.services.impl;
 
+import org.springframework.dao.DataAccessResourceFailureException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.OctetKeyPair;
@@ -12,7 +13,7 @@ import io.inji.verify.dto.dcql.DCQLQueryDto;
 import io.inji.verify.enums.ErrorCode;
 import com.nimbusds.jose.jwk.ECKey;
 import io.inji.verify.exception.JWTCreationException;
-import io.inji.verify.exception.EncryptionKeyException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.VPRequestNotFoundException;
 import io.inji.verify.exception.VPRequestValidationException;
 import io.inji.verify.key.PrivateKeyWrapper;
@@ -72,7 +73,7 @@ class VerifiablePresentationRequestServiceImplTest {
                 mockKeyManagementService,
                 OBJECT_MAPPER,
                 mockDcqlValidator,
-                new EncryptionKeyServiceImpl(
+                new DirectPostJwtKeyServiceImpl(
                         new PrivateKeyWrapper(TEST_WRAPPING_KEY), "A128GCM,A256GCM"));
         service.verifyPublicKeyURI = "did:web:test#key-0";
         service.verifyServiceBaseUrl = "https://verify.example.com/v1/verify";
@@ -971,6 +972,8 @@ class VerifiablePresentationRequestServiceImplTest {
                 () -> service.createAuthorizationRequest(dto, submissionOrigin));
 
         assertEquals(ErrorCode.DC_API_REQUIRES_SIGNED_CLIENT_ID, ex.getErrorCode());
+        assertEquals("Response mode dc_api is not supported with client identifier prefix pre_registered. "
+                + "Supported: decentralized_identifier, x509_san_dns.", ex.getMessage());
     }
 
     @Test
@@ -1291,14 +1294,14 @@ class VerifiablePresentationRequestServiceImplTest {
         assertEquals("https://verify.example.com/v1/verify" + Constants.VP_DIRECT_POST_JWT_SUBMISSION_URI,
                 saved.getAuthorizationDetails().getResponseUri());
 
-        assertNotNull(saved.getEncryptionKid());
-        ECKey publicJwk = ECKey.parse(saved.getEncryptionPublicJwk());
-        assertEquals(saved.getEncryptionKid(), publicJwk.getKeyID());
+        assertNotNull(saved.getResponseEncryptionKid());
+        ECKey publicJwk = ECKey.parse(saved.getResponseEncryptionPublicJwk());
+        assertEquals(saved.getResponseEncryptionKid(), publicJwk.getKeyID());
         assertFalse(publicJwk.isPrivate());
         // The stored private key is wrapped, not plain JSON, and unwraps to the matching private key.
-        assertFalse(saved.getEncryptionPrivateKey().contains("\"d\""));
+        assertFalse(saved.getResponseEncryptionPrivateKey().contains("\"d\""));
         ECKey privateJwk = ECKey.parse(new PrivateKeyWrapper(TEST_WRAPPING_KEY)
-                .unwrap(saved.getEncryptionPrivateKey(), saved.getEncryptionKid()));
+                .unwrap(saved.getResponseEncryptionPrivateKey(), saved.getResponseEncryptionKid()));
         assertTrue(privateJwk.isPrivate());
         assertEquals(publicJwk, privateJwk.toPublicJWK());
     }
@@ -1315,9 +1318,9 @@ class VerifiablePresentationRequestServiceImplTest {
 
             assertEquals(Constants.RESPONSE_MODE_DIRECT_POST_JWT, saved.getAuthorizationDetails().getResponseMode());
             assertTrue(saved.getAuthorizationDetails().getResponseUri().endsWith(Constants.VP_DIRECT_POST_JWT_SUBMISSION_URI));
-            assertNotNull(saved.getEncryptionKid());
-            assertNotNull(saved.getEncryptionPrivateKey());
-            assertNotNull(saved.getEncryptionPublicJwk());
+            assertNotNull(saved.getResponseEncryptionKid());
+            assertNotNull(saved.getResponseEncryptionPrivateKey());
+            assertNotNull(saved.getResponseEncryptionPublicJwk());
         } finally {
             reset(mockKeyManagementService);
         }
@@ -1326,9 +1329,9 @@ class VerifiablePresentationRequestServiceImplTest {
     @Test
     void should_notStoreEncryptionKey_when_directPostOrDcApi() throws Exception {
         AuthorizationRequestCreateResponse directPost = createAndCaptureRequest(DID_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST);
-        assertNull(directPost.getEncryptionKid());
-        assertNull(directPost.getEncryptionPrivateKey());
-        assertNull(directPost.getEncryptionPublicJwk());
+        assertNull(directPost.getResponseEncryptionKid());
+        assertNull(directPost.getResponseEncryptionPrivateKey());
+        assertNull(directPost.getResponseEncryptionPublicJwk());
 
         clearInvocations(mockAuthorizationRequestCreateResponseRepository);
         service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null, minimalDcqlQuery(), false,
@@ -1336,9 +1339,9 @@ class VerifiablePresentationRequestServiceImplTest {
         ArgumentCaptor<AuthorizationRequestCreateResponse> captor =
                 ArgumentCaptor.forClass(AuthorizationRequestCreateResponse.class);
         verify(mockAuthorizationRequestCreateResponseRepository, times(1)).save(captor.capture());
-        assertNull(captor.getValue().getEncryptionKid());
-        assertNull(captor.getValue().getEncryptionPrivateKey());
-        assertNull(captor.getValue().getEncryptionPublicJwk());
+        assertNull(captor.getValue().getResponseEncryptionKid());
+        assertNull(captor.getValue().getResponseEncryptionPrivateKey());
+        assertNull(captor.getValue().getResponseEncryptionPublicJwk());
     }
 
     @Test
@@ -1371,6 +1374,21 @@ class VerifiablePresentationRequestServiceImplTest {
 
         assertEquals(ErrorCode.INVALID_RESPONSE_MODE, ex.getErrorCode());
         assertEquals("Unsupported response mode: query. Supported: direct_post, direct_post.jwt, dc_api.", ex.getMessage());
+        assertEquals("Unsupported response mode.", ErrorCode.INVALID_RESPONSE_MODE.getErrorMessage());
+    }
+
+    @Test
+    void should_stripLineBreaksAndTruncate_when_echoingUnknownResponseMode() throws Exception {
+        String injected = "query\r\nFAKE LOG LINE " + "x".repeat(100);
+        VPRequestCreateDto dto = new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null, minimalDcqlQuery(), false, injected);
+
+        VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                () -> service.createAuthorizationRequest(dto, Optional.empty()));
+
+        assertFalse(ex.getMessage().contains("\r"));
+        assertFalse(ex.getMessage().contains("\n"));
+        assertTrue(ex.getMessage().startsWith("Unsupported response mode: query__FAKE LOG LINE "));
+        assertFalse(ex.getMessage().contains("x".repeat(33)));
     }
 
     @Test
@@ -1381,11 +1399,11 @@ class VerifiablePresentationRequestServiceImplTest {
                 mockKeyManagementService,
                 OBJECT_MAPPER,
                 mockDcqlValidator,
-                new EncryptionKeyServiceImpl(new PrivateKeyWrapper(""), "A128GCM,A256GCM"));
+                new DirectPostJwtKeyServiceImpl(new PrivateKeyWrapper(""), "A128GCM,A256GCM"));
         serviceWithoutWrappingKey.verifyServiceBaseUrl = service.verifyServiceBaseUrl;
         clearInvocations(mockAuthorizationRequestCreateResponseRepository);
 
-        EncryptionKeyException ex = assertThrows(EncryptionKeyException.class,
+        DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class,
                 () -> serviceWithoutWrappingKey.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
                         minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST_JWT), Optional.empty()));
 
@@ -1402,9 +1420,9 @@ class VerifiablePresentationRequestServiceImplTest {
     @Test
     void should_failWithKeyGenerationFailed_when_savingEncryptionKeyFails() throws Exception {
         when(mockAuthorizationRequestCreateResponseRepository.save(any(AuthorizationRequestCreateResponse.class)))
-                .thenThrow(new RuntimeException("DB down"));
+                .thenThrow(new DataAccessResourceFailureException("DB down"));
         try {
-            EncryptionKeyException ex = assertThrows(EncryptionKeyException.class,
+            DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class,
                     () -> service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
                             minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST_JWT), Optional.empty()));
             assertEquals(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED, ex.getErrorCode());
@@ -1414,6 +1432,14 @@ class VerifiablePresentationRequestServiceImplTest {
                     () -> service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
                             minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST), Optional.empty()));
             assertEquals("DB down", directPostEx.getMessage());
+
+            // Only database errors are reported as a key failure; anything else is passed on as is.
+            when(mockAuthorizationRequestCreateResponseRepository.save(any(AuthorizationRequestCreateResponse.class)))
+                    .thenThrow(new IllegalStateException("not a database error"));
+            IllegalStateException otherEx = assertThrows(IllegalStateException.class,
+                    () -> service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
+                            minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST_JWT), Optional.empty()));
+            assertEquals("not a database error", otherEx.getMessage());
         } finally {
             // shared static mock: don't leak the thenThrow() stub into other tests
             reset(mockAuthorizationRequestCreateResponseRepository);
@@ -1444,7 +1470,7 @@ class VerifiablePresentationRequestServiceImplTest {
         assertEquals("P-256", jwk.get("crv"));
         assertEquals("enc", jwk.get("use"));
         assertEquals("ECDH-ES", jwk.get("alg"));
-        assertEquals(saved.getEncryptionKid(), jwk.get("kid"));
+        assertEquals(saved.getResponseEncryptionKid(), jwk.get("kid"));
         assertNotNull(jwk.get("x"));
         assertNotNull(jwk.get("y"));
         assertFalse(jwk.containsKey("d"), "private key material must never be sent");
