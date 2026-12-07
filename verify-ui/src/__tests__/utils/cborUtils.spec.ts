@@ -33,6 +33,16 @@ describe("cborUtils", () => {
     expect(uint8ArrayToHex(new Uint8Array([0, 15, 16, 255]))).toBe("000f10ff");
   });
 
+  it("preserves every byte value when decoding base64url mdoc input", () => {
+    const bytes = Uint8Array.from({ length: 256 }, (_, index) => index);
+    const encoded = btoa(String.fromCodePoint(...Array.from(bytes)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    mockDecode.mockReturnValue({ issuerSigned: {} } as never);
+
+    expect(isMsoMdoc(encoded)).toBe(true);
+    expect(Array.from(mockDecode.mock.calls[0][0] as Uint8Array)).toEqual(Array.from(bytes));
+  });
+
   it("recognises binary and valid hexadecimal CWT values", () => {
     expect(isCWT(new Uint8Array([1, 2]))).toBe(true);
     expect(isCWT(new Uint8Array([1, 2]).buffer)).toBe(true);
@@ -198,7 +208,11 @@ describe("cborUtils", () => {
   });
 
   it("renders JPEG and PNG image fields as data URIs", () => {
-    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0xff, 0xd9]);
+    const jpeg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe0,
+      ...Array.from({ length: 256 }, (_, index) => index),
+      0xff, 0xd9,
+    ]);
     const png = new Uint8Array([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
       0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,

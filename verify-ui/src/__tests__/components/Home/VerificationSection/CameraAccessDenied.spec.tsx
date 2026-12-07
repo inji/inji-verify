@@ -65,10 +65,23 @@ describe("Camera access denied", () => {
   test("closes on backdrop clicks but keeps content clicks inside the modal", () => {
     const handleClose = jest.fn();
     render(<CameraAccessDenied open handleClose={handleClose} />);
-    const dialog = screen.getByRole("dialog");
     fireEvent.click(document.getElementById("camera-access-denied")!);
     expect(handleClose).not.toHaveBeenCalled();
-    fireEvent.click(dialog);
+    fireEvent.click(screen.getByTestId("camera-access-denied-backdrop"));
+    expect(handleClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("exposes only Okay to keyboard and screen-reader users", () => {
+    const handleClose = jest.fn();
+    render(<CameraAccessDenied open handleClose={handleClose} />);
+    const backdrop = screen.getByTestId("camera-access-denied-backdrop");
+    expect(backdrop.tagName).toBe("BUTTON");
+    expect(backdrop).toHaveAttribute("type", "button");
+    expect(backdrop).toHaveAttribute("tabindex", "-1");
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop).not.toHaveAttribute("aria-label");
+    expect(screen.getAllByRole("button")).toEqual([screen.getByTestId("camera-access-denied-okay")]);
+    fireEvent.click(screen.getByTestId("camera-access-denied-okay"));
     expect(handleClose).toHaveBeenCalledTimes(1);
   });
 });

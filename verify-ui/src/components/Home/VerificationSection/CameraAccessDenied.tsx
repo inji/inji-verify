@@ -37,11 +37,16 @@ const Modal = ({ isOpen, onClose, children }: Readonly<ModalProps>) => {
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
     >
       {children}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="fixed inset-0 w-full h-full border-0 bg-transparent cursor-default"
+        onClick={onClose}
+        data-testid="camera-access-denied-backdrop"
+      />
     </dialog>
   );
 };
@@ -53,6 +58,8 @@ const CameraAccessDenied = ({open, handleClose}: {open: boolean; handleClose: ()
     <Modal isOpen={open} onClose={handleClose}>
       <div
         className="
+          relative
+          z-10
           w-[570px]
           max-w-[95vw] lg:max-w-md
           bg-white
