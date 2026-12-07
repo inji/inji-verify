@@ -497,41 +497,6 @@ describe("OpenID4VPVerification UI Tests", () => {
       }
     });
 
-    it("always generates a Verify SDK QR, even when enableDcApi is true", async () => {
-      const credentialsGet = mockMobileDcApi();
-      const fetchMock = jest
-        .fn()
-        .mockResolvedValueOnce({
-          status: 201,
-          json: async () => ({
-            transactionId: "txn-qr",
-            requestId: "req-qr",
-            authorizationDetails: authorizationDetails(),
-          }),
-        })
-        .mockResolvedValue({
-          status: 200,
-          json: async () => ({ status: "PENDING" }),
-        });
-      global.fetch = fetchMock;
-
-      renderComponent({
-        clientId: didClientId,
-        enableDcApi: true,
-        isSameDeviceFlowEnabled: false,
-        triggerElement,
-      });
-
-      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
-
-      await waitFor(() => {
-        expect(screen.getByTestId("ovp-qr")).toBeInTheDocument();
-      });
-      expect(credentialsGet).not.toHaveBeenCalled();
-      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
-      expect(sessionBody.responseMode).toBe("direct_post");
-    });
-
     it("falls back to direct_post for the QR when responseMode is dc_api", async () => {
       const credentialsGet = mockMobileDcApi();
       const fetchMock = jest
@@ -684,9 +649,9 @@ describe("OpenID4VPVerification UI Tests", () => {
       }
     });
 
-    it("throws when enableDcApi and webWalletBaseUrl are both set", async () => {
+    it("throws when responseMode dc_api and webWalletBaseUrl are both set", async () => {
       const errorMessage =
-        "responseMode dc_api (or enableDcApi) and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect.";
+        "responseMode dc_api and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect.";
       const consoleErrorMock = jest
         .spyOn(console, "error")
         .mockImplementation(() => {});
@@ -724,7 +689,7 @@ describe("OpenID4VPVerification UI Tests", () => {
             onVPReceived={jest.fn()}
             onQrCodeExpired={jest.fn()}
             onError={jest.fn()}
-            enableDcApi={true}
+            responseMode="dc_api"
             webWalletBaseUrl="https://wallet.example.com"
             isSameDeviceFlowEnabled={true}
             triggerElement={<button>Verify</button>}
@@ -741,7 +706,7 @@ describe("OpenID4VPVerification UI Tests", () => {
       consoleErrorMock.mockRestore();
     });
 
-    it("redirects to webWalletBaseUrl on mobile when enableDcApi is false", async () => {
+    it("redirects to webWalletBaseUrl on mobile when responseMode is direct_post", async () => {
       Object.defineProperty(navigator, "userAgent", {
         configurable: true,
         value:
@@ -771,7 +736,7 @@ describe("OpenID4VPVerification UI Tests", () => {
 
       renderComponent({
         clientId: didClientId,
-        enableDcApi: false,
+        responseMode: "direct_post",
         isSameDeviceFlowEnabled: true,
         webWalletBaseUrl: "https://wallet.example.com",
         triggerElement,
@@ -814,7 +779,7 @@ describe("OpenID4VPVerification UI Tests", () => {
       expect(sessionBody.responseMode).toBe("direct_post.jwt");
     });
 
-    it("redirects to webWalletBaseUrl on desktop when enableDcApi is false", async () => {
+    it("redirects to webWalletBaseUrl on desktop when responseMode is direct_post", async () => {
       Object.defineProperty(navigator, "userAgent", {
         configurable: true,
         value:
@@ -844,7 +809,7 @@ describe("OpenID4VPVerification UI Tests", () => {
 
       renderComponent({
         clientId: didClientId,
-        enableDcApi: false,
+        responseMode: "direct_post",
         isSameDeviceFlowEnabled: true,
         webWalletBaseUrl: "https://wallet.example.com",
         triggerElement,
@@ -900,7 +865,7 @@ describe("OpenID4VPVerification UI Tests", () => {
 
       renderComponent({
         clientId: didClientId,
-        enableDcApi: false,
+        responseMode: "direct_post",
         isSameDeviceFlowEnabled: true,
         triggerElement,
       });
@@ -936,53 +901,6 @@ describe("OpenID4VPVerification UI Tests", () => {
       } else {
         window.DigitalCredential = originalDigitalCredential;
       }
-    });
-
-    it("falls back to deep-link silently when DC API is unsupported on mobile", async () => {
-      delete (window as { DigitalCredential?: unknown }).DigitalCredential;
-      Object.defineProperty(navigator, "userAgent", {
-        configurable: true,
-        value:
-          "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-      });
-
-      const fetchMock = jest.fn().mockResolvedValueOnce({
-        status: 201,
-        json: async () => ({
-          transactionId: "txn-fallback",
-          requestId: "req-fallback",
-          authorizationDetails: authorizationDetails(),
-        }),
-      });
-      global.fetch = fetchMock;
-
-      Object.defineProperty(window, "location", {
-        configurable: true,
-        writable: true,
-        value: {
-          origin: "https://client.example.com",
-          search: "",
-          hash: "",
-          href: "https://client.example.com/",
-          pathname: "/",
-        },
-      });
-
-      renderComponent({
-        clientId: didClientId,
-        enableDcApi: true,
-        isSameDeviceFlowEnabled: true,
-        triggerElement,
-      });
-
-      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
-
-      await waitFor(() => {
-        expect(window.location.href).toContain("testopenid4vp://authorize?");
-      });
-      expect(onError).not.toHaveBeenCalled();
-      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
-      expect(sessionBody.responseMode).toBe("direct_post");
     });
 
     it("uses the DC API when responseMode is dc_api and the browser supports it", async () => {
@@ -1081,7 +999,7 @@ describe("OpenID4VPVerification UI Tests", () => {
 
       renderComponent({
         clientId: didClientId,
-        enableDcApi: true,
+        responseMode: "dc_api",
         isSameDeviceFlowEnabled: true,
         triggerElement,
       });

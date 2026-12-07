@@ -38,6 +38,14 @@ export const DEFAULT_DC_API_TIMEOUT_MS = 300_000;
 export const CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER = "decentralized_identifier";
 export const CLIENT_ID_PREFIX_X509_SAN_DNS = "x509_san_dns";
 export const CLIENT_ID_PREFIX_REDIRECT_URI = "redirect_uri";
+// client_id prefixes whose requests are signed (sent by request_uri).
+export const SIGNED_CLIENT_ID_PREFIXES = [
+  CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER,
+  CLIENT_ID_PREFIX_X509_SAN_DNS,
+] as const;
+
+export const RESPONSE_MODE_DIRECT_POST_JWT = "direct_post.jwt";
+export const DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID = "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID";
 
 // CVE-2026-0904: Digital Credentials UI domain spoofing in Chrome prior to this version.
 export const MIN_CHROME_DC_API_VERSION = [144, 0, 7559, 59] as const;

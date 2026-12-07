@@ -19,7 +19,15 @@ import {
 } from "../../utils/api";
 import {clearUrl, summariseVPResult, normalizeVp, isMobileDevice, normalizeDcApiTimeoutMs, isDcApiSupported, isSignedRequestScheme, isRedirectUriClientId} from "../../utils/utils";
 import { QrData } from "../../types/OVPSchemeQrData";
-import { DC_API_PROTOCOL, DEFAULT_DC_API_TIMEOUT_MS, DEFAULT_PROTOCOL, VP_FORMATS_SUPPORTED } from "../../utils/constants";
+import {
+  DC_API_PROTOCOL,
+  DEFAULT_DC_API_TIMEOUT_MS,
+  DEFAULT_PROTOCOL,
+  DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID,
+  RESPONSE_MODE_DIRECT_POST_JWT,
+  SIGNED_CLIENT_ID_PREFIXES,
+  VP_FORMATS_SUPPORTED,
+} from "../../utils/constants";
 
 const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   triggerElement,
@@ -34,17 +42,16 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   onError,
   clientId,
   isSameDeviceFlowEnabled = true,
-  enableDcApi = false,
   responseMode = "direct_post",
   dcApiTimeoutMs = DEFAULT_DC_API_TIMEOUT_MS,
   webWalletBaseUrl,
   vpVerificationRequest,
   summariseResults = true
 }) => {
-  // responseMode decides the flow; enableDcApi is kept as an alias for responseMode="dc_api".
-  const isDcApiRequested = responseMode === "dc_api" || enableDcApi;
-  // QR, deep-link and web-wallet flows can't use dc_api, so they fall back to direct_post.
-  const redirectResponseMode: ResponseMode = responseMode === "dc_api" ? "direct_post" : responseMode;
+  const isDcApiRequested = responseMode === "dc_api";
+  // Response mode for the cross-device QR, deep-link and web-wallet flows. They can't use
+  // dc_api, so it falls back to direct_post (also when the browser has no DC API support).
+  const nonDcApiResponseMode: ResponseMode = isDcApiRequested ? "direct_post" : responseMode;
 
   const [qrCodeData, setQrCodeData] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -198,20 +205,20 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
 
   // The encryption key is sent in the signed request object, so an unsigned client_id can't use it.
   const reportUnsignedDirectPostJwt = useCallback((mode: ResponseMode) => {
-    if (mode !== "direct_post.jwt" || isSignedRequestScheme(clientId)) return false;
+    if (mode !== RESPONSE_MODE_DIRECT_POST_JWT || isSignedRequestScheme(clientId)) return false;
     onError({
-      errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID",
-      errorMessage: "responseMode direct_post.jwt requires a decentralized_identifier or x509_san_dns clientId.",
+      errorCode: DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID,
+      errorMessage: `responseMode ${RESPONSE_MODE_DIRECT_POST_JWT} requires a clientId with one of these prefixes: ${SIGNED_CLIENT_ID_PREFIXES.join(", ")}.`,
     });
     return true;
   }, [clientId, onError]);
 
-  const createVPRequest = useCallback(async (isCrossDeviceFlow: boolean, responseMode: ResponseMode) => {
+  const createVPRequest = useCallback(async (isCrossDeviceFlow: boolean, mode: ResponseMode) => {
     if (isActiveRef.current) return;
     isActiveRef.current = true;
     setLoading(true);
     try {
-      const responseCodeValidationRequired = responseMode === "dc_api" ? false : webWalletBaseUrl != null;
+      const responseCodeValidationRequired = mode === "dc_api" ? false : webWalletBaseUrl != null;
 
       const data = await vpSessionRequest(
         verifyServiceUrl,
@@ -219,13 +226,13 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
         clientId,
         transactionId ?? undefined,
         responseCodeValidationRequired,
-        responseMode,
+        mode,
       );
 
-      if (responseMode !== "dc_api" && (isCrossDeviceFlow || webWalletBaseUrl == null)) {
+      if (mode !== "dc_api" && (isCrossDeviceFlow || webWalletBaseUrl == null)) {
         requestIdRef.current = data.requestId;
       }
-      if (responseMode !== "dc_api" && isCrossDeviceFlow) {
+      if (mode !== "dc_api" && isCrossDeviceFlow) {
         fetchVPStatus(data.requestId);
       }
       return data;
@@ -245,7 +252,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   ]);
 
   const processQRCodeGenerationFlow = async () => {
-    const data = await createVPRequest(true, redirectResponseMode);
+    const data = await createVPRequest(true, nonDcApiResponseMode);
     if (data) {
       const authParams = getAuthorizationRequestParams(data);
       const qrData = `${protocol || DEFAULT_PROTOCOL}authorize?${authParams}`;
@@ -266,7 +273,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
       return;
     }
 
-    const data = await createVPRequest(false, redirectResponseMode);
+    const data = await createVPRequest(false, nonDcApiResponseMode);
     if (!data) return;
     const authParams = getAuthorizationRequestParams(data);
 
@@ -402,7 +409,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   const startVerificationFlow = () => {
     // Check before choosing a flow, so the desktop same-device path can't report
     // MISSING_WEB_WALLET_BASE_URL instead.
-    if (reportUnsignedDirectPostJwt(redirectResponseMode)) return;
+    if (reportUnsignedDirectPostJwt(nonDcApiResponseMode)) return;
     if (!isSameDeviceFlowEnabled) {
       processQRCodeGenerationFlow();
       return;
@@ -485,7 +492,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
     }
     if (isDcApiRequested && webWalletBaseUrl) {
       throw new Error(
-        "responseMode dc_api (or enableDcApi) and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect."
+        "responseMode dc_api and webWalletBaseUrl cannot be used together. Choose either Digital Credentials API or a web wallet redirect."
       );
     }
   }, [
