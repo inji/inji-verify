@@ -5,9 +5,9 @@ import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.KeyUse;
 import io.inji.verify.enums.ErrorCode;
-import io.inji.verify.exception.EncryptionKeyException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.key.PrivateKeyWrapper;
-import io.inji.verify.services.EncryptionKeyService.EncryptionKey;
+import io.inji.verify.services.DirectPostJwtKeyService.DirectPostJwtKey;
 import org.junit.jupiter.api.Test;
 
 import java.security.GeneralSecurityException;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-class EncryptionKeyServiceImplTest {
+class DirectPostJwtKeyServiceImplTest {
 
     // DEV ONLY - never use in real environments.
     private static final String WRAPPING_KEY = "VU38wtjQqpoYu4I4C/Uy9fcLcJmlpiNm6kgE9dRZRR0=";
@@ -28,7 +28,7 @@ class EncryptionKeyServiceImplTest {
 
     @Test
     void generateKey_returnsP256EcdhEsKeyWithRandomKid() throws Exception {
-        EncryptionKey key = new EncryptionKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES).generateKey();
+        DirectPostJwtKey key = new DirectPostJwtKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES).generateKey();
 
         assertDoesNotThrow(() -> UUID.fromString(key.kid()));
         ECKey publicJwk = ECKey.parse(key.publicJwk());
@@ -46,10 +46,10 @@ class EncryptionKeyServiceImplTest {
 
     @Test
     void generateKey_returnsNewKeyEachTime() {
-        EncryptionKeyServiceImpl service = new EncryptionKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES);
+        DirectPostJwtKeyServiceImpl service = new DirectPostJwtKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES);
 
-        EncryptionKey first = service.generateKey();
-        EncryptionKey second = service.generateKey();
+        DirectPostJwtKey first = service.generateKey();
+        DirectPostJwtKey second = service.generateKey();
 
         assertNotEquals(first.kid(), second.kid());
         assertNotEquals(first.publicJwk(), second.publicJwk());
@@ -57,10 +57,10 @@ class EncryptionKeyServiceImplTest {
 
     @Test
     void generateKey_whenWrappingKeyNotConfigured_throwsNotConfigured() {
-        EncryptionKeyServiceImpl service =
-                new EncryptionKeyServiceImpl(new PrivateKeyWrapper(""), DEFAULT_ENC_VALUES);
+        DirectPostJwtKeyServiceImpl service =
+                new DirectPostJwtKeyServiceImpl(new PrivateKeyWrapper(""), DEFAULT_ENC_VALUES);
 
-        EncryptionKeyException ex = assertThrows(EncryptionKeyException.class, service::generateKey);
+        DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class, service::generateKey);
 
         assertEquals(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED, ex.getErrorCode());
     }
@@ -70,16 +70,16 @@ class EncryptionKeyServiceImplTest {
         PrivateKeyWrapper failingWrapper = mock(PrivateKeyWrapper.class);
         when(failingWrapper.isConfigured()).thenReturn(true);
         when(failingWrapper.wrap(anyString(), anyString())).thenThrow(new GeneralSecurityException("boom"));
-        EncryptionKeyServiceImpl service = new EncryptionKeyServiceImpl(failingWrapper, DEFAULT_ENC_VALUES);
+        DirectPostJwtKeyServiceImpl service = new DirectPostJwtKeyServiceImpl(failingWrapper, DEFAULT_ENC_VALUES);
 
-        EncryptionKeyException ex = assertThrows(EncryptionKeyException.class, service::generateKey);
+        DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class, service::generateKey);
 
         assertEquals(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED, ex.getErrorCode());
     }
 
     @Test
     void encryptionKey_toStringDoesNotIncludeKeys() {
-        EncryptionKey key = new EncryptionKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES).generateKey();
+        DirectPostJwtKey key = new DirectPostJwtKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES).generateKey();
 
         assertFalse(key.toString().contains(key.wrappedPrivateKey()));
         assertTrue(key.toString().contains(key.kid()));
@@ -88,18 +88,18 @@ class EncryptionKeyServiceImplTest {
     @Test
     void encValues_defaultsAndValidSubsetsAreAccepted() {
         assertEquals(List.of("A128GCM", "A256GCM"),
-                new EncryptionKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES).getEncValuesSupported());
+                new DirectPostJwtKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES).getEncValuesSupported());
         assertEquals(List.of("A256GCM"),
-                new EncryptionKeyServiceImpl(privateKeyWrapper, " A256GCM ").getEncValuesSupported());
+                new DirectPostJwtKeyServiceImpl(privateKeyWrapper, " A256GCM ").getEncValuesSupported());
         assertEquals(List.of("A128GCM"),
-                new EncryptionKeyServiceImpl(privateKeyWrapper, "A128GCM,A128GCM").getEncValuesSupported());
+                new DirectPostJwtKeyServiceImpl(privateKeyWrapper, "A128GCM,A128GCM").getEncValuesSupported());
     }
 
     @Test
     void encValues_invalidOrEmpty_failsAtStartup() {
         for (String invalid : new String[]{"A192GCM", "A128GCM,A128CBC-HS256", "", " , ", null}) {
             assertThrows(IllegalStateException.class,
-                    () -> new EncryptionKeyServiceImpl(privateKeyWrapper, invalid), "should reject: " + invalid);
+                    () -> new DirectPostJwtKeyServiceImpl(privateKeyWrapper, invalid), "should reject: " + invalid);
         }
     }
 }

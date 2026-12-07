@@ -42,6 +42,9 @@ public final class Constants {
     // dictates which JWT header the signed request must use.
     public static final String CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER = "decentralized_identifier";
     public static final String CLIENT_ID_PREFIX_X509_SAN_DNS = "x509_san_dns";
+    // Prefixes whose requests are signed (sent by request_uri). dc_api and direct_post.jwt require one.
+    public static final List<String> SIGNED_CLIENT_ID_PREFIXES =
+            List.of(CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER, CLIENT_ID_PREFIX_X509_SAN_DNS);
     // redirect_uri: prefix — unsigned by-value Authorization Request. The URI after the prefix is
     // the Verifier response_uri (direct_post), must be absolute HTTPS, and must match this
     // deployment's submission URL.

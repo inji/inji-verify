@@ -23,7 +23,7 @@ import io.inji.verify.dto.client.ClientMetadataDto;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.enums.VPRequestStatus;
 import io.inji.verify.exception.JWTCreationException;
-import io.inji.verify.exception.EncryptionKeyException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.VPRequestNotFoundException;
 import io.inji.verify.exception.VPRequestValidationException;
 import io.inji.verify.models.AuthorizationRequestCreateResponse;
@@ -31,8 +31,8 @@ import io.inji.verify.models.VPSubmission;
 import io.inji.verify.repository.AuthorizationRequestCreateResponseRepository;
 import io.inji.verify.repository.VPSubmissionRepository;
 import io.inji.verify.services.KeyManagementService;
-import io.inji.verify.services.EncryptionKeyService;
-import io.inji.verify.services.EncryptionKeyService.EncryptionKey;
+import io.inji.verify.services.DirectPostJwtKeyService;
+import io.inji.verify.services.DirectPostJwtKeyService.DirectPostJwtKey;
 import io.inji.verify.shared.Constants;
 import io.inji.verify.services.VerifiablePresentationRequestService;
 import io.inji.verify.utils.OriginAudienceResolver;
@@ -42,6 +42,7 @@ import io.inji.verify.validator.DcqlValidator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataAccessException;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.async.DeferredResult;
 import java.net.URI;
@@ -76,7 +77,7 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
     final KeyManagementService<OctetKeyPair> keyManagementService;
     final ObjectMapper objectMapper;
     final DcqlValidator dcqlValidator;
-    final EncryptionKeyService encryptionKeyService;
+    final DirectPostJwtKeyService directPostJwtKeyService;
 
     @Value("${inji.vp-request.long-polling-timeout}")
     Long defaultTimeout;
@@ -99,6 +100,7 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
 
     ConcurrentHashMap<String, DeferredResult<VPRequestStatusDto>> vpRequestStatusListeners = new ConcurrentHashMap<>();
 
+    private static final int MAX_ECHOED_VALUE_LENGTH = 32;
     private static final Pattern NONCE_PATTERN = Pattern.compile("^[A-Za-z0-9\\-._~]{16,}$");
     private static final Set<String> LOCAL_HOSTS = Set.of("localhost", "127.0.0.1", "::1", "0.0.0.0");
     private static final Pattern DNS_NAME_PATTERN = Pattern.compile(
@@ -110,13 +112,13 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
             KeyManagementService<OctetKeyPair> keyManagementService,
             ObjectMapper objectMapper,
             DcqlValidator dcqlValidator,
-            EncryptionKeyService encryptionKeyService) {
+            DirectPostJwtKeyService directPostJwtKeyService) {
         this.authorizationRequestCreateResponseRepository = authorizationRequestCreateResponseRepository;
         this.vpSubmissionRepository = vpSubmissionRepository;
         this.keyManagementService = keyManagementService;
         this.objectMapper = objectMapper;
         this.dcqlValidator = dcqlValidator;
-        this.encryptionKeyService = encryptionKeyService;
+        this.directPostJwtKeyService = directPostJwtKeyService;
     }
 
     @Override
@@ -144,30 +146,25 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
                 : Constants.RESPONSE_MODE_DIRECT_POST;
         if (!Constants.SUPPORTED_RESPONSE_MODES.contains(responseMode)) {
             throw new VPRequestValidationException(ErrorCode.INVALID_RESPONSE_MODE,
-                    "Unsupported response mode: " + responseMode + ". Supported: "
+                    "Unsupported response mode: " + sanitizeForMessage(responseMode) + ". Supported: "
                             + String.join(", ", Constants.SUPPORTED_RESPONSE_MODES) + ".");
         }
 
         boolean isDcApi = Constants.RESPONSE_MODE_DC_API.equals(responseMode);
         boolean isDirectPostJwt = Constants.RESPONSE_MODE_DIRECT_POST_JWT.equals(responseMode);
-        // The public encryption key goes in client_metadata of the signed Request Object. An
-        // unsigned request could have that key swapped by an attacker, so require a signed client_id.
-        if (isDirectPostJwt && !isSignedRequestScheme(vpRequestCreate.getClientId())) {
-            throw new VPRequestValidationException(ErrorCode.DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID,
-                    "Response mode " + Constants.RESPONSE_MODE_DIRECT_POST_JWT
-                            + " is not supported with client identifier prefix "
-                            + getClientIdPrefix(vpRequestCreate.getClientId()) + ". Supported: "
-                            + Constants.CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER + ", "
-                            + Constants.CLIENT_ID_PREFIX_X509_SAN_DNS + ".");
+        // dc_api: the wallet must be able to authenticate the verifier through a signed request.
+        // direct_post.jwt: the public encryption key goes in client_metadata of the signed Request
+        // Object; an unsigned request could have that key swapped by an attacker.
+        if (isDcApi) {
+            requireSignedClientId(vpRequestCreate.getClientId(), responseMode, ErrorCode.DC_API_REQUIRES_SIGNED_CLIENT_ID);
+        } else if (isDirectPostJwt) {
+            requireSignedClientId(vpRequestCreate.getClientId(), responseMode, ErrorCode.DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID);
         }
         List<String> expectedOrigins = null;
         String responseUri;
         if (isDcApi) {
             if (responseCodeValidationRequired) {
                 throw new VPRequestValidationException(ErrorCode.DC_API_RESPONSE_CODE_NOT_SUPPORTED);
-            }
-            if (!isSignedRequestScheme(vpRequestCreate.getClientId())) {
-                throw new VPRequestValidationException(ErrorCode.DC_API_REQUIRES_SIGNED_CLIENT_ID);
             }
             String verifierOrigin = OriginAudienceResolver.canonicalize(submissionOrigin.orElse(null))
                     .orElseThrow(() -> new VPRequestValidationException(ErrorCode.VERIFIER_ORIGIN_REQUIRED));
@@ -181,7 +178,7 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
         }
 
         // direct_post.jwt: a new key pair per request; its public key is sent in client_metadata.
-        EncryptionKey encryptionKey = isDirectPostJwt ? encryptionKeyService.generateKey() : null;
+        DirectPostJwtKey encryptionKey = isDirectPostJwt ? directPostJwtKeyService.generateKey() : null;
 
         AuthorizationRequestResponseDto authorizationRequestResponseDto = new AuthorizationRequestResponseDto(
                 vpRequestCreate.getClientId(),
@@ -201,12 +198,13 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
                         encryptionKey.kid(), encryptionKey.wrappedPrivateKey(), encryptionKey.publicJwk());
         try {
             authorizationRequestCreateResponseRepository.save(authorizationRequestCreateResponse);
-        } catch (RuntimeException e) {
+        } catch (DataAccessException e) {
             if (encryptionKey == null) {
                 throw e;
             }
-            log.error("Failed to save the response encryption key for requestId={}: {}", requestId, e.getClass().getSimpleName());
-            throw new EncryptionKeyException(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED);
+            log.error("Failed to save authorization request with response encryption key, requestId={}: {}",
+                    requestId, e.getClass().getSimpleName());
+            throw new DirectPostJwtKeyException(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED);
         }
         log.info("Authorization request created with responseMode={}", responseMode);
 
@@ -219,9 +217,30 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
     }
 
     private static boolean isSignedRequestScheme(String clientId) {
-        return clientId != null && (
-                clientId.startsWith(Constants.CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER + ":")
-                        || clientId.startsWith(Constants.CLIENT_ID_PREFIX_X509_SAN_DNS + ":"));
+        return clientId != null && Constants.SIGNED_CLIENT_ID_PREFIXES.stream()
+                .anyMatch(prefix -> clientId.startsWith(prefix + ":"));
+    }
+
+    /**
+     * Rejects a {@code responseMode} that needs a signed Request Object when the client_id is not
+     * one of {@link Constants#SIGNED_CLIENT_ID_PREFIXES}.
+     */
+    private static void requireSignedClientId(String clientId, String responseMode, ErrorCode errorCode) {
+        if (isSignedRequestScheme(clientId)) {
+            return;
+        }
+        throw new VPRequestValidationException(errorCode,
+                "Response mode " + responseMode + " is not supported with client identifier prefix "
+                        + getClientIdPrefix(clientId) + ". Supported: "
+                        + String.join(", ", Constants.SIGNED_CLIENT_ID_PREFIXES) + ".");
+    }
+
+    /** Caller-supplied value for error messages and logs: CR/LF removed and length capped. */
+    private static String sanitizeForMessage(String value) {
+        String singleLine = value.replaceAll("[\r\n]", "_");
+        return singleLine.length() > MAX_ECHOED_VALUE_LENGTH
+                ? singleLine.substring(0, MAX_ECHOED_VALUE_LENGTH) + "..."
+                : singleLine;
     }
 
     /**
@@ -459,7 +478,7 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
                     String verifierDid = details.getClientId();
                     String state = authorizationRequestCreateResponse.getRequestId();
                     return createAndSignAuthorizationRequestJwt(verifierDid, authorizationRequestCreateResponse.getAuthorizationDetails(), state,
-                            authorizationRequestCreateResponse.getEncryptionPublicJwk());
+                            authorizationRequestCreateResponse.getResponseEncryptionPublicJwk());
                 })
                 .orElseThrow(VPRequestNotFoundException::new);
     }
@@ -571,7 +590,7 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
             clientMetadata = new ClientMetadataDto(
                     VP_FORMATS_SUPPORTED,
                     new JWKSet(publicJwk).toJSONObject(),
-                    encryptionKeyService.getEncValuesSupported());
+                    directPostJwtKeyService.getEncValuesSupported());
         }
         return JSONObjectUtils.parse(objectMapper.writeValueAsString(clientMetadata));
     }

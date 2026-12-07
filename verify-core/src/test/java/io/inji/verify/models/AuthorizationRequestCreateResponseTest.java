@@ -48,13 +48,13 @@ public class AuthorizationRequestCreateResponseTest {
                 "request123", "transaction456", mockAuthorizationDetails, 0L,
                 "kid-1", "wrapped-private-key", "{\"kty\":\"EC\"}");
 
-        assertEquals("kid-1", response.getEncryptionKid());
-        assertEquals("wrapped-private-key", response.getEncryptionPrivateKey());
-        assertEquals("{\"kty\":\"EC\"}", response.getEncryptionPublicJwk());
+        assertEquals("kid-1", response.getResponseEncryptionKid());
+        assertEquals("wrapped-private-key", response.getResponseEncryptionPrivateKey());
+        assertEquals("{\"kty\":\"EC\"}", response.getResponseEncryptionPublicJwk());
         assertFalse(response.toString().contains("wrapped-private-key"));
 
-        response.setEncryptionPrivateKey(null);
-        assertNull(response.getEncryptionPrivateKey());
+        response.setResponseEncryptionPrivateKey(null);
+        assertNull(response.getResponseEncryptionPrivateKey());
     }
 
     @Test
@@ -62,9 +62,9 @@ public class AuthorizationRequestCreateResponseTest {
         AuthorizationRequestCreateResponse response = new AuthorizationRequestCreateResponse(
                 "request123", "transaction456", mockAuthorizationDetails, 0L);
 
-        assertNull(response.getEncryptionKid());
-        assertNull(response.getEncryptionPrivateKey());
-        assertNull(response.getEncryptionPublicJwk());
+        assertNull(response.getResponseEncryptionKid());
+        assertNull(response.getResponseEncryptionPrivateKey());
+        assertNull(response.getResponseEncryptionPublicJwk());
     }
 
     @Test

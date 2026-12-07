@@ -12,7 +12,7 @@ import io.inji.verify.dto.authorizationrequest.VPRequestResponseDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.dto.core.ErrorDto;
 import io.inji.verify.enums.ErrorCode;
-import io.inji.verify.exception.EncryptionKeyException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.VPRequestValidationException;
 import org.springframework.core.MethodParameter;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -474,7 +474,7 @@ public class VPRequestControllerTest {
     void should_return500_when_encryptionKeyCannotBePrepared() throws Exception {
         for (ErrorCode errorCode : List.of(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED,
                 ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED)) {
-            doThrow(new EncryptionKeyException(errorCode))
+            doThrow(new DirectPostJwtKeyException(errorCode))
                     .when(verifiablePresentationRequestService).createAuthorizationRequest(any(), any());
 
             mockMvc.perform(post("/v2/vp-request")

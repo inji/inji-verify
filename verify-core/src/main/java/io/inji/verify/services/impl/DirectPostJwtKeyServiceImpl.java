@@ -8,9 +8,9 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import io.inji.verify.enums.ErrorCode;
-import io.inji.verify.exception.EncryptionKeyException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.key.PrivateKeyWrapper;
-import io.inji.verify.services.EncryptionKeyService;
+import io.inji.verify.services.DirectPostJwtKeyService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -26,7 +26,7 @@ import java.util.UUID;
  */
 @Service
 @Slf4j
-public class EncryptionKeyServiceImpl implements EncryptionKeyService {
+public class DirectPostJwtKeyServiceImpl implements DirectPostJwtKeyService {
 
     static final String ENC_VALUES_PROPERTY = "inji.verify.response-encryption.enc-values";
     private static final List<String> ALLOWED_ENC_VALUES =
@@ -35,7 +35,7 @@ public class EncryptionKeyServiceImpl implements EncryptionKeyService {
     private final PrivateKeyWrapper privateKeyWrapper;
     private final List<String> encValuesSupported;
 
-    public EncryptionKeyServiceImpl(
+    public DirectPostJwtKeyServiceImpl(
             PrivateKeyWrapper privateKeyWrapper,
             @Value("${" + ENC_VALUES_PROPERTY + ":A128GCM,A256GCM}") String encValues) {
         this.privateKeyWrapper = privateKeyWrapper;
@@ -43,10 +43,10 @@ public class EncryptionKeyServiceImpl implements EncryptionKeyService {
     }
 
     @Override
-    public EncryptionKey generateKey() {
+    public DirectPostJwtKey generateKey() {
         if (!privateKeyWrapper.isConfigured()) {
-            log.error("direct_post.jwt requested but the response encryption wrapping key is not configured");
-            throw new EncryptionKeyException(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED);
+            // Logged once, by the controller's exception handler.
+            throw new DirectPostJwtKeyException(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED);
         }
         try {
             ECKey encryptionKey = new ECKeyGenerator(Curve.P_256)
@@ -55,13 +55,13 @@ public class EncryptionKeyServiceImpl implements EncryptionKeyService {
                     .keyID(UUID.randomUUID().toString()) // random kid, not linked to state/requestId
                     .generate();
             String kid = encryptionKey.getKeyID();
-            return new EncryptionKey(
+            return new DirectPostJwtKey(
                     kid,
                     privateKeyWrapper.wrap(encryptionKey.toJSONString(), kid),
                     encryptionKey.toPublicJWK().toJSONString());
         } catch (JOSEException | GeneralSecurityException e) {
             log.error("Failed to generate the response encryption key: {}", e.getClass().getSimpleName());
-            throw new EncryptionKeyException(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED);
+            throw new DirectPostJwtKeyException(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED);
         }
     }
 

@@ -10,6 +10,6 @@ import java.util.Optional;
 public interface AuthorizationRequestCreateResponseRepository extends JpaRepository<AuthorizationRequestCreateResponse, String> {
     List<AuthorizationRequestCreateResponse> findAllByTransactionIdOrderByExpiresAtDesc(@NotNull String transactionId);
 
-    Optional<AuthorizationRequestCreateResponse> findByEncryptionKid(@NotNull String encryptionKid);
+    Optional<AuthorizationRequestCreateResponse> findByResponseEncryptionKid(@NotNull String responseEncryptionKid);
 }
 

@@ -8,11 +8,11 @@ import lombok.Getter;
  * (key not configured, or the key could not be generated, wrapped or saved). Mapped to HTTP 500.
  */
 @Getter
-public class EncryptionKeyException extends RuntimeException {
+public class DirectPostJwtKeyException extends RuntimeException {
 
     private final ErrorCode errorCode;
 
-    public EncryptionKeyException(ErrorCode errorCode) {
+    public DirectPostJwtKeyException(ErrorCode errorCode) {
         super(errorCode.getErrorMessage());
         this.errorCode = errorCode;
     }
