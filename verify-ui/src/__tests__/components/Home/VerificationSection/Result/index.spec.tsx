@@ -166,4 +166,27 @@ describe("Vc Result", () => {
     const modal = container.querySelector("[data-testid='vc-detail-modal-mock']");
     expect(modal).toHaveAttribute("data-vc-type", "InsuranceCredential");
   });
+
+  test("passes a string credential type to the details modal", () => {
+    mockVerificationSelector({
+      vc: { ...workingVc, type: "InsuranceCredential" },
+      vcStatus: "SUCCESS",
+    });
+
+    const { container } = render(<Result />);
+    const modal = container.querySelector("[data-testid='vc-detail-modal-mock']");
+
+    expect(modal).toHaveAttribute("data-vc-type", "InsuranceCredential");
+  });
+
+  test("uses the credential type fallback when type is missing", () => {
+    const vcWithoutType = { ...workingVc };
+    delete vcWithoutType.type;
+    mockVerificationSelector({ vc: vcWithoutType, vcStatus: "SUCCESS" });
+
+    const { container } = render(<Result />);
+    const modal = container.querySelector("[data-testid='vc-detail-modal-mock']");
+
+    expect(modal).toHaveAttribute("data-vc-type", "verifiableCredential");
+  });
 });
