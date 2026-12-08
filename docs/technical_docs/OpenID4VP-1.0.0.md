@@ -196,7 +196,7 @@ Set `webWalletBaseUrl` on the SDK component to enable this flow.
 
 ### 4. Same-Device Flow — Digital Credentials API (DC API)
 
-Used when the verifier UI runs in a capable browser (Chrome with Digital Credentials API support) and `enableDcApi` is set on the SDK. Instead of a QR / deep link / web-wallet redirect, the browser mediates the request with a wallet via `navigator.credentials.get`.
+Used when the verifier UI runs in a capable browser (Chrome with Digital Credentials API support) and the SDK gets `responseMode="dc_api"`. Instead of a QR / deep link / web-wallet redirect, the browser mediates the request with a wallet via `navigator.credentials.get`.
 
 ```mermaid
 sequenceDiagram
@@ -440,7 +440,13 @@ OpenID4VP Appendix A + W3C Digital Credentials API support in Inji Verify:
 | Submit | `POST /vp-submission/dc-api` (JSON); HTTP 200 empty body |
 | Results | Existing `POST /vp-session-results` |
 
-UI flag: `ENABLE_DC_API=true` (verify-ui env) maps to SDK `enableDcApi`.
+Verify UI works out the SDK `responseMode` from its env flags, in this order:
+
+1. Same-device, `ENABLE_DC_API=true` and no web wallet selected → `dc_api` (the SDK falls back to `direct_post` if the browser doesn't support the DC API).
+2. `ENABLE_DIRECT_POST_JWT=true` and a signed client ID (`decentralized_identifier:` / `x509_san_dns:`) → `direct_post.jwt`.
+3. Otherwise → `direct_post`. A single `pre_registered` claim stays on `direct_post` even when `ENABLE_DIRECT_POST_JWT=true`, and the UI logs that.
+
+The SDK's `enableDcApi` prop was removed in `1.0.0-dev.14`; `responseMode` is the only flow input.
 
 ---
 
