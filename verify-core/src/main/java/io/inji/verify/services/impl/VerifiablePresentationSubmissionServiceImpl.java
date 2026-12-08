@@ -24,7 +24,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -51,8 +53,10 @@ import io.inji.verify.repository.VPSubmissionRepository;
 import io.inji.verify.services.VCSubmissionService;
 import io.inji.verify.services.VerifiablePresentationSubmissionService;
 import io.inji.verify.shared.Constants;
+import io.inji.verify.utils.DirectPostJwtResponseDecoder;
 import io.inji.verify.utils.OriginAudienceResolver;
 import io.inji.verify.utils.Utils;
+
 import io.inji.verify.validator.DcqlValidator;
 import io.inji.verify.dto.dcql.DCQLQueryDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
@@ -110,8 +114,9 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
     final ObjectMapper objectMapper;
     final DcqlValidator dcqlValidator;
     final VCSubmissionService vcSubmissionService;
+    final DirectPostJwtResponseDecoder directPostJwtResponseDecoder;
 
-    public VerifiablePresentationSubmissionServiceImpl(VPSubmissionRepository vpSubmissionRepository, CredentialsVerifier credentialsVerifier, PresentationVerifier presentationVerifier, VerifiablePresentationRequestServiceImpl verifiablePresentationRequestService, VCVerificationServiceImpl vcVerificationService, PixelPass pixelPass, AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository, Gson gson, Validator validator, ObjectMapper objectMapper, DcqlValidator dcqlValidator, VCSubmissionService vcSubmissionService) {
+    public VerifiablePresentationSubmissionServiceImpl(VPSubmissionRepository vpSubmissionRepository, CredentialsVerifier credentialsVerifier, PresentationVerifier presentationVerifier, VerifiablePresentationRequestServiceImpl verifiablePresentationRequestService, VCVerificationServiceImpl vcVerificationService, PixelPass pixelPass, AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository, Gson gson, Validator validator, ObjectMapper objectMapper, DcqlValidator dcqlValidator, VCSubmissionService vcSubmissionService, DirectPostJwtResponseDecoder directPostJwtResponseDecoder) {
         this.vpSubmissionRepository = vpSubmissionRepository;
         this.credentialsVerifier = credentialsVerifier;
         this.presentationVerifier = presentationVerifier;
@@ -124,6 +129,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         this.objectMapper = objectMapper;
         this.dcqlValidator = dcqlValidator;
         this.vcSubmissionService = vcSubmissionService;
+        this.directPostJwtResponseDecoder = directPostJwtResponseDecoder;
     }
 
     /**
@@ -153,6 +159,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             String state,
             String error,
             String errorDescription,
+            String incomingMode,
             Optional<String> submissionOrigin)
             throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException {
         // --- 1. Validate request parameters ---
@@ -175,8 +182,17 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         log.debug("Authorization request resolved for state: {}", state);
 
         AuthorizationRequestResponseDto authDetails = authRequestCreateResponse.getAuthorizationDetails();
+        String storedMode = authDetails.getResponseMode();
+
+        // Check that the requested and submitted response modes are the same.
+        boolean modeOk = incomingMode.equals(storedMode);
+        if (!modeOk) {
+            throw new VPRequestValidationException(ErrorCode.RESPONSE_MODE_MISMATCH);
+        }
+
         boolean isResponseModeDcApi = Constants.RESPONSE_MODE_DC_API.equals(authDetails.getResponseMode());
         String originAudience = null;
+
         // DC API: submission Origin must be in expected_origins (including error-only responses).
         if (isResponseModeDcApi) {
             OriginAudienceResolver.ResolveResult origin = OriginAudienceResolver.resolveOriginAudience(
@@ -237,6 +253,61 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
 
         // --- 11. Return success response with redirect URI if generated
         return response;
+    }
+
+    //direct_post.jwt
+     @Override
+    public Map<String, Object> submitEncryptedVerifiablePresentation(
+           String response,
+           String state,
+           String error,
+           String errorDescription,
+           Optional<String> submissionOrigin)
+            throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException {
+        //start
+        Map<String, Object> result = new HashMap<>();
+        if(response != null && !response.isEmpty()) {
+             Map<String, Object> payLoad = directPostJwtResponseDecoder.decode(response);
+
+            String vpToken = payloadValueAsString(payLoad.get("vp_token"));
+            String errorfromPayload = payloadValueAsString(payLoad.get("error"));
+            String errorDescriptionFromPayload = payloadValueAsString(payLoad.get("error_description"));
+            String stateFromPayload = payloadValueAsString(payLoad.get("state"));
+            
+            result = submitVerifiablePresentation(vpToken, stateFromPayload, errorfromPayload, errorDescriptionFromPayload,Constants.RESPONSE_MODE_DIRECT_POST_JWT, submissionOrigin);
+
+            // clear the one-time private key; keep the row
+            try {
+                AuthorizationRequestCreateResponse authRequest = getAuthRequest(stateFromPayload);
+                if (authRequest != null) {
+                    authRequest.setResponseEncryptionPrivateKey(null);
+                    authorizationRequestCreateResponseRepository.save(authRequest);
+                }
+            } catch (DataAccessException | TransactionSystemException e) {
+                log.warn("Failed to clear response encryption key for state {}: {}", stateFromPayload, e.getMessage());
+            }
+
+        }else{
+            result = submitVerifiablePresentation(null, state, error, errorDescription, Constants.RESPONSE_MODE_DIRECT_POST_JWT, submissionOrigin);
+        }
+       
+
+        return result;
+    }
+
+    /**
+     * In a direct_post.jwt payload vp_token is a JSON object (DCQL: credential id -> presentations),
+     * not a string. Serialize non-string values back to JSON so downstream code sees the same
+     * string it gets from the form-encoded direct_post.
+     */
+    private String payloadValueAsString(Object value) {
+        if (value == null) return null;
+        if (value instanceof String s) return s;
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new InvalidVpTokenException("Unable to read direct_post.jwt response parameter");
+        }
     }
 
     /**
