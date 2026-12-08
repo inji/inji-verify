@@ -101,4 +101,64 @@ describe("DisplayVcDetailsModal", () => {
 
     expect(screen.getByTestId("vc-details-grid")).toBeInTheDocument();
   });
+
+  test("shows the SVG template again when the template URL changes after an error", () => {
+    mockGetTemplateUrl.mockReturnValue("https://example.com/template-1.svg");
+    const vc = { ...mockVc };
+    const { rerender } = render(
+      <DisplayVcDetailsModal
+        isOpen
+        onClose={jest.fn()}
+        vc={vc}
+        status="SUCCESS"
+        vcType="InsuranceCredential"
+      />
+    );
+
+    fireEvent.click(screen.getByTestId("vc-svg-template"));
+    expect(screen.getByTestId("vc-details-grid")).toBeInTheDocument();
+
+    mockGetTemplateUrl.mockReturnValue("https://example.com/template-2.svg");
+    rerender(
+      <DisplayVcDetailsModal
+        isOpen
+        onClose={jest.fn()}
+        vc={vc}
+        status="SUCCESS"
+        vcType="InsuranceCredential"
+      />
+    );
+
+    expect(screen.getByTestId("vc-svg-template")).toBeInTheDocument();
+    expect(screen.queryByTestId("vc-details-grid")).not.toBeInTheDocument();
+  });
+
+  test("shows the SVG template again when the credential changes with the same template URL", () => {
+    mockGetTemplateUrl.mockReturnValue("https://example.com/template.svg");
+    const { rerender } = render(
+      <DisplayVcDetailsModal
+        isOpen
+        onClose={jest.fn()}
+        vc={{ ...mockVc, id: "credential-1" }}
+        status="SUCCESS"
+        vcType="InsuranceCredential"
+      />
+    );
+
+    fireEvent.click(screen.getByTestId("vc-svg-template"));
+    expect(screen.getByTestId("vc-details-grid")).toBeInTheDocument();
+
+    rerender(
+      <DisplayVcDetailsModal
+        isOpen
+        onClose={jest.fn()}
+        vc={{ ...mockVc, id: "credential-2" }}
+        status="SUCCESS"
+        vcType="InsuranceCredential"
+      />
+    );
+
+    expect(screen.getByTestId("vc-svg-template")).toBeInTheDocument();
+    expect(screen.queryByTestId("vc-details-grid")).not.toBeInTheDocument();
+  });
 });
