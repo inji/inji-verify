@@ -72,11 +72,15 @@ const Result = () => {
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        setClaims(null);
+        setCredentialType("");
         dispatch(raiseAlert({ message, severity: "error", open: true }));
       }
     };
     void fetchDecodedClaims().catch((err) => {
       const message = err instanceof Error ? err.message : String(err);
+      setClaims(null);
+      setCredentialType("");
       dispatch(raiseAlert({ message, severity: "error", open: true }));
     });
   }, [dispatch, vc]);
