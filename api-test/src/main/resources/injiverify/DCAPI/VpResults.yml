@@ -1,7 +1,7 @@
 VpResults:
   DC_39_ResultAfterValidVpSubmission:
       endPoint: /v1/verify/v2/vp-results/{transactionId}
-      description: Read the result after a valid VP token submission
+      description: Get the verification result for a DC API transaction after a valid VP token was submitted for it; expected 200 OK, with the verification result returned.
       uniqueIdentifier: TC_InjiVerify_VpResults_AfterValidVpSubmission_39
       role: noauth
       restMethod: post
@@ -17,48 +17,48 @@ VpResults:
 
   DC_41_ResultAfterAccessDenied:
       endPoint: /v1/verify/v2/vp-results/{transactionId}
-      description: Read the result after an access denied response
+      description: Get the verification result for a DC API transaction after the wallet responded with an access_denied error; expected 404 Not Found, with errorCode access_denied and the error message "User denied the request".
       uniqueIdentifier: TC_InjiVerify_VpResults_AfterAccessDenied_41
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/VpResults
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "transactionId": "$ID:14_AccessDenied_Request_Sid_transactionId$"
       }'
       output: '{
-      "responseCode": "404"
+      "errorCode": "access_denied",
+      "errorMessage": "User denied the request"
 }'
 
   DC_42_ResultBeforeSubmission:
       endPoint: /v1/verify/v2/vp-results/{transactionId}
-      description: Read the result before VP submission
+      description: Get the verification result for a DC API transaction before any VP submission was made for it; expected 404 Not Found, with errorCode NO_VP_SUBMISSION and the error message "No VP submission found for given transaction ID."
       uniqueIdentifier: TC_InjiVerify_VpResults_BeforeSubmission_42
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/VpResults
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "transactionId": "$ID:01_decentralized_identifier_vp_request_Sid_transactionId$"
       }'
       output: '{
-      "responseCode": "404"
+      "errorCode": "NO_VP_SUBMISSION",
+      "errorMessage": "No VP submission found for given transaction ID."
 }'
 
   DC_43_ResultAfterOriginRejection:
       endPoint: /v1/verify/v2/vp-results/{transactionId}
-      description: Read the result after Origin validation rejection
+      description: Get the verification result for a DC API transaction whose submission was rejected because of an unapproved Origin; expected 404 Not Found, with errorCode NO_VP_SUBMISSION and the error message "No VP submission found for given transaction ID."
       uniqueIdentifier: TC_InjiVerify_VpResults_AfterOriginRejection_43
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/VpResults
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "transactionId": "$ID:26_InvalidOrigin_Request_Sid_transactionId$"
       }'
       output: '{
-      "responseCode": "404"
+      "errorCode": "NO_VP_SUBMISSION",
+      "errorMessage": "No VP submission found for given transaction ID."
 }'

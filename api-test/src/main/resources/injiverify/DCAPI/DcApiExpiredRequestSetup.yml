@@ -1,7 +1,7 @@
 DcApiExpiredRequestSetup:
   DC_23_ExpiredRequest_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for expiry validation
+      description: Setup step for the expiry test. Create a request with responseMode "dc_api" and a decentralized_identifier (did:web) client ID, and save its request ID for the later expired submission test; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiExpiredRequest_Setup_23
       role: noauth
       restMethod: post

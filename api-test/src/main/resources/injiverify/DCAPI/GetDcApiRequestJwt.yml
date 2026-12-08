@@ -1,7 +1,7 @@
 GetDcApiRequestJwt:
   DC_10_DecodeDecentralizedIdentifierJwt:
       endPoint: /v1/verify/v2/vp-request/{requestId}
-      description: Decode the DC API JWT created for a decentralized identifier client
+      description: Get the request JWT using the request ID of a DC API request created with a decentralized_identifier (did:web) client, with Accept header "*/*"; expected 200 OK, with the request JWT returned.
       uniqueIdentifier: TC_InjiVerify_GetDcApiRequestJwt_DecentralizedIdentifier_10
       role: noauth
       restMethod: get
@@ -18,7 +18,7 @@ GetDcApiRequestJwt:
 
   DC_11_DecodeX509SanDnsJwt:
       endPoint: /v1/verify/v2/vp-request/{requestId}
-      description: Decode the DC API JWT created for an X.509 SAN DNS client
+      description: et the request JWT using the request ID of a DC API request created with an x509_san_dns client, with Accept header "*/*"; expected 200 OK, with the request JWT returned.
       uniqueIdentifier: TC_InjiVerify_GetDcApiRequestJwt_X509SanDns_11
       role: noauth
       restMethod: get
@@ -35,7 +35,7 @@ GetDcApiRequestJwt:
 
   DC_12_UnknownRequestId:
       endPoint: /v1/verify/v2/vp-request/unknown-request-id
-      description: Reject a request with an unknown request identifier
+      description: Get the request JWT using a request ID that does not exist ("unknown-request-id"); expected 404 Not Found, with an error message saying the request was not found.
       uniqueIdentifier: TC_InjiVerify_GetDcApiRequestJwt_UnknownRequestId_12
       role: noauth
       restMethod: get
@@ -47,5 +47,6 @@ GetDcApiRequestJwt:
       "acceptHeader": "*/*"
       }'
       output: '{
-      "responseCode": "404"
+      "errorCode": "NO_AUTH_REQUEST",
+      "errorMessage": "No Authorization request found for given request ID."
 }'
