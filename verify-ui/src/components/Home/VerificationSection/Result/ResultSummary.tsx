@@ -15,12 +15,19 @@ const ResultSummary = ({
 }: {
   status?: "SUCCESS" | "EXPIRED" | "INVALID" | "TIMEOUT" | "REVOKED" | string | null;
 }) => {
+  const { t } = useTranslation("ResultSummary");
+
   if (!status) {
     return null;
   }
 
-  const bgColor = backgroundColorMapping[status] || "bg-invalidText";
-  const { t } = useTranslation("ResultSummary");
+  const bgColor = Object.prototype.hasOwnProperty.call(
+    backgroundColorMapping,
+    status
+  )
+    ? backgroundColorMapping[status]
+    : "bg-invalidText";
+
   return (
     <div
       className={`flex flex-col items-center justify-center h-[170px] lg:h-[186px] ${bgColor}`}

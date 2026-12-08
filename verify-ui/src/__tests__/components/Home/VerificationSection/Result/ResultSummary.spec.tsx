@@ -52,7 +52,13 @@ describe("Result Summary", () => {
   });
 
   test("falls back to invalid background for unknown status", () => {
-    const { container } = render(<ResultSummary status={"UNKNOWN" as any} />);
+    const { container } = render(<ResultSummary status="UNKNOWN" />);
+
+    expect(container.firstChild).toHaveClass("bg-invalidText");
+  });
+
+  test("falls back to invalid background for inherited object property names", () => {
+    const { container } = render(<ResultSummary status="toString" />);
 
     expect(container.firstChild).toHaveClass("bg-invalidText");
   });
