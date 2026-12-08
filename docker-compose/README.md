@@ -86,6 +86,12 @@ Located in: `config/`
   * `pre_registered` → Embedded request; wallet must have `inji-verify-ui` registered as trusted verifier
 * `dcqlQuery` → DCQL credential query (`type_values` for `ldp_vc`, `vct_values` for SD-JWT)
 
+## Encrypted response (`direct_post.jwt`)
+
+`docker-compose.yml` and `docker-compose-ci.yaml` set `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY` to a fixed value, so `direct_post.jwt` works locally with no setup.
+
+> ⚠️ **Local use only.** This value is public. Never use it in a shared or real environment; there the key comes from the Kubernetes secret `inji-verify-response-encryption` (see [deploy/inji-verify-service/README.md](../deploy/inji-verify-service/README.md#response-encryption-wrapping-key-direct_postjwt)).
+
 ---
 
 # 👛 Web Wallet Configuration

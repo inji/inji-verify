@@ -65,6 +65,16 @@ function installing_inji-verify-service() {
   read -p "INJI_X509_SAN_DNS_HOST [default: test.example.com]: " INJI_X509_SAN_DNS_HOST
   INJI_X509_SAN_DNS_HOST=${INJI_X509_SAN_DNS_HOST:-test.example.com}
 
+  # Wrapping key for direct_post.jwt (AES-256, base64 of 32 bytes). Created only if missing, so re-running
+  # this script never changes the key. Not part of the Helm chart, so helm upgrade/uninstall never touch it.
+  if kubectl -n $NS get secret inji-verify-response-encryption >/dev/null 2>&1; then
+    echo "Secret inji-verify-response-encryption already exists; keeping the current wrapping key"
+  else
+    echo "Creating secret inji-verify-response-encryption"
+    kubectl -n $NS create secret generic inji-verify-response-encryption \
+      --from-literal=wrapping-key="$(openssl rand -base64 32)" >/dev/null
+  fi
+
   echo Installing inji-verify-service
   helm -n $NS install inji-verify-service inji/inji-verify-service \
     --version $CHART_VERSION  \

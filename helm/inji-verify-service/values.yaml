@@ -271,6 +271,16 @@ extraEnvVars:
       secretKeyRef:
         name: db-common-secrets
         key: db-dbuser-password
+  ## AES-256 key (base64 of 32 bytes) that wraps the per-request direct_post.jwt private keys stored in the DB.
+  ## The secret is created by deploy/inji-verify-service/install.sh, not by this chart, so helm upgrade and
+  ## helm uninstall never change it. optional: true lets pods start without it; only direct_post.jwt is
+  ## unavailable then (RESPONSE_ENCRYPTION_NOT_CONFIGURED).
+  - name: INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY
+    valueFrom:
+      secretKeyRef:
+        name: inji-verify-response-encryption
+        key: wrapping-key
+        optional: true
 
 ## Install-time / overridable INJI_* settings for inji-verify-service.
 ## Typically set by deploy/inji-verify-service/install.sh via --set extraEnv[...].
