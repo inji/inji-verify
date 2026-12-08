@@ -271,6 +271,12 @@ extraEnvVars:
       secretKeyRef:
         name: db-common-secrets
         key: db-dbuser-password
+  - name: INJI_VERIFY_DIRECT_POST_JWT_MAX_RESPONSE_LENGTH
+    value: "1048576"
+  - name: SERVER_TOMCAT_MAX_HTTP_FORM_POST_SIZE
+    value: "2MB"
+  - name: INJI_VERIFY_RESPONSE_ENCRYPTION_KEY_CLEANUP_CRON
+    value: "0 */5 * * * *"
 
 ## Install-time / overridable INJI_* settings for inji-verify-service.
 ## Typically set by deploy/inji-verify-service/install.sh via --set extraEnv[...].
@@ -461,3 +467,4 @@ istio:
   gateways:
     - istio-system/internal
   prefix: "/v1/verify"
+

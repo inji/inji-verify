@@ -38,14 +38,30 @@ public interface VerifiablePresentationSubmissionService {
      * {@code redirect_uri} entry if one was generated. For {@code dc_api}, typically empty
      * (HTTP 200 with no body).
      */
+    /**
+     * Resolves the VP request for a direct_post.jwt response using only the JWE {@code kid}.
+     *
+     * @throws VPRequestValidationException NO_MATCHING_VP_REQUEST, RESPONSE_MODE_MISMATCH,
+     *         VP_REQUEST_EXPIRED or VP_ALREADY_SUBMITTED
+     */
+//     AuthorizationRequestCreateResponse resolveRequestByEncryptionKid(String kid) throws VPRequestValidationException;
+
     Map<String, Object> submitVerifiablePresentation(
             String vpToken,
             String state,
             String error,
             String errorDescription,
+            String incomingMode,
             Optional<String> submissionOrigin)
             throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException;
 
+    Map<String, Object> submitEncryptedVerifiablePresentation(
+            String response,
+            String state,
+            String error,
+            String errorDescription,
+            Optional<String> submissionOrigin)
+            throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException;
     /**
      * Resolves a transactionId to its VP submission result. Looks up the request IDs for the
      * transactionId internally; if none are found, falls back to checking for a VC submission
