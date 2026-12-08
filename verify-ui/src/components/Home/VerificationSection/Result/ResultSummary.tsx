@@ -2,20 +2,32 @@ import React from "react";
 import { VerificationSuccessIcon, VerificationFailedIcon } from "../../../../utils/theme-utils";
 import { useTranslation } from "react-i18next";
 
-const backgroundColorMapping: any = {
+const backgroundColorMapping: Record<string, string> = {
   SUCCESS: "bg-successText",
   EXPIRED: "bg-expiredText",
   INVALID: "bg-invalidText",
   REVOKED: "bg-revokedText",
+  TIMEOUT: "bg-expiredText",
 };
 
 const ResultSummary = ({
   status,
 }: {
-  status: "SUCCESS" | "EXPIRED" | "INVALID" | "TIMEOUT" | "REVOKED";
+  status?: "SUCCESS" | "EXPIRED" | "INVALID" | "TIMEOUT" | "REVOKED" | string | null;
 }) => {
-  const bgColor = backgroundColorMapping[status];
   const { t } = useTranslation("ResultSummary");
+
+  if (!status) {
+    return null;
+  }
+
+  const bgColor = Object.prototype.hasOwnProperty.call(
+    backgroundColorMapping,
+    status
+  )
+    ? backgroundColorMapping[status]
+    : "bg-invalidText";
+
   return (
     <div
       className={`flex flex-col items-center justify-center h-[170px] lg:h-[186px] ${bgColor}`}
