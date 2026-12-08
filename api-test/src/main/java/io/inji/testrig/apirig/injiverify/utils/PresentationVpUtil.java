@@ -1,17 +1,23 @@
 package io.inji.testrig.apirig.injiverify.utils;
 
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.Base64;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TimeZone;
+import java.util.UUID;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.io.InputStream;
-import java.net.URI;
 
 import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.jsonld.http.media.MediaType;
-
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -27,70 +33,23 @@ import info.weboftrust.ldsignatures.canonicalizer.URDNA2015Canonicalizer;
 
 public final class PresentationVpUtil {
 
+    private static final String CREDENTIALS_CONTEXT_URL =
+            "https://www.w3.org/2018/credentials/v1";
+
+    private static final String JWS_2020_CONTEXT_URL =
+            "https://w3id.org/security/suites/jws-2020/v1";
+
+    private static final String ED25519_2020_CONTEXT_URL =
+            "https://w3id.org/security/suites/ed25519-2020/v1";
+
+    private static final String MOSIP_IDENTITY_CONTEXT_URL =
+            "https://inji.github.io/inji-config/contexts/mosip-identity-context.json";
+
     private static final ObjectMapper MAPPER =
             new ObjectMapper();
-    
+
     private static final ConfigurableDocumentLoader DOCUMENT_LOADER =
             createDocumentLoader();
-
-    private static ConfigurableDocumentLoader createDocumentLoader() {
-        try {
-            Map<URI, JsonDocument> contexts = new HashMap<>();
-            contexts.putAll(
-                    info.weboftrust.ldsignatures.jsonld.LDSecurityContexts.CONTEXTS);
-
-            addContext(
-                    contexts,
-                    "https://www.w3.org/2018/credentials/v1",
-                    "/contexts/credentials-v1.jsonld");
-
-            addContext(
-                    contexts,
-                    "https://w3id.org/security/suites/jws-2020/v1",
-                    "/contexts/jws-2020-v1.jsonld");
-
-            addContext(
-                    contexts,
-                    "https://inji.github.io/inji-config/contexts/mosip-identity-context.json",
-                    "/contexts/mosip-identity-context.jsonld");
-
-            ConfigurableDocumentLoader loader =
-                    new ConfigurableDocumentLoader(contexts);
-
-            loader.setEnableHttp(false);
-            loader.setEnableHttps(false);
-            loader.setEnableFile(false);
-
-            return loader;
-
-        } catch (Exception e) {
-            throw new ExceptionInInitializerError(
-                    "Failed to load local JSON-LD contexts: " + e.getMessage());
-        }
-    }
-
-    private static void addContext(
-            Map<URI, JsonDocument> contexts,
-            String contextUrl,
-            String resourcePath) throws Exception {
-
-        URI contextUri = URI.create(contextUrl);
-
-        try (InputStream inputStream =
-                     PresentationVpUtil.class.getResourceAsStream(resourcePath)) {
-
-            if (inputStream == null) {
-                throw new IllegalStateException(
-                        "Missing JSON-LD context resource: " + resourcePath);
-            }
-
-            JsonDocument document =
-                    JsonDocument.of(MediaType.JSON_LD, inputStream);
-
-            document.setDocumentUrl(contextUri);
-            contexts.put(contextUri, document);
-        }
-    }
 
     private PresentationVpUtil() {
     }
@@ -120,8 +79,8 @@ public final class PresentationVpUtil {
             vp.put(
                     "@context",
                     new JSONArray()
-                            .put("https://www.w3.org/2018/credentials/v1")
-                            .put("https://w3id.org/security/suites/jws-2020/v1"));
+                            .put(CREDENTIALS_CONTEXT_URL)
+                            .put(JWS_2020_CONTEXT_URL));
 
             vp.put(
                     "type",
@@ -211,9 +170,9 @@ public final class PresentationVpUtil {
             vc.put(
                     "@context",
                     new JSONArray()
-                            .put("https://www.w3.org/2018/credentials/v1")
-                            .put("https://inji.github.io/inji-config/contexts/mosip-identity-context.json")
-                            .put("https://w3id.org/security/suites/jws-2020/v1"));
+                            .put(CREDENTIALS_CONTEXT_URL)
+                            .put(MOSIP_IDENTITY_CONTEXT_URL)
+                            .put(JWS_2020_CONTEXT_URL));
 
             vc.put(
                     "id",
@@ -271,6 +230,78 @@ public final class PresentationVpUtil {
             throw new RuntimeException(
                     "Failed to issue LDP VC",
                     e);
+        }
+    }
+
+    private static ConfigurableDocumentLoader createDocumentLoader() {
+        try {
+            Map<URI, JsonDocument> contexts =
+                    new HashMap<>();
+
+            contexts.putAll(
+                    info.weboftrust.ldsignatures.jsonld.LDSecurityContexts.CONTEXTS);
+
+            addContext(
+                    contexts,
+                    CREDENTIALS_CONTEXT_URL,
+                    "/contexts/credentials-v1.jsonld");
+
+            addContext(
+                    contexts,
+                    JWS_2020_CONTEXT_URL,
+                    "/contexts/jws-2020-v1.jsonld");
+
+            addContext(
+                    contexts,
+                    ED25519_2020_CONTEXT_URL,
+                    "/contexts/ed25519-2020-v1.jsonld");
+
+            addContext(
+                    contexts,
+                    MOSIP_IDENTITY_CONTEXT_URL,
+                    "/contexts/mosip-identity-context.jsonld");
+
+            ConfigurableDocumentLoader loader =
+                    new ConfigurableDocumentLoader(contexts);
+
+            loader.setEnableHttp(false);
+            loader.setEnableHttps(false);
+            loader.setEnableFile(false);
+
+            return loader;
+
+        } catch (Exception e) {
+            throw new ExceptionInInitializerError(
+                    "Failed to load local JSON-LD contexts: "
+                            + e.getMessage());
+        }
+    }
+
+    private static void addContext(
+            Map<URI, JsonDocument> contexts,
+            String contextUrl,
+            String resourcePath) throws Exception {
+
+        URI contextUri =
+                URI.create(contextUrl);
+
+        try (InputStream inputStream =
+                     PresentationVpUtil.class
+                             .getResourceAsStream(resourcePath)) {
+
+            if (inputStream == null) {
+                throw new IllegalStateException(
+                        "Missing JSON-LD context resource: "
+                                + resourcePath);
+            }
+
+            JsonDocument document =
+                    JsonDocument.of(
+                            MediaType.JSON_LD,
+                            inputStream);
+
+            document.setDocumentUrl(contextUri);
+            contexts.put(contextUri, document);
         }
     }
 
