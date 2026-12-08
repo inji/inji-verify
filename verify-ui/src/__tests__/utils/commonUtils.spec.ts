@@ -671,10 +671,10 @@ describe("commonUtils credential matching", () => {
     test("counts all configured DCQL credentials", () => {
       expect(
         getDcqlCredentialQueryCount([
-          buildClaim("One", "OneCredential", [{ id: "one", format: "ldp_vc" }]),
+          buildClaim("One", "OneCredential", [{ id: "one", format: "ldp_vc", meta: {} }]),
           buildClaim("Two", "TwoCredential", [
-            { id: "two", format: "ldp_vc" },
-            { id: "three", format: "ldp_vc" },
+            { id: "two", format: "ldp_vc", meta: {} },
+            { id: "three", format: "ldp_vc", meta: {} },
           ]),
         ]),
       ).toBe(3);
