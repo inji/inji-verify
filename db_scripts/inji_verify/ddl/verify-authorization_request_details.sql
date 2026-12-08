@@ -28,5 +28,5 @@ COMMENT ON COLUMN authorization_request_details.transaction_id IS 'Transaction I
 COMMENT ON COLUMN authorization_request_details.authorization_details IS 'Authorization Details: this object contains all the details necessary for a openID4VP sharing request';
 COMMENT ON COLUMN authorization_request_details.expires_at IS 'Expires At: expiry of the newly created authorization request';
 COMMENT ON COLUMN authorization_request_details.response_encryption_kid IS 'Response Encryption Kid: key ID of the per-request response encryption key, set only for response_mode direct_post.jwt';
-COMMENT ON COLUMN authorization_request_details.response_encryption_private_key IS 'Response Encryption Private Key: per-request private key, encrypted with the service wrapping key; set only for response_mode direct_post.jwt and cleared after use';
+COMMENT ON COLUMN authorization_request_details.response_encryption_private_key IS 'Response Encryption Private Key: per-request private key, encrypted with the service wrapping key; set only for response_mode direct_post.jwt';
 COMMENT ON COLUMN authorization_request_details.response_encryption_public_jwk IS 'Response Encryption Public JWK: public key sent to the Wallet in client_metadata.jwks; set only for response_mode direct_post.jwt';
