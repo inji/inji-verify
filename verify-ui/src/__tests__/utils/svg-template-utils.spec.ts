@@ -1,8 +1,38 @@
 import { getTemplateUrl, fetchSvgTemplate } from "../../utils/svg-template-utils";
-import { AnyVc } from "../../types/data-types";
+import { AnyVc, LdpVc } from "../../types/data-types";
 
 describe("svg-template-utils", () => {
   const originalFetch = global.fetch;
+
+  const createVc = (renderMethod?: LdpVc["renderMethod"]): LdpVc => ({
+    "@context": [],
+    credentialSubject: {
+      benefits: [],
+      gender: "",
+      policyName: "",
+      dob: "",
+      mobile: "",
+      policyNumber: "",
+      fullName: "",
+      policyIssuedOn: "",
+      id: "",
+      email: "",
+      policyExpiresOn: "",
+    },
+    expirationDate: "",
+    id: "credential-1",
+    issuanceDate: "",
+    issuer: "",
+    proof: {
+      proofValue: "",
+      created: "",
+      proofPurpose: "",
+      type: "",
+      verificationMethod: "",
+    },
+    type: ["VerifiableCredential"],
+    renderMethod,
+  });
 
   afterEach(() => {
     jest.clearAllMocks();
@@ -11,8 +41,8 @@ describe("svg-template-utils", () => {
 
   describe("getTemplateUrl", () => {
     test("returns undefined safely when vc is null, undefined, or a string", () => {
-      expect(getTemplateUrl(null as unknown as AnyVc)).toBeUndefined();
-      expect(getTemplateUrl(undefined as unknown as AnyVc)).toBeUndefined();
+      expect(getTemplateUrl(null)).toBeUndefined();
+      expect(getTemplateUrl(undefined)).toBeUndefined();
       expect(getTemplateUrl("string-vc" as unknown as AnyVc)).toBeUndefined();
     });
 
@@ -48,19 +78,14 @@ describe("svg-template-utils", () => {
     });
 
     test("extracts template URL when renderMethod is a single object conforming to W3C VC spec", () => {
-      const vc = {
-        id: "urn:uuid:123",
-        type: ["VerifiableCredential"],
-        renderMethod: {
-          id: "https://example.com/renderMethod/1",
-          type: "SvgMustacheTemplate",
-          renderSuite: "svg-mustache",
-          template: {
-            id: "https://example.com/single-template.svg",
-            mediaType: "image/svg+xml",
-          },
+      const vc = createVc({
+        type: "SvgMustacheTemplate",
+        renderSuite: "svg-mustache",
+        template: {
+          id: "https://example.com/single-template.svg",
+          mediaType: "image/svg+xml",
         },
-      } as unknown as AnyVc;
+      });
 
       expect(getTemplateUrl(vc)).toBe("https://example.com/single-template.svg");
     });

@@ -1,6 +1,6 @@
 import { AnyVc, LdpVc } from "../types/data-types";
 
-function hasRenderMethod(vc: AnyVc): vc is LdpVc {
+function hasRenderMethod(vc: AnyVc | null | undefined): vc is LdpVc {
   return (
     typeof vc === "object" &&
     vc !== null &&
@@ -9,7 +9,9 @@ function hasRenderMethod(vc: AnyVc): vc is LdpVc {
   );
 }
 
-export const getTemplateUrl = (vc: AnyVc): string | undefined => {
+export const getTemplateUrl = (
+  vc: AnyVc | null | undefined
+): string | undefined => {
   if (!hasRenderMethod(vc)) return undefined;
 
   const methods = Array.isArray(vc.renderMethod)
