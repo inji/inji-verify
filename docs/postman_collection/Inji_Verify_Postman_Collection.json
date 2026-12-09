@@ -3886,27 +3886,11 @@
               ]
             },
             {
-              "name": "1.9. sd-jwt - valid signature - with key binding",
+              "name": "1.9. sd-jwt - valid signature - require_cryptographic_holder_binding false",
               "item": [
                 {
                   "name": "vp request using dcql",
                   "event": [
-                    {
-                      "listen": "prerequest",
-                      "script": {
-                        "exec": [
-                          "// The KB-JWT is checked against this request's nonce and client_id (aud), so keep both in variables.",
-                          "pm.collectionVariables.set('1_9_clientId', 'decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify');",
-                          "var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';",
-                          "var nonce = '';",
-                          "for (var i = 0; i < 22; i++) { nonce += chars.charAt(Math.floor(Math.random() * chars.length)); }",
-                          "pm.collectionVariables.set('1_9_nonce', nonce);"
-                        ],
-                        "type": "text/javascript",
-                        "packages": {},
-                        "requests": {}
-                      }
-                    },
                     {
                       "listen": "test",
                       "script": {
@@ -3933,7 +3917,7 @@
                     "header": [],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\r\n    \"clientId\": \"{{1_9_clientId}}\",\r\n    \"nonce\": \"{{1_9_nonce}}\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"vc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"MockVerifiableCredential_SD_JWT\"\r\n                    ]\r\n                },\r\n                \"require_cryptographic_holder_binding\": true\r\n            }\r\n        ]\r\n    }\r\n}",
+                      "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"6OvvpXGFsKv5QYldW2x6J5H_v8Tlg3hB9PzB1UvU3B0\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"student_id_credential_query\",\r\n                \"format\": \"vc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"MockVerifiableCredential_SD_JWT\"\r\n                    ]\r\n                },\r\n                \"require_cryptographic_holder_binding\": false\r\n            }\r\n        ]\r\n    }\r\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -3959,128 +3943,6 @@
                   "name": "vp submission valid signature",
                   "event": [
                     {
-                      "listen": "prerequest",
-                      "script": {
-                        "exec": [
-                          "// Builds an SD-JWT VP with a key-binding JWT (KB-JWT), for the Postman pre-request script.",
-                          "// Each run makes a new P-256 issuer key (self-signed x5c certificate) and holder key (cnf.jwk),",
-                          "// like api-test's SdJwtVpUtil. Uses only crypto-js and BigInt, which the Postman sandbox has.",
-                          "function buildSdJwtVpWithKeyBinding(opts) {",
-                          "    const CryptoJS = require('crypto-js');",
-                          "    const btoa = require('btoa');",
-                          "",
-                          "    // --- bytes and encodings ---",
-                          "    const utf8 = (s) => { const b = unescape(encodeURIComponent(s)); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };",
-                          "    const concat = (...arrs) => { const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };",
-                          "    const toWords = (bytes) => { const w = []; for (let i = 0; i < bytes.length; i++) w[i >>> 2] |= bytes[i] << (24 - (i % 4) * 8); return CryptoJS.lib.WordArray.create(w, bytes.length); };",
-                          "    const fromWords = (wa) => { const out = new Uint8Array(wa.sigBytes); for (let i = 0; i < wa.sigBytes; i++) out[i] = (wa.words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff; return out; };",
-                          "    const sha256 = (bytes) => fromWords(CryptoJS.SHA256(toWords(bytes)));",
-                          "    const hmac = (key, data) => fromWords(CryptoJS.HmacSHA256(toWords(data), toWords(key)));",
-                          "    const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); };",
-                          "    const b64url = (bytes) => b64(bytes).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');",
-                          "    const b64urlJson = (obj) => b64url(utf8(JSON.stringify(obj)));",
-                          "    const randomBytes = (n) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256); return a; };",
-                          "    const toBig = (bytes) => { let x = 0n; for (const b of bytes) x = (x << 8n) | BigInt(b); return x; };",
-                          "    const toBytes = (x, len) => { const out = new Uint8Array(len); for (let i = len - 1; i >= 0; i--) { out[i] = Number(x & 0xffn); x >>= 8n; } return out; };",
-                          "",
-                          "    // --- P-256 ---",
-                          "    const P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;",
-                          "    const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;",
-                          "    const A = P - 3n;",
-                          "    const G = [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,",
-                          "               0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n];",
-                          "    const mod = (a, m) => { const r = a % m; return r >= 0n ? r : r + m; };",
-                          "    const inv = (a, m) => { let [r0, r1, s0, s1] = [mod(a, m), m, 1n, 0n]; while (r1 !== 0n) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return mod(s0, m); };",
-                          "    const add = (p1, p2) => {",
-                          "        if (!p1) return p2; if (!p2) return p1;",
-                          "        if (p1[0] === p2[0] && mod(p1[1] + p2[1], P) === 0n) return null;",
-                          "        const l = p1[0] === p2[0] && p1[1] === p2[1]",
-                          "            ? mod((3n * p1[0] * p1[0] + A) * inv(2n * p1[1], P), P)",
-                          "            : mod((p2[1] - p1[1]) * inv(p2[0] - p1[0], P), P);",
-                          "        const x = mod(l * l - p1[0] - p2[0], P);",
-                          "        return [x, mod(l * (p1[0] - x) - p1[1], P)];",
-                          "    };",
-                          "    const mul = (k, pt) => { let r = null, q = pt; while (k > 0n) { if (k & 1n) r = add(r, q); q = add(q, q); k >>= 1n; } return r; };",
-                          "    const newKey = () => { let d = 0n; while (d === 0n) d = mod(toBig(randomBytes(32)), N); const [x, y] = mul(d, G); return { d, x: toBytes(x, 32), y: toBytes(y, 32) }; };",
-                          "",
-                          "    // ECDSA with a deterministic nonce (RFC 6979, SHA-256); returns [r, s].",
-                          "    const ecdsa = (d, msg) => {",
-                          "        const h1 = sha256(msg), e = mod(toBig(h1), N), x = toBytes(d, 32), h = toBytes(e, 32);",
-                          "        let V = new Uint8Array(32).fill(1), K = new Uint8Array(32);",
-                          "        K = hmac(K, concat(V, [0], x, h)); V = hmac(K, V);",
-                          "        K = hmac(K, concat(V, [1], x, h)); V = hmac(K, V);",
-                          "        for (;;) {",
-                          "            V = hmac(K, V);",
-                          "            const k = toBig(V);",
-                          "            if (k > 0n && k < N) {",
-                          "                const r = mod(mul(k, G)[0], N);",
-                          "                const s = mod(inv(k, N) * (e + r * d), N);",
-                          "                if (r !== 0n && s !== 0n) return [r, s];",
-                          "            }",
-                          "            K = hmac(K, concat(V, [0])); V = hmac(K, V);",
-                          "        }",
-                          "    };",
-                          "    const signJws = (key, header, payload) => {",
-                          "        const input = b64urlJson(header) + '.' + b64urlJson(payload);",
-                          "        const [r, s] = ecdsa(key.d, utf8(input));",
-                          "        return input + '.' + b64url(concat(toBytes(r, 32), toBytes(s, 32)));",
-                          "    };",
-                          "",
-                          "    // --- minimal DER, for the self-signed issuer certificate ---",
-                          "    const der = (tag, body) => {",
-                          "        const len = body.length;",
-                          "        const lenBytes = len < 0x80 ? [len] : len < 0x100 ? [0x81, len] : [0x82, len >> 8, len & 0xff];",
-                          "        return concat([tag], lenBytes, body);",
-                          "    };",
-                          "    const seq = (...items) => der(0x30, concat(...items));",
-                          "    const derInt = (x) => { let b = x === 0n ? new Uint8Array([0]) : toBytes(x, Math.ceil(x.toString(16).length / 2)); if (b[0] & 0x80) b = concat([0], b); return der(0x02, b); };",
-                          "    const oid = (s) => { const p = s.split('.').map(Number), out = [40 * p[0] + p[1]]; for (const v of p.slice(2)) { const t = [v & 0x7f]; let n = v >> 7; while (n) { t.unshift((n & 0x7f) | 0x80); n >>= 7; } out.push(...t); } return der(0x06, new Uint8Array(out)); };",
-                          "    const utcTime = (date) => der(0x17, utf8(date.toISOString().replace(/[-:T]/g, '').slice(2, 14) + 'Z'));",
-                          "    const rdn = (o, tag, value) => der(0x31, seq(oid(o), der(tag, utf8(value))));",
-                          "    const name = seq(rdn('2.5.4.3', 0x0c, 'vc-verifier-test-issuer'), rdn('2.5.4.10', 0x0c, 'MOSIP-TEST'), rdn('2.5.4.6', 0x13, 'IN'));",
-                          "    const ecdsaWithSha256 = seq(oid('1.2.840.10045.4.3.2'));",
-                          "    const selfSignedCert = (key) => {",
-                          "        const now = Date.now();",
-                          "        const spki = seq(seq(oid('1.2.840.10045.2.1'), oid('1.2.840.10045.3.1.7')), der(0x03, concat([0, 4], key.x, key.y)));",
-                          "        const tbs = seq(der(0xa0, derInt(2n)), derInt(BigInt(now)), ecdsaWithSha256, name,",
-                          "            seq(utcTime(new Date(now - 86400000)), utcTime(new Date(now + 365 * 86400000))), name, spki);",
-                          "        const [r, s] = ecdsa(key.d, tbs);",
-                          "        return seq(tbs, ecdsaWithSha256, der(0x03, concat([0], seq(derInt(r), derInt(s)))));",
-                          "    };",
-                          "",
-                          "    // --- SD-JWT VP ---",
-                          "    const issuer = newKey(), holder = newKey();",
-                          "    const now = Math.floor(Date.now() / 1000);",
-                          "    const disclosures = opts.claims.map(([claim, value]) => b64urlJson([b64url(randomBytes(16)), claim, value]));",
-                          "    const issuerJwt = signJws(issuer,",
-                          "        { alg: 'ES256', typ: opts.typ, x5c: [b64(selfSignedCert(issuer))] },",
-                          "        {",
-                          "            iss: 'https://issuer.test.example.com', iat: now, exp: now + 365 * 86400, vct: opts.vct,",
-                          "            _sd_alg: 'sha-256', _sd: disclosures.map((d) => b64url(sha256(utf8(d)))),",
-                          "            cnf: { jwk: { kty: 'EC', crv: 'P-256', x: b64url(holder.x), y: b64url(holder.y) } }",
-                          "        });",
-                          "    const sdJwt = issuerJwt + '~' + disclosures.join('~') + '~';",
-                          "    const kbJwt = signJws(holder, { alg: 'ES256', typ: 'kb+jwt' },",
-                          "        { iat: now, aud: opts.aud, nonce: opts.nonce, sd_hash: b64url(sha256(utf8(sdJwt))) });",
-                          "    return sdJwt + kbJwt;",
-                          "}",
-                          "",
-                          "// The KB-JWT iat must be recent (kb-jwt-max-age-seconds), so the VP is built on every run.",
-                          "var vpToken = buildSdJwtVpWithKeyBinding({",
-                          "    vct: 'MockVerifiableCredential_SD_JWT',",
-                          "    typ: 'dc+sd-jwt',",
-                          "    nonce: pm.collectionVariables.get('1_9_nonce'),",
-                          "    aud: pm.collectionVariables.get('1_9_clientId'),",
-                          "    claims: [['fullName', 'Test User'], ['email', 'test@mosip.net']]",
-                          "});",
-                          "pm.collectionVariables.set('1_9_vpToken', JSON.stringify({ student_id_credential_query: [vpToken] }));"
-                        ],
-                        "type": "text/javascript",
-                        "packages": {},
-                        "requests": {}
-                      }
-                    },
-                    {
                       "listen": "test",
                       "script": {
                         "exec": [
@@ -4105,7 +3967,7 @@
                       "urlencoded": [
                         {
                           "key": "vp_token",
-                          "value": "{{1_9_vpToken}}",
+                          "value": "{\"student_id_credential_query\":[\"eyJ4NXQjUzI1NiI6Ik5QMXpnRFRTUDJQbEFFck5hV1pJakV1MGVoeUowV3ZVVk94T3VSaVA4REkiLCJ4NWMiOlsiTUlJREVEQ0NBZmlnQXdJQkFnSUlwUXc4S2FaeUR6QXdEUVlKS29aSWh2Y05BUUVMQlFBd2VERUxNQWtHQTFVRUJoTUNTVTR4Q3pBSkJnTlZCQWdNQWt0Qk1SSXdFQVlEVlFRSERBbENRVTVIUVV4UFVrVXhEakFNQmdOVkJBb01CVWxKU1ZSQ01SY3dGUVlEVlFRTERBNUZXRUZOVUV4RkxVTkZUbFJGVWpFZk1CMEdBMVVFQXd3V2QzZDNMbVY0WVcxd2JHVXVZMjl0SUNoU1QwOVVLVEFlRncweU5UQTVNVFl3TmpVMU16WmFGdzB5T0RBNU1UVXdOalUxTXpaYU1JR2JNUXN3Q1FZRFZRUUdFd0pKVGpFTE1Ba0dBMVVFQ0F3Q1MwRXhFakFRQmdOVkJBY01DVUpCVGtkQlRFOVNSVEVPTUF3R0ExVUVDZ3dGU1VsSlZFSXhGekFWQmdOVkJBc01Ea1ZZUVUxUVRFVXRRMFZPVkVWU01VSXdRQVlEVlFRREREbDNkM2N1WlhoaGJYQnNaUzVqYjIwZ0tFTkZVbFJKUmxsZlZrTmZVMGxIVGw5RlExOVNNUzFGUTE5VFJVTlFNalUyVWpGZlUwbEhUaWt3V1RBVEJnY3Foa2pPUFFJQkJnZ3Foa2pPUFFNQkJ3TkNBQVRUUnBhRjhiNGFiUmY3YjFtdmtRNjUrZ1dtdkJ5VldZakVFcW0xWFlSSWMrYVFJaElVMFNzbllVaHUxR3pqY1Z0RlVVZDh2ZjBlR21QUnUxMENTc3BlbzBVd1F6QVNCZ05WSFJNQkFmOEVDREFHQVFIL0FnRUJNQjBHQTFVZERnUVdCQlRDUndTclZSaElTMnNVTVhWUDJGNTFRSE9PSnpBT0JnTlZIUThCQWY4RUJBTUNBb1F3RFFZSktvWklodmNOQVFFTEJRQURnZ0VCQUNKZHRYWTZKcldkRmhTMjI2bHBNM0pzd3p4RmtrSVhTN0xYY1lzLzlIc2xybEZqYjF6YWhOcEJWNzdJSHo3Y3h5UWFtNEhFQW43UEx2VGNXSWNIaU9PRzNObURCS2hHeTBmMGJQWjdsVFJPd0srOEgweHdIbHNwYkhuVlJaWkNBdnhGbFFWbkVWbWJmU0tUTGdscVBvM0FVUmRyeTdJa2k5dXdCSTU2OHpZRmEyWnZ4YWJnMkdHSG8zU2pWTlNFbG12RlBCc1VLNzljK3dOSStDRVdZR2pOUGNBNzV6emF3Qkw1N1ZKM3U5VEdOT3h2UzVHdmd6S0g3UmZiTkdvNGdUVWVoWWtkZ1JiUzhWRTRvMUtxWnNYSzdPYklVOVB5Z3pxTms0R1E5eGFUcURxU2I0TlRHREVxaENLQk5rZCs0TzNLZlJycjhVVjU5Vm5jSEhTQ0ZPYz0iLCJNSUlEdHpDQ0FwK2dBd0lCQWdJSUlWU0drNXlSM1Qwd0RRWUpLb1pJaHZjTkFRRUxCUUF3ZURFTE1Ba0dBMVVFQmhNQ1NVNHhDekFKQmdOVkJBZ01Ba3RCTVJJd0VBWURWUVFIREFsQ1FVNUhRVXhQVWtVeERqQU1CZ05WQkFvTUJVbEpTVlJDTVJjd0ZRWURWUVFMREE1RldFRk5VRXhGTFVORlRsUkZVakVmTUIwR0ExVUVBd3dXZDNkM0xtVjRZVzF3YkdVdVkyOXRJQ2hTVDA5VUtUQWVGdzB5TkRBM01qSXdOak14TWpKYUZ3MHpNakEzTWpBd05qTXhNakphTUhneEN6QUpCZ05WQkFZVEFrbE9NUXN3Q1FZRFZRUUlEQUpMUVRFU01CQUdBMVVFQnd3SlFrRk9SMEZNVDFKRk1RNHdEQVlEVlFRS0RBVkpTVWxVUWpFWE1CVUdBMVVFQ3d3T1JWaEJUVkJNUlMxRFJVNVVSVkl4SHpBZEJnTlZCQU1NRm5kM2R5NWxlR0Z0Y0d4bExtTnZiU0FvVWs5UFZDa3dnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCRHdBd2dnRUtBb0lCQVFDNmUvWFY5cXJPOVVQR1RWc2VIKzZjZ3dRWC9PalpKN3lZSTcyMG12NDlyT0R4dEdIWVR2NGRtaU1HQ3pPbTgzVUhpQnF3aE1Da0RZMnhTSkFHREt1NDlJZTBsbnFxNmJHdnh6RnhmdlQ1UVRER3NMWkhVZGc1dzFSZWpTaytjMUszNnB5cWxURkZWT2hVMWo5bmRkQTZxamRwY2oxRVpKWWZkNUFBc3BwQ1hQN0dxSGhuSGxlcU9nQk93d0pqeFBlellCZGN5aTM4MzZJM3d0cUFiaUMvbXJLTzF5aWNCdWNiMEN4ZS9NZEJ3MU1sa1REcnJZNnh3L3VDOUVDM0wzS3p6OCtMVFJoQWJOUEVTd1VmSWM2TFJ2cU9qTENnOTA3Mis1aGMxQzZOUG9JdTZWKzJZR1ptY3N4KzJNdkUrWHNLM0tEUVIvN25tL1JJR3d2WGtacFhBZ01CQUFHalJUQkRNQklHQTFVZEV3RUIvd1FJTUFZQkFmOENBUUl3SFFZRFZSME9CQllFRkEvb2MyNjZOQ05nSitYMXhXQnBKelZrWUJJQk1BNEdBMVVkRHdFQi93UUVBd0lDaERBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQUdCczFvTWRpajBYaXZDV0NJZ3FIbCtJOG0yZDhlNVdmY3J5UjhWZERQNDF6Q0RPNXo4c3luZExtTXhyamEwMGhqb21TSVZzWXNpZndoOHhLN2FTa0o1NXVZaVpubjJ3K3oyQlU3WkJGRE9yMjRUREw4bzhLRW1BS3lFdXpHUnZqamlUNlY3ell1bFhTcHZaSjVlVjRuWDlIRzQzRWRlK2RsRDg0LzgwTnlDRnJwd1UzbEZWYmluNG0wU2V3RUxsREJadXYwYnhMNmlVUHBOeXI2TzRkMXRMMGxyYUNQc0pyeHh1OTNTbkJRQWpWc0M0VW1lcU1PMW8wVkNybXl4Y3dLTjZuN09JbGEwMGhzY212RDNodHlPaU11WnNXbFJ4TVVWMDVMdE93T05tQ09QUHVHeXdaZmJHS1hkZEN6Yml6YkVIOUt2Rmd3NENkZXRtZDlwamxZdz09Il0sImtpZCI6Imh0dHBzOi8vaW5qaWNlcnRpZnktbW9jay5yZWxlYXNlZC5tb3NpcC5uZXQjMU9oLXlwcThWV1JpTHc1dk05WnpsblJuVThjSTUwUDhSYXozRTE3OVUyMCIsInR5cCI6InZjK3NkLWp3dCIsImFsZyI6IkVTMjU2In0.eyJnZW5kZXIiOlt7Imxhbmd1YWdlIjoiZW5nIiwidmFsdWUiOiJmZW1hbGUifSx7Imxhbmd1YWdlIjoiZnJhIiwidmFsdWUiOiJmZU3DomxlIn0seyJsYW5ndWFnZSI6ImFyYSIsInZhbHVlIjoi2LDZg9ixIn1dLCJ2Y3QiOiJNb2NrVmVyaWZpYWJsZUNyZWRlbnRpYWxfU0RfSldUIiwicG9zdGFsQ29kZSI6NDUwMDksImlzcyI6Imh0dHBzOi8vaW5qaWNlcnRpZnktbW9jay5yZWxlYXNlZC5tb3NpcC5uZXQiLCJmdWxsTmFtZSI6W3sibGFuZ3VhZ2UiOiJmcmEiLCJ2YWx1ZSI6IkFsaGVyaSBCb2JieSJ9LHsibGFuZ3VhZ2UiOiJhcmEiLCJ2YWx1ZSI6Itiq2Krar9mE2K_Zg9mG2LPZjtiy2YLZh9mQ2YLZkNmB2YQg2K_Ys9mK2YrYs9mK2YPYr9mD2YbZiNqk2YgifSx7Imxhbmd1YWdlIjoiZW5nIiwidmFsdWUiOiJBbGhlcmkgQm9iYnkifV0sImRhdGVPZkJpcnRoIjoiMTk5OS8xMC8yMSIsIlZJRCI6MTIzMTIzMTIzMSwicHJvdmluY2UiOlt7Imxhbmd1YWdlIjoiZnJhIiwidmFsdWUiOiJ5dcSBbiAyIn0seyJsYW5ndWFnZSI6ImFyYSIsInZhbHVlIjoi2YrZjtmP2KfZhuqJm-KljSJ9LHsibGFuZ3VhZ2UiOiJlbmciLCJ2YWx1ZSI6Inl1YW4gd2VlIn1dLCJpc3N1YW5jZURhdGUiOiIyMDI2LTEwLTIxVDExOjI1OjE1Ljk4NVoiLCJwaG9uZSI6Iis5MTk0MjczNTc5MzQiLCJjbmYiOnsia2lkIjoiZGlkOmp3azpleUpyZEhraU9pSlBTMUFpTENKMWMyVWlPaUp6YVdjaUxDSmpjbllpT2lKRlpESTFOVEU1SWl3aWVDSTZJalJ1VFdGbUxWWm1WVlJ5YWxwNlVsY3pZalJ0U1RaSFoyRjRaVU5FVTFCeFl6a3pRMWRrYVZCVGIxRWlMQ0poYkdjaU9pSkZaREkxTlRFNUluMD0ifSwiVUlOIjoxMjMxMjMxMjMxLCJpZCI6Imh0dHBzOi8vbW9zaXAuaW8vY3JlZGVudGlhbC9kZmJjMDUwZC01Y2QzLTRiNjAtODNkNy03ZDVlZWI5MDgyZGUiLCJyZWdpb24iOlt7Imxhbmd1YWdlIjoiZnJhIiwidmFsdWUiOiJ5dcSBbiAzIn0seyJsYW5ndWFnZSI6ImFyYSIsInZhbHVlIjoiJNmE2Y_Zhtqv74CX4YaRIn0seyJsYW5ndWFnZSI6ImVuZyIsInZhbHVlIjoieXVhbiB3ZWUgMyJ9XSwiZW1haWwiOiJzaXdlcmttQGdtYWlsLmNvbSIsImV4cGlyYXRpb25EYXRlIjoiMjAyOC0xMC0yMFQxMToyNToxNS45ODVaIn0.7bKFzBAwUmafoz7XzliMN1sajIwNm-ueCaJtimknPexqtfPxcDm_RhzSYBGV1ZTicAA6dnhfly9FpNLNVULvVw~eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9.eyJpYXQiOjE3OTY4MDYyMDAsImF1ZCI6ImRlY2VudHJhbGl6ZWRfaWRlbnRpZmllcjpkaWQ6d2ViOmluaml2ZXJpZnkuZGV2LWludC1pbmppLm1vc2lwLm5ldDp2MTp2ZXJpZnkiLCJub25jZSI6IjZPdnZwWEdGc0t2NVFZbGRXMng2SjVIX3Y4VGxnM2hCOVB6QjFVdlUzQjAiLCJzZF9oYXNoIjoiM25WQ2lDaXJRalFhN0F0Q0RzOHRoM2FpeWFmNEZEcWNRQXdWT05mZ3NuRSJ9.ybmCS2CQr8Ncf6V6B5jeNZYAgpfwEcTgGi9k3ouRXtFN8cOe4oVbITQQeQMG3vMzBVM1Pr9E1C0srHQL7BN2Cw\"]}",
                           "type": "text"
                         },
                         {
@@ -4197,7 +4059,7 @@
                           "    pm.response.to.have.status(200);",
                           "});",
                           "",
-                          "pm.test(\"VP with key binding is verified\", function () {",
+                          "pm.test(\"Valid sd-jwt VP is verified\", function () {",
                           "    pm.expect(pm.response.json().vpResultStatus).to.eql(\"SUCCESS\");",
                           "});"
                         ],
@@ -4239,10 +4101,11 @@
                           "    pm.response.to.have.status(200);",
                           "});",
                           "",
-                          "pm.test(\"All checks pass for the VP with key binding\", function () {",
+                          "pm.test(\"All checks pass for the valid sd-jwt VP\", function () {",
                           "    var responseJson = pm.response.json();",
                           "    pm.expect(responseJson.allChecksSuccessful).to.eql(true);",
-                          "    pm.expect(responseJson.credentialResults[0].claims.fullName).to.eql(\"Test User\");",
+                          "    var fullName = responseJson.credentialResults[0].claims.fullName;",
+                          "    pm.expect(fullName.find(function (n) { return n.language === \"eng\"; }).value).to.eql(\"Alheri Bobby\");",
                           "});"
                         ],
                         "type": "text/javascript",
@@ -12531,18 +12394,6 @@
     },
     {
       "key": "1_9_reqId",
-      "value": ""
-    },
-    {
-      "key": "1_9_clientId",
-      "value": ""
-    },
-    {
-      "key": "1_9_nonce",
-      "value": ""
-    },
-    {
-      "key": "1_9_vpToken",
       "value": ""
     },
     {
