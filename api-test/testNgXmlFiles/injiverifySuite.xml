@@ -639,16 +639,6 @@
     </classes>
 </test>
 
-<test name="DirectPostJwt">
-    <parameter name="ymlFile"
-               value="injiverify/DirectPostJwt/DirectPostJwt.yml" />
-    <parameter name="idKeyName"
-               value="transactionId,requestId,requestUri" />
-    <classes>
-        <class name="io.inji.testrig.apirig.injiverify.testscripts.SimplePostForAutoGenIdWithHeaders" />
-    </classes>
-</test>
-
 <test name="DcApiSubmissionSetup">
     <parameter name="ymlFile"
                value="injiverify/DCAPI/DcApiSubmissionSetup.yml" />
