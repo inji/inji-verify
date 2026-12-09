@@ -26,6 +26,8 @@ describe("misc utilities", () => {
                     };
                     return map[key] || key;
                 }),
+                use: jest.fn().mockReturnThis(),
+                init: jest.fn(),
             },
         }));
 
@@ -172,6 +174,20 @@ describe("misc utilities", () => {
         const originalCreateObjectURL = URL.createObjectURL;
         const originalRevokeObjectURL = URL.revokeObjectURL;
 
+        const setupDownloadMocks = () => {
+            const mockCreateObjectURL = jest.fn(() => "blob:url");
+            const mockRevokeObjectURL = jest.fn();
+            URL.createObjectURL = mockCreateObjectURL;
+            URL.revokeObjectURL = mockRevokeObjectURL;
+
+            const mockLink = {href: "", download: "", click: jest.fn(), remove: jest.fn()};
+            jest.spyOn(document, "createElement").mockReturnValue(mockLink as any);
+            jest.spyOn(document.body, "appendChild").mockImplementation(() => mockLink as any);
+            jest.spyOn(document.body, "removeChild").mockImplementation(() => mockLink as any);
+
+            return {mockLink, mockCreateObjectURL, mockRevokeObjectURL};
+        };
+
         afterEach(() => {
             URL.createObjectURL = originalCreateObjectURL;
             URL.revokeObjectURL = originalRevokeObjectURL;
@@ -179,20 +195,7 @@ describe("misc utilities", () => {
         });
 
         test("triggers download", async () => {
-            const mockCreateObjectURL = jest.fn(() => "blob:url");
-            const mockRevokeObjectURL = jest.fn();
-            URL.createObjectURL = mockCreateObjectURL;
-            URL.revokeObjectURL = mockRevokeObjectURL;
-
-            const mockLink = {
-                href: "",
-                download: "",
-                click: jest.fn(), remove: jest.fn(),
-            };
-
-            jest.spyOn(document, "createElement").mockReturnValue(mockLink as any);
-            jest.spyOn(document.body, "appendChild").mockImplementation(() => mockLink as any);
-            jest.spyOn(document.body, "removeChild").mockImplementation(() => mockLink as any);
+            const {mockLink, mockCreateObjectURL, mockRevokeObjectURL} = setupDownloadMocks();
 
             await misc.saveData({ type: ["VerifiableCredential", "MyType"], data: "test" });
 
@@ -203,16 +206,18 @@ describe("misc utilities", () => {
             expect(mockRevokeObjectURL).toHaveBeenCalledWith("blob:url");
         });
 
-        test("uses default filename if type is missing", async () => {
-            const mockCreateObjectURL = jest.fn(() => "blob:url");
-            const mockRevokeObjectURL = jest.fn();
-            URL.createObjectURL = mockCreateObjectURL;
-            URL.revokeObjectURL = mockRevokeObjectURL;
+        test.each([
+            ["single-item type array", {type: ["InsuranceCredential"]}, "InsuranceCredential.json"],
+            ["string type", {type: "InsuranceCredential"}, "InsuranceCredential.json"],
+            ["SD-JWT credential", {regularClaims: {vct: "MockIdentityCredential"}}, "MockIdentityCredential.json"],
+        ])("correctly names file for %s", async (_name, vc, expectedName) => {
+            const {mockLink} = setupDownloadMocks();
+            await misc.saveData(vc);
+            expect(mockLink.download).toBe(expectedName);
+        });
 
-            const mockLink = {href: "", download: "", click: jest.fn(), remove: jest.fn(),};
-            jest.spyOn(document, "createElement").mockReturnValue(mockLink as any);
-            jest.spyOn(document.body, "appendChild").mockImplementation(() => mockLink as any);
-            jest.spyOn(document.body, "removeChild").mockImplementation(() => mockLink as any);
+        test("uses default filename if type is missing", async () => {
+            const {mockLink, mockCreateObjectURL, mockRevokeObjectURL} = setupDownloadMocks();
 
             await misc.saveData({ data: "test" });
             expect(mockLink.download).toBe("Inji_Verify_Credential_Data.json");
