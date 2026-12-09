@@ -10,6 +10,7 @@ import {
   vcStatusFromVerificationResponse,
 } from "../../utils/commonUtils";
 import { Claim, DcqlCredentialQuery, MatchingVc } from "../../types/data-types";
+import { getVCRenderOrders } from "../../utils/config";
 
 jest.mock("../../utils/i18n", () => ({
   getLanguageCodes: jest.fn(() => ["en"]),
@@ -600,6 +601,59 @@ describe("commonUtils credential matching", () => {
     });
 
     afterEach(() => consoleErrorSpy.mockRestore());
+
+    test.each([
+      "InsuranceCredential", "LifeInsuranceCredential", "FarmerCredential",
+      "MOSIPVerifiableCredential", "MockVerifiableCredential",
+      "IncomeTaxAccountCredential", "farmer",
+    ])("renders %s fields when its render order is missing", (type) => {
+      (getVCRenderOrders as jest.Mock).mockReturnValueOnce({});
+      expect(getDetailsOrder({
+        type: ["VerifiableCredential", type],
+        credentialSubject: { id: "hidden", name: "Test User", active: false, score: 0, empty: "", absent: null },
+      }, "en")).toEqual([
+        { key: "name", value: "Test User" },
+        { key: "active", value: "false" },
+        { key: "score", value: "0" },
+      ]);
+    });
+
+    test("renders fields when the entire render order configuration is unavailable", () => {
+      (getVCRenderOrders as jest.Mock).mockReturnValueOnce(undefined);
+      expect(getDetailsOrder({
+        type: ["VerifiableCredential", "LifeInsuranceCredential"],
+        credentialSubject: { name: "Test User" },
+      }, "en")).toEqual([{ key: "name", value: "Test User" }]);
+    });
+
+    test("keeps rendering the same credential over 20 attempts with unavailable render orders", () => {
+      const vc = {
+        type: ["VerifiableCredential", "LifeInsuranceCredential"],
+        credentialSubject: { name: "Test User", active: true },
+      };
+      for (let attempt = 0; attempt < 20; attempt++) {
+        (getVCRenderOrders as jest.Mock).mockReturnValueOnce(attempt === 0
+          ? { InsuranceCredentialRenderOrder: ["name", "active"] }
+          : {});
+        expect(getDetailsOrder(vc, "en")).toEqual([
+          { key: "name", value: "Test User" },
+          { key: "active", value: "true" },
+        ]);
+      }
+    });
+
+    test("preserves configured render order and an intentionally empty order", () => {
+      const vc = {
+        type: ["VerifiableCredential", "LifeInsuranceCredential"],
+        credentialSubject: { name: "Test User", active: true },
+      };
+      (getVCRenderOrders as jest.Mock).mockReturnValueOnce({ InsuranceCredentialRenderOrder: ["active", "name"] });
+      expect(getDetailsOrder(vc, "en")).toEqual([
+        { key: "active", value: "true" }, { key: "name", value: "Test User" },
+      ]);
+      (getVCRenderOrders as jest.Mock).mockReturnValueOnce({ InsuranceCredentialRenderOrder: [] });
+      expect(getDetailsOrder(vc, "en")).toEqual([]);
+    });
 
     test("returns an empty list for invalid credential input", () => {
       expect(getDetailsOrder("not json", "en")).toEqual([]);

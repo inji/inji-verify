@@ -68,14 +68,22 @@ function createKeyValueEntry(key: string, rawValue: any, currentLanguage: string
   return { key, value };
 }
 
-function processFields(order: string[], credential: any, currentLanguage: string): { key: string; value: any }[] {
-  return order
+function processFields(order: string[] | undefined, credential: any, currentLanguage: string): { key: string; value: any }[] {
+  // Render-order configuration loads asynchronously; keep the credential visible until it is available.
+  const fields = Array.isArray(order)
+    ? order
+    : Object.keys(credential).filter((key) => key !== "id");
+  return fields
     .map((key) => isSafeKey(key) ? createKeyValueEntry(key, credential?.[key], currentLanguage) : null)
     .filter((entry): entry is { key: string; value: any } => entry !== null);
 }
 
 function processFarmerLandCredential(credential: any, currentLanguage: string): { key: string; value: any }[] {
-  return getVCRenderOrders().farmerLandCredentialRenderOrder
+  const order = getVCRenderOrders()?.farmerLandCredentialRenderOrder;
+  if (!Array.isArray(order)) {
+    return processFields(undefined, credential, currentLanguage);
+  }
+  return order
     .flatMap((keyEntry: any) => {
       if (typeof keyEntry === "string" && isSafeKey(keyEntry)) {
         const value = getValue(credential[keyEntry], currentLanguage);
@@ -102,7 +110,7 @@ function processFarmerLandCredential(credential: any, currentLanguage: string): 
 
       return null;
     })
-    .filter((entry: { key: string; value: any }) => entry !== null);
+    .filter((entry): entry is { key: string; value: any } => entry !== null);
 }
 
 export const getDetailsOrder = (vc: any, currentLanguage: string): { key: string; value: any }[] => {
@@ -147,14 +155,14 @@ export const getDetailsOrder = (vc: any, currentLanguage: string): { key: string
     case "InsuranceCredential":
     case "LifeInsuranceCredential":
       return processFields(
-        getVCRenderOrders().InsuranceCredentialRenderOrder,
+        getVCRenderOrders()?.InsuranceCredentialRenderOrder,
         credential,
         currentLanguage
       );
 
     case "FarmerCredential":
       return processFields(
-        getVCRenderOrders().farmerCredentialRenderOrder,
+        getVCRenderOrders()?.farmerCredentialRenderOrder,
         credential,
         currentLanguage
       );
@@ -162,14 +170,14 @@ export const getDetailsOrder = (vc: any, currentLanguage: string): { key: string
     case "MOSIPVerifiableCredential":
     case "MockVerifiableCredential":
       return processFields(
-        getVCRenderOrders().MosipVerifiableCredentialRenderOrder,
+        getVCRenderOrders()?.MosipVerifiableCredentialRenderOrder,
         credential,
         currentLanguage
       );
 
     case "IncomeTaxAccountCredential":
       return processFields(
-        getVCRenderOrders().IncomeTaxAccountCredentialRenderOrder,
+        getVCRenderOrders()?.IncomeTaxAccountCredentialRenderOrder,
         credential,
         currentLanguage
       );
