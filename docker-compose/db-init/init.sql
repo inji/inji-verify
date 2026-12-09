@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS verify.vp_submission(
     response_code character varying(200) NULL,
     response_code_expiry_at TIMESTAMP WITH TIME ZONE NULL,
     response_code_used boolean DEFAULT false,
+    CONSTRAINT pk_vp_submission_request_id PRIMARY KEY (request_id),
     CONSTRAINT uq_vp_submission_response_code UNIQUE (response_code)
 );
 
