@@ -66,7 +66,7 @@ describe("DisplayVcCardView", () => {
         view={false}
       />,
     );
-    await waitFor(() => expect(screen.getByText("HealthInsurance")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Health Insurance")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button"));
     expect(screen.getByTestId("detail-view")).toBeInTheDocument();
   });
@@ -153,10 +153,12 @@ describe("DisplayVcCardView", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Insurance Credential")).toBeInTheDocument();
-      expect(screen.getByText("previous credential")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByTestId("vc-detail-view")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("previous credential")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("detail-view")).toBeInTheDocument();
 
     (decodeSdJwtToken as jest.Mock).mockRejectedValueOnce(
       new Error("Malformed SD-JWT")
@@ -172,7 +174,7 @@ describe("DisplayVcCardView", () => {
     await waitFor(() => {
       expect(screen.queryByText("Insurance Credential")).not.toBeInTheDocument();
       expect(screen.queryByText("previous credential")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("vc-detail-view")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("detail-view")).not.toBeInTheDocument();
     });
   });
 });
