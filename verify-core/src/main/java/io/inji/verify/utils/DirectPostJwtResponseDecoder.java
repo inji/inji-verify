@@ -20,6 +20,8 @@ import io.inji.verify.exception.ResponseEncryptionNotConfiguredException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
 import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.VPRequestValidationException;
+import io.inji.verify.key.PrivateKeyWrapper;
+
 import java.security.GeneralSecurityException;
 
 import io.inji.verify.models.AuthorizationRequestCreateResponse;
@@ -57,15 +59,15 @@ public class DirectPostJwtResponseDecoder {
     private final Set<EncryptionMethod> allowedEnc;
 
 
-    private final ResponseEncryptionKeyWrapper responseEncryptionKeyWrapper;
+    private final PrivateKeyWrapper privateKeyWrapper;
 
     private final AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository;
 
     public DirectPostJwtResponseDecoder(
             @Value("${inji.verify.response-encryption.enc-values:A128GCM,A256GCM}") List<String> encValues,
-            ResponseEncryptionKeyWrapper responseEncryptionKeyWrapper,
+            PrivateKeyWrapper privateKeyWrapper,
             AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository) {
-        this.responseEncryptionKeyWrapper = responseEncryptionKeyWrapper;
+        this.privateKeyWrapper = privateKeyWrapper;
         this.authorizationRequestCreateResponseRepository = authorizationRequestCreateResponseRepository;
         this.allowedEnc = encValues.stream()
                 .map(String::trim)
@@ -100,14 +102,14 @@ public class DirectPostJwtResponseDecoder {
         AuthorizationRequestCreateResponse authRequest = resolveRequestByEncryptionKid(kid);
         String WrappedResponseEncryptionPrivateKey = authRequest.getResponseEncryptionPrivateKey();
 
-        if (!responseEncryptionKeyWrapper.isConfigured()) {
+        if (!privateKeyWrapper.isConfigured()) {
             log.error("direct_post.jwt response cannot be processed: inji.verify.response-encryption.wrapping-key is not configured");
             throw new ResponseEncryptionNotConfiguredException();
         }
 
         String unwrappedPrivateJwk;
         try {
-            unwrappedPrivateJwk = responseEncryptionKeyWrapper.unwrap(WrappedResponseEncryptionPrivateKey, kid);
+            unwrappedPrivateJwk = privateKeyWrapper.unwrap(WrappedResponseEncryptionPrivateKey, kid);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             // Operational fault (e.g. wrapping key changed or stored value corrupted), not a Wallet or decryption failure.
             log.error("Operational fault: stored response encryption key for a valid VP request could not be unwrapped "

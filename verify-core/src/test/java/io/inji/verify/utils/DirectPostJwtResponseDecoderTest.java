@@ -18,6 +18,7 @@ import io.inji.verify.exception.ResponseEncryptionNotConfiguredException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
 import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.VPRequestValidationException;
+import io.inji.verify.key.PrivateKeyWrapper;
 import io.inji.verify.models.AuthorizationRequestCreateResponse;
 import io.inji.verify.dto.authorizationrequest.AuthorizationRequestResponseDto;
 import io.inji.verify.repository.AuthorizationRequestCreateResponseRepository;
@@ -41,7 +42,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Uses real P-256 keys, a real {@link ResponseEncryptionKeyWrapper} and real nimbus JWE
+ * Uses real P-256 keys, a real {@link PrivateKeyWrapper} and real nimbus JWE
  * encryption; only the request repository (lookup by kid) is mocked.
  */
 class DirectPostJwtResponseDecoderTest {
@@ -54,14 +55,14 @@ class DirectPostJwtResponseDecoderTest {
             Base64.getEncoder().encodeToString(new byte[32]);
 
     private AuthorizationRequestCreateResponseRepository repository;
-    private ResponseEncryptionKeyWrapper wrapper;
+    private PrivateKeyWrapper wrapper;
     private DirectPostJwtResponseDecoder decoder;
     private ECKey verifierKey;
 
     @BeforeEach
     void setUp() throws Exception {
         repository = mock(AuthorizationRequestCreateResponseRepository.class);
-        wrapper = new ResponseEncryptionKeyWrapper(WRAPPING_KEY);
+        wrapper = new PrivateKeyWrapper(WRAPPING_KEY);
         decoder = new DirectPostJwtResponseDecoder(List.of("A128GCM", "A256GCM"), wrapper, repository);
         verifierKey = new ECKeyGenerator(Curve.P_256).keyID(KID).generate();
         stubRequest(wrapper.wrap(verifierKey.toJSONString(), KID));
@@ -72,7 +73,7 @@ class DirectPostJwtResponseDecoderTest {
     private void stubRequest(String wrappedKey) {
         AuthorizationRequestCreateResponse request = new AuthorizationRequestCreateResponse(
                 REQUEST_ID, "tx-1", directPostJwtDetails(Constants.RESPONSE_MODE_DIRECT_POST_JWT),
-                Long.MAX_VALUE, KID, wrappedKey);
+                Long.MAX_VALUE, KID, wrappedKey, verifierKey.toPublicJWK().toJSONString());
         when(repository.findByResponseEncryptionKid(anyString())).thenReturn(Optional.of(request));
     }
 
@@ -253,7 +254,7 @@ class DirectPostJwtResponseDecoderTest {
 
         private AuthorizationRequestCreateResponse request(String clientId, String mode, long expiresAt, String privateKey) {
             return new AuthorizationRequestCreateResponse(
-                    REQUEST_ID, "tx", directPostJwtDetails(clientId, mode), expiresAt, KID, privateKey);
+                    REQUEST_ID, "tx", directPostJwtDetails(clientId, mode), expiresAt, KID, privateKey, verifierKey.toPublicJWK().toJSONString());
         }
 
         private ErrorCode errorOfDecode() throws Exception {
@@ -327,7 +328,7 @@ class DirectPostJwtResponseDecoderTest {
         @Test
         void failsWhenWrappingKeyNotConfigured() {
             DirectPostJwtResponseDecoder unconfigured = new DirectPostJwtResponseDecoder(
-                    List.of("A128GCM"), new ResponseEncryptionKeyWrapper(""), repository);
+                    List.of("A128GCM"), new PrivateKeyWrapper(""), repository);
 
             assertThrows(ResponseEncryptionNotConfiguredException.class,
                     () -> unconfigured.decode(encryptJson(validClaims())));
@@ -359,7 +360,7 @@ class DirectPostJwtResponseDecoderTest {
 
         @Test
         void failsWhenUnwrappedKeyIsBlank() throws Exception {
-            ResponseEncryptionKeyWrapper mockWrapper = mock(ResponseEncryptionKeyWrapper.class);
+            PrivateKeyWrapper mockWrapper = mock(PrivateKeyWrapper.class);
             when(mockWrapper.isConfigured()).thenReturn(true);
             when(mockWrapper.unwrap(any(), any())).thenReturn("  ");
             DirectPostJwtResponseDecoder d = new DirectPostJwtResponseDecoder(
