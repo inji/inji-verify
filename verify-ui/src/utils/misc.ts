@@ -108,7 +108,7 @@ export const checkInternetStatus = async (): Promise<boolean> => {
     }
 }
 
-export const convertToId = (content?: string) =>
+export const convertToId = (content?: string | null) =>
   content ? content.toLowerCase().replaceAll(" ", "-") : "";
 
 export const saveData = (vc: any) => {

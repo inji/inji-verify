@@ -169,7 +169,7 @@ describe("misc utilities", () => {
 
         test("returns empty string when input is undefined, null, or empty", () => {
             expect(misc.convertToId(undefined)).toBe("");
-            expect(misc.convertToId(null as unknown as string)).toBe("");
+            expect(misc.convertToId(null)).toBe("");
             expect(misc.convertToId("")).toBe("");
         });
     });

@@ -47,14 +47,11 @@ jest.mock("../../../../../components/Home/VerificationSection/Result/DisplayVcDe
 }));
 
 describe("DisplayVcCardView", () => {
-  let consoleErrorSpy: jest.SpyInstance;
-
   beforeEach(() => {
-    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.clearAllMocks();
   });
 
   afterEach(() => {
-    consoleErrorSpy.mockRestore();
     jest.clearAllMocks();
   });
 
@@ -121,9 +118,10 @@ describe("DisplayVcCardView", () => {
     });
   });
 
-  test("logs an SD-JWT decoding error without crashing", async () => {
-    const decodeError = new Error("Malformed SD-JWT");
-    (decodeSdJwtToken as jest.Mock).mockRejectedValueOnce(decodeError);
+  test("handles an SD-JWT decoding error without crashing", async () => {
+    (decodeSdJwtToken as jest.Mock).mockRejectedValueOnce(
+      new Error("Malformed SD-JWT"),
+    );
 
     render(
       <DisplayVcCardView
@@ -134,10 +132,8 @@ describe("DisplayVcCardView", () => {
     );
 
     await waitFor(() => {
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "Failed to decode credential claims:",
-        decodeError,
-      );
+      expect(decodeSdJwtToken).toHaveBeenCalledWith("invalid.sd.jwt");
+      expect(screen.queryByTestId("detail-view")).not.toBeInTheDocument();
     });
   });
 

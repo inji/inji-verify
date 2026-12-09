@@ -39,6 +39,7 @@ const Result = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
     const fetchDecodedClaims = async () => {
       setIsMdoc(false);
       try {
@@ -46,43 +47,51 @@ const Result = () => {
           let cwtHex = vc as string;
           if (vc instanceof Uint8Array) cwtHex = uint8ArrayToHex(vc);
           if (vc instanceof ArrayBuffer) cwtHex = uint8ArrayToHex(new Uint8Array(vc));
-          setClaims(extractMappedClaim(cwtHex, 169) as LdpVc);
+          if (!cancelled) {
+            setClaims(extractMappedClaim(cwtHex, 169) as LdpVc);
+          }
           return;
         }
 
         if (typeof vc === "string" && isMsoMdoc(vc)) {
-          setClaims(extractMdocDisplayClaims(vc) as MdocVc);
-          setIsMdoc(true);
+          if (!cancelled) {
+            setClaims(extractMdocDisplayClaims(vc) as MdocVc);
+            setIsMdoc(true);
+          }
           return;
         }
 
         if (typeof vc === "string") {
           const decodedClaims = await decodeSdJwtToken(vc);
-          setClaims(decodedClaims);
-          setCredentialType(decodedClaims.regularClaims.vct);
+          if (!cancelled) {
+            setClaims(decodedClaims);
+            setCredentialType(decodedClaims.regularClaims.vct);
+          }
           return;
         }
 
-        setClaims(vc as LdpVc);
-        const typeEntry = vc.type[1];
-        if (typeof typeEntry === "string") {
-          setCredentialType(typeEntry);
-        } else if (typeof typeEntry === "object" && "_value" in typeEntry) {
-          setCredentialType(typeEntry._value);
+        if (!cancelled) {
+          setClaims(vc as LdpVc);
+          const typeEntry = vc.type[1];
+          if (typeof typeEntry === "string") {
+            setCredentialType(typeEntry);
+          } else if (typeof typeEntry === "object" && "_value" in typeEntry) {
+            setCredentialType(typeEntry._value);
+          }
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        setClaims(null);
-        setCredentialType("");
+        if (!cancelled) {
+          setClaims(null);
+          setCredentialType("");
+        }
         dispatch(raiseAlert({ message, severity: "error", open: true }));
       }
     };
-    void fetchDecodedClaims().catch((err) => {
-      const message = err instanceof Error ? err.message : String(err);
-      setClaims(null);
-      setCredentialType("");
-      dispatch(raiseAlert({ message, severity: "error", open: true }));
-    });
+    void fetchDecodedClaims();
+    return () => {
+      cancelled = true;
+    };
   }, [dispatch, vc]);
 
   const clearTimer = () => {
