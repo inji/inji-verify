@@ -1,0 +1,60 @@
+DirectPostJwt:
+  DPJ_01_preregistered_client_vp_request:
+      endPoint: /v1/verify/v2/vp-request
+      description: Reject a direct_post.jwt verification request using a pre-registered client
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwtRequest_01
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwt
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "client123",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "400"
+}'
+
+  DPJ_02_redirect_uri_client_vp_request:
+      endPoint: /v1/verify/v2/vp-request
+      description: Reject a direct_post.jwt verification request using a redirect URI client
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwtRequest_02
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwt
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "redirect_uri:https://client.example.com/callback",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "400"
+}'
+
+  # Shared environments have no response encryption wrapping key until #2530 is done.
+  # Once they do, replace this case with a positive one: 201, responseUri ending with
+  # /v2/vp-submission/direct-post-jwt, and no "d" in the Request Object client_metadata.jwks.
+  DPJ_03_signed_client_without_wrapping_key_vp_request:
+      endPoint: /v1/verify/v2/vp-request
+      description: Fail a direct_post.jwt verification request with a signed client when response encryption is not configured
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwtRequest_03
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwt
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "500"
+}'

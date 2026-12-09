@@ -403,7 +403,7 @@ public class SimplePostForAutoGenIdWithHeaders
                     "Unsupported response mode: unknown. Supported: direct_post, direct_post.jwt, dc_api.");
         }
 
-        if (currentTestCaseName.contains("DC_10")) {
+        if (currentTestCaseName.contains("DPJ_01")) {
 
             assertInvalidRequest(
                     currentResponse,
@@ -411,12 +411,21 @@ public class SimplePostForAutoGenIdWithHeaders
                             + " Supported: decentralized_identifier, x509_san_dns.");
         }
 
-        if (currentTestCaseName.contains("DC_11")) {
+        if (currentTestCaseName.contains("DPJ_02")) {
 
             assertInvalidRequest(
                     currentResponse,
                     "Response mode direct_post.jwt is not supported with client identifier prefix redirect_uri."
                             + " Supported: decentralized_identifier, x509_san_dns.");
+        }
+
+        if (currentTestCaseName.contains("DPJ_03")) {
+
+            assertErrorResponse(
+                    currentResponse,
+                    500,
+                    "RESPONSE_ENCRYPTION_NOT_CONFIGURED",
+                    "Response encryption (direct_post.jwt) is not configured on this server.");
         }
 
         if (currentTestCaseName.contains("DC_09")) {
@@ -434,16 +443,29 @@ public class SimplePostForAutoGenIdWithHeaders
             Response currentResponse,
             String expectedMessage) {
 
+        assertErrorResponse(
+                currentResponse,
+                400,
+                "invalid_request",
+                expectedMessage);
+    }
+
+    private void assertErrorResponse(
+            Response currentResponse,
+            int expectedStatusCode,
+            String expectedErrorCode,
+            String expectedMessage) {
+
         Assert.assertEquals(
                 currentResponse.getStatusCode(),
-                400);
+                expectedStatusCode);
 
         JSONObject body =
                 new JSONObject(currentResponse.asString());
 
         Assert.assertEquals(
                 body.getString("errorCode"),
-                "invalid_request");
+                expectedErrorCode);
 
         Assert.assertEquals(
                 body.getString("errorMessage"),
