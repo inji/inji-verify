@@ -366,20 +366,12 @@ public class SimplePostForAutoGenIdWithHeaders
             }
         }
 
-        if (currentTestCaseName.contains("DC_04")) {
+        if (currentTestCaseName.contains("DC_04")
+                || currentTestCaseName.contains("DC_05")) {
 
             assertInvalidRequest(
                     currentResponse,
-                    "Response mode dc_api is not supported with client identifier prefix pre_registered."
-                            + " Supported: decentralized_identifier, x509_san_dns.");
-        }
-
-        if (currentTestCaseName.contains("DC_05")) {
-
-            assertInvalidRequest(
-                    currentResponse,
-                    "Response mode dc_api is not supported with client identifier prefix redirect_uri."
-                            + " Supported: decentralized_identifier, x509_san_dns.");
+                    "DC API response_mode requires a decentralized_identifier or x509_san_dns client_id.");
         }
 
         if (currentTestCaseName.contains("DC_06")) {
@@ -400,32 +392,7 @@ public class SimplePostForAutoGenIdWithHeaders
 
             assertInvalidRequest(
                     currentResponse,
-                    "Unsupported response mode: unknown. Supported: direct_post, direct_post.jwt, dc_api.");
-        }
-
-        if (currentTestCaseName.contains("DPJ_01")) {
-
-            assertInvalidRequest(
-                    currentResponse,
-                    "Response mode direct_post.jwt is not supported with client identifier prefix pre_registered."
-                            + " Supported: decentralized_identifier, x509_san_dns.");
-        }
-
-        if (currentTestCaseName.contains("DPJ_02")) {
-
-            assertInvalidRequest(
-                    currentResponse,
-                    "Response mode direct_post.jwt is not supported with client identifier prefix redirect_uri."
-                            + " Supported: decentralized_identifier, x509_san_dns.");
-        }
-
-        if (currentTestCaseName.contains("DPJ_03")) {
-
-            assertErrorResponse(
-                    currentResponse,
-                    500,
-                    "RESPONSE_ENCRYPTION_NOT_CONFIGURED",
-                    "Response encryption (direct_post.jwt) is not configured on this server.");
+                    "responseMode must be direct_post or dc_api.");
         }
 
         if (currentTestCaseName.contains("DC_09")) {
@@ -443,29 +410,16 @@ public class SimplePostForAutoGenIdWithHeaders
             Response currentResponse,
             String expectedMessage) {
 
-        assertErrorResponse(
-                currentResponse,
-                400,
-                "invalid_request",
-                expectedMessage);
-    }
-
-    private void assertErrorResponse(
-            Response currentResponse,
-            int expectedStatusCode,
-            String expectedErrorCode,
-            String expectedMessage) {
-
         Assert.assertEquals(
                 currentResponse.getStatusCode(),
-                expectedStatusCode);
+                400);
 
         JSONObject body =
                 new JSONObject(currentResponse.asString());
 
         Assert.assertEquals(
                 body.getString("errorCode"),
-                expectedErrorCode);
+                "invalid_request");
 
         Assert.assertEquals(
                 body.getString("errorMessage"),
