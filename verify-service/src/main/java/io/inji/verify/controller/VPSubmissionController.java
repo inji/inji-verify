@@ -112,12 +112,11 @@ public class VPSubmissionController {
     }
 
     @Operation(summary = "Submit encrypted Verifiable Presentation (VP) in response to a VP request.Decrypt and Validates the submission and processes it according to the VP request details.")
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "VP submission processed successfully. If a response code was generated, the response will include a redirect_uri for the client to be redirected to."
-            )
-    })
+    @ApiResponse(
+            responseCode = "200",
+            description = "VP submission processed successfully. If a response code was generated, the response will include a redirect_uri for the client to be redirected to."
+    )
+    
     @PostMapping(path = VP_DIRECT_POST_JWT_SUBMISSION_URI, consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<?> submitJWT(
             @Parameter(description = "The response containing the encrypted Verifiable Presentation data. This parameter is optional but either this or the error parameter must be provided. If provided, it must be a valid JSON object with specific structure rules.")

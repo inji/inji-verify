@@ -16,15 +16,15 @@ import static org.mockito.Mockito.*;
 /**
  * Only the repository is mocked; the job's own logic and its scheduling annotations are exercised for real.
  */
-class ResponseEncryptionKeyCleanupJobTest {
+class PrivateKeyCleanupJobTest {
 
     private AuthorizationRequestCreateResponseRepository repository;
-    private ResponseEncryptionKeyCleanupJob job;
+    private PrivateKeyCleanupJob job;
 
     @BeforeEach
     void setUp() {
         repository = mock(AuthorizationRequestCreateResponseRepository.class);
-        job = new ResponseEncryptionKeyCleanupJob(repository);
+        job = new PrivateKeyCleanupJob(repository);
     }
 
     // ---- clearExpiredKeys() ----
@@ -76,7 +76,7 @@ class ResponseEncryptionKeyCleanupJobTest {
 
     @Test
     void isScheduledWithConfigurableCronDefaultingToEveryFiveMinutes() throws Exception {
-        Scheduled scheduled = ResponseEncryptionKeyCleanupJob.class
+        Scheduled scheduled = PrivateKeyCleanupJob.class
                 .getMethod("clearExpiredKeys").getAnnotation(Scheduled.class);
 
         assertNotNull(scheduled, "clearExpiredKeys must be @Scheduled");
@@ -85,7 +85,7 @@ class ResponseEncryptionKeyCleanupJobTest {
 
     @Test
     void runsInsideATransaction() throws Exception {
-        assertNotNull(ResponseEncryptionKeyCleanupJob.class
+        assertNotNull(PrivateKeyCleanupJob.class
                 .getMethod("clearExpiredKeys").getAnnotation(Transactional.class));
     }
 }
