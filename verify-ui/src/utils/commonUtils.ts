@@ -69,10 +69,10 @@ function createKeyValueEntry(key: string, rawValue: any, currentLanguage: string
 }
 
 function processFields(order: string[] | undefined, credential: any, currentLanguage: string): { key: string; value: any }[] {
-  // Render-order configuration loads asynchronously; keep the credential visible until it is available.
+  // Missing configuration must not reveal fields outside the configured display list.
   const fields = Array.isArray(order)
     ? order
-    : Object.keys(credential).filter((key) => key !== "id");
+    : [];
   return fields
     .map((key) => isSafeKey(key) ? createKeyValueEntry(key, credential?.[key], currentLanguage) : null)
     .filter((entry): entry is { key: string; value: any } => entry !== null);

@@ -125,7 +125,7 @@ describe("credential details display", () => {
     expect(headings).toEqual(["org.iso.18013.5.1", "org.example.empty"]);
   });
 
-  test("lists mdoc claims by namespace only when the details view is flagged as mdoc", () => {
+  test("lists mdoc claims by namespace only when the details view is flagged as mdoc", async () => {
     const mdocClaims = { "org.iso.18013.5.1": { family_name: "Cooper" } } as any;
 
     const { unmount } = render(<DisplayVcDetailView vc={mdocClaims} isMdoc onExpand={jest.fn()} />);
@@ -137,7 +137,7 @@ describe("credential details display", () => {
     // Without the flag the same shape goes through the generic ordering.
     render(<DisplayVcDetailView vc={mdocClaims} onExpand={jest.fn()} />);
     expect(screen.queryByText("org.iso.18013.5.1.family_name")).toBeNull();
-    expect(screen.getByText("org.iso.18013.5.1")).toBeInTheDocument();
+    expect(await screen.findByText("org.iso.18013.5.1")).toBeInTheDocument();
   });
 
   test("renders details view and invokes expand/download actions", () => {

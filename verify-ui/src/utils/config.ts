@@ -225,7 +225,7 @@ export const initializeClaims = async () => {
   }
 };
 
-void initializeClaims();
+export const claimsInitialization = initializeClaims();
 
 export const backgroundColorMapping: Record<VcStatus, string> ={
   SUCCESS: "bg-success",

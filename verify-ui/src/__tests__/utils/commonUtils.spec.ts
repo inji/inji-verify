@@ -606,40 +606,20 @@ describe("commonUtils credential matching", () => {
       "InsuranceCredential", "LifeInsuranceCredential", "FarmerCredential",
       "MOSIPVerifiableCredential", "MockVerifiableCredential",
       "IncomeTaxAccountCredential", "farmer",
-    ])("renders %s fields when its render order is missing", (type) => {
+    ])("does not expose %s fields when its render order is missing", (type) => {
       (getVCRenderOrders as jest.Mock).mockReturnValueOnce({});
       expect(getDetailsOrder({
         type: ["VerifiableCredential", type],
         credentialSubject: { id: "hidden", name: "Test User", active: false, score: 0, empty: "", absent: null },
-      }, "en")).toEqual([
-        { key: "name", value: "Test User" },
-        { key: "active", value: "false" },
-        { key: "score", value: "0" },
-      ]);
+      }, "en")).toEqual([]);
     });
 
-    test("renders fields when the entire render order configuration is unavailable", () => {
+    test("does not expose fields when the entire render order configuration is unavailable", () => {
       (getVCRenderOrders as jest.Mock).mockReturnValueOnce(undefined);
       expect(getDetailsOrder({
         type: ["VerifiableCredential", "LifeInsuranceCredential"],
         credentialSubject: { name: "Test User" },
-      }, "en")).toEqual([{ key: "name", value: "Test User" }]);
-    });
-
-    test("keeps rendering the same credential over 20 attempts with unavailable render orders", () => {
-      const vc = {
-        type: ["VerifiableCredential", "LifeInsuranceCredential"],
-        credentialSubject: { name: "Test User", active: true },
-      };
-      for (let attempt = 0; attempt < 20; attempt++) {
-        (getVCRenderOrders as jest.Mock).mockReturnValueOnce(attempt === 0
-          ? { InsuranceCredentialRenderOrder: ["name", "active"] }
-          : {});
-        expect(getDetailsOrder(vc, "en")).toEqual([
-          { key: "name", value: "Test User" },
-          { key: "active", value: "true" },
-        ]);
-      }
+      }, "en")).toEqual([]);
     });
 
     test("preserves configured render order and an intentionally empty order", () => {
