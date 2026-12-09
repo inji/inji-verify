@@ -15,6 +15,10 @@ jest.mock("../../../../../redux/hooks", () => ({
 
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
+  initReactI18next: {
+    type: "3rdParty",
+    init: jest.fn(),
+  },
 }));
 
 jest.mock("../../../../../redux/features/verification/verification.selector", () => ({
