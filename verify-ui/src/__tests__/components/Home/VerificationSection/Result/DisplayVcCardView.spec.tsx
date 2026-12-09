@@ -141,34 +141,38 @@ describe("DisplayVcCardView", () => {
     });
   });
 
-  test("clears the previous credential title and details after decoding fails", async () => {
+  test("clears the previous credential title and details when the next SD-JWT fails to decode", async () => {
+    const validVc = {
+      id: "previous credential",
+      type: ["VerifiableCredential", "InsuranceCredential"],
+      credentialSubject: { name: "Alice" },
+    };
     const { rerender } = render(
-      <DisplayVcCardView
-        vc={{ id: "previous credential", type: "InsuranceCredential" }}
-        vcStatus="SUCCESS"
-        view={true}
-      />,
+      <DisplayVcCardView vc={validVc} vcStatus="SUCCESS" view={false} />,
     );
 
     await waitFor(() => {
       expect(screen.getByText("Insurance Credential")).toBeInTheDocument();
       expect(screen.getByText("previous credential")).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByTestId("vc-detail-view")).toBeInTheDocument();
 
     (decodeSdJwtToken as jest.Mock).mockRejectedValueOnce(
-      new Error("Malformed SD-JWT"),
+      new Error("Malformed SD-JWT")
     );
     rerender(
       <DisplayVcCardView
         vc="invalid.sd.jwt"
-        vcStatus="INVALID"
-        view={true}
+        vcStatus="SUCCESS"
+        view={false}
       />,
     );
 
     await waitFor(() => {
       expect(screen.queryByText("Insurance Credential")).not.toBeInTheDocument();
       expect(screen.queryByText("previous credential")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("vc-detail-view")).not.toBeInTheDocument();
     });
   });
 });

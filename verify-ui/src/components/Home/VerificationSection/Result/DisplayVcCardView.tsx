@@ -30,6 +30,8 @@ function DisplayVcCardView(ViewVc: Readonly<VpSubmissionResultInt>) {
         }
       } catch (err) {
         console.error("Failed to decode credential claims:", err);
+        setClaims(undefined);
+        setCredentialType("");
       }
     };
     void fetchDecodedClaims().catch((error) => {
