@@ -196,7 +196,7 @@ Set `webWalletBaseUrl` on the SDK component to enable this flow.
 
 ### 4. Same-Device Flow — Digital Credentials API (DC API)
 
-Used when the verifier UI runs in a capable browser (Chrome with Digital Credentials API support) and the SDK gets `responseMode="dc_api"`. Instead of a QR / deep link / web-wallet redirect, the browser mediates the request with a wallet via `navigator.credentials.get`.
+Used when the verifier UI runs in a capable browser and enables DC API. The current UI passes `enableDcApi`; the planned integration will pass `responseMode="dc_api"`. Instead of a QR / deep link / web-wallet redirect, the browser mediates the request with a wallet via `navigator.credentials.get`.
 
 ```mermaid
 sequenceDiagram
