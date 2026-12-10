@@ -39,9 +39,8 @@ GetDcApiRequestJwt:
       uniqueIdentifier: TC_InjiVerify_GetDcApiRequestJwt_UnknownRequestId_12
       role: noauth
       restMethod: get
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "requestId": "unknown-request-id",
       "acceptHeader": "*/*"

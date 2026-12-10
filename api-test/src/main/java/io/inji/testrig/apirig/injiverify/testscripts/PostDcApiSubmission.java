@@ -100,9 +100,13 @@ public class PostDcApiSubmission extends InjiVerifyUtil implements ITest {
                 : testCaseName.contains("DC_24") ? 1 : 0;
         for (int i = 0; i < priorSubmissions; i++) {
             Response priorResponse = submitRequest(body, testCaseDTO, headers);
+
             if (i == 0) {
                 Assert.assertEquals(priorResponse.getStatusCode(), 200,
                         "The first submission must succeed");
+            } else {
+                Assert.assertEquals(priorResponse.getStatusCode(), 400,
+                        "Subsequent submissions must be rejected as already submitted");
             }
         }
         response =
@@ -205,10 +209,7 @@ public class PostDcApiSubmission extends InjiVerifyUtil implements ITest {
             return;
         }
 
-        if (testCaseName.contains("DC_16")
-                || testCaseName.contains("DC_17")
-                || testCaseName.contains("DC_23")
-                || testCaseName.contains("DC_28")
+        if (testCaseName.contains("DC_28")
                 || testCaseName.contains("DC_29")) {
 
             Assert.assertEquals(
