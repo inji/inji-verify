@@ -1,5 +1,6 @@
 package io.inji.verify.services.impl;
 
+import org.springframework.dao.DataAccessResourceFailureException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.OctetKeyPair;
@@ -10,8 +11,12 @@ import io.inji.verify.dto.authorizationrequest.VPRequestResponseDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.dto.dcql.DCQLQueryDto;
 import io.inji.verify.enums.ErrorCode;
+import com.nimbusds.jose.jwk.ECKey;
+import io.inji.verify.exception.JWTCreationException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.VPRequestNotFoundException;
 import io.inji.verify.exception.VPRequestValidationException;
+import io.inji.verify.key.PrivateKeyWrapper;
 import com.nimbusds.jwt.SignedJWT;
 import io.inji.verify.testsupport.DcqlTestFixtures;
 import io.inji.verify.testsupport.TestCertUtil;
@@ -41,6 +46,8 @@ import org.mockito.ArgumentCaptor;
 class VerifiablePresentationRequestServiceImplTest {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    // DEV ONLY - never use in real environments.
+    static final String TEST_WRAPPING_KEY = "VU38wtjQqpoYu4I4C/Uy9fcLcJmlpiNm6kgE9dRZRR0=";
 
     static VerifiablePresentationRequestServiceImpl service;
     static AuthorizationRequestCreateResponseRepository mockAuthorizationRequestCreateResponseRepository;
@@ -65,7 +72,9 @@ class VerifiablePresentationRequestServiceImplTest {
                 mockVPSubmissionRepository,
                 mockKeyManagementService,
                 OBJECT_MAPPER,
-                mockDcqlValidator);
+                mockDcqlValidator,
+                new DirectPostJwtKeyServiceImpl(
+                        new PrivateKeyWrapper(TEST_WRAPPING_KEY), "A128GCM,A256GCM"));
         service.verifyPublicKeyURI = "did:web:test#key-0";
         service.verifyServiceBaseUrl = "https://verify.example.com/v1/verify";
     }
@@ -963,6 +972,8 @@ class VerifiablePresentationRequestServiceImplTest {
                 () -> service.createAuthorizationRequest(dto, submissionOrigin));
 
         assertEquals(ErrorCode.DC_API_REQUIRES_SIGNED_CLIENT_ID, ex.getErrorCode());
+        assertEquals("Response mode dc_api is not supported with client identifier prefix pre_registered. "
+                + "Supported: decentralized_identifier, x509_san_dns.", ex.getMessage());
     }
 
     @Test
@@ -1243,5 +1254,279 @@ class VerifiablePresentationRequestServiceImplTest {
         assertNotNull(responseDto.getAuthorizationDetails());
         assertFalse(responseDto.getAuthorizationDetails().isResponseCodeValidationRequired());
         assertTrue(responseDto.getExpiresAt() > Instant.now().toEpochMilli());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // direct_post.jwt (OpenID4VP 1.0 Section 8.3)
+    // ---------------------------------------------------------------------------------------------
+
+    private static final String DID_CLIENT_ID = "decentralized_identifier:did:web:verify.example.com";
+
+    private AuthorizationRequestCreateResponse createAndCaptureRequest(String clientId, String responseMode) throws Exception {
+        clearInvocations(mockAuthorizationRequestCreateResponseRepository);
+        when(mockAuthorizationRequestCreateResponseRepository.save(any(AuthorizationRequestCreateResponse.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        service.createAuthorizationRequest(
+                new VPRequestCreateDto(clientId, "tx1", null, minimalDcqlQuery(), false, responseMode), Optional.empty());
+        ArgumentCaptor<AuthorizationRequestCreateResponse> captor =
+                ArgumentCaptor.forClass(AuthorizationRequestCreateResponse.class);
+        verify(mockAuthorizationRequestCreateResponseRepository, times(1)).save(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void should_storeEncryptionKeyAndUseJwtResponseUri_when_directPostJwtWithDecentralizedIdentifier() throws Exception {
+        clearInvocations(mockAuthorizationRequestCreateResponseRepository);
+        when(mockAuthorizationRequestCreateResponseRepository.save(any(AuthorizationRequestCreateResponse.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        VPRequestResponseDto responseDto = service.createAuthorizationRequest(
+                new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null, minimalDcqlQuery(), false,
+                        Constants.RESPONSE_MODE_DIRECT_POST_JWT), Optional.empty());
+
+        assertNotNull(responseDto.getRequestUri());
+        assertNull(responseDto.getResponseUri());
+        ArgumentCaptor<AuthorizationRequestCreateResponse> captor =
+                ArgumentCaptor.forClass(AuthorizationRequestCreateResponse.class);
+        verify(mockAuthorizationRequestCreateResponseRepository, times(1)).save(captor.capture());
+        AuthorizationRequestCreateResponse saved = captor.getValue();
+        assertEquals(Constants.RESPONSE_MODE_DIRECT_POST_JWT, saved.getAuthorizationDetails().getResponseMode());
+        assertEquals("https://verify.example.com/v1/verify" + Constants.VP_DIRECT_POST_JWT_SUBMISSION_URI,
+                saved.getAuthorizationDetails().getResponseUri());
+
+        assertNotNull(saved.getResponseEncryptionKid());
+        ECKey publicJwk = ECKey.parse(saved.getResponseEncryptionPublicJwk());
+        assertEquals(saved.getResponseEncryptionKid(), publicJwk.getKeyID());
+        assertFalse(publicJwk.isPrivate());
+        // The stored private key is wrapped, not plain JSON, and unwraps to the matching private key.
+        assertFalse(saved.getResponseEncryptionPrivateKey().contains("\"d\""));
+        ECKey privateJwk = ECKey.parse(new PrivateKeyWrapper(TEST_WRAPPING_KEY)
+                .unwrap(saved.getResponseEncryptionPrivateKey(), saved.getResponseEncryptionKid()));
+        assertTrue(privateJwk.isPrivate());
+        assertEquals(publicJwk, privateJwk.toPublicJWK());
+    }
+
+    @Test
+    void should_acceptDirectPostJwt_when_clientIdIsX509SanDns() throws Exception {
+        java.security.KeyPair edKeyPair = java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        when(mockKeyManagementService.getCertificateChain())
+                .thenReturn(new java.security.cert.X509Certificate[]{
+                        TestCertUtil.generateSelfSignedCert(edKeyPair, "test.example.com")});
+        try {
+            AuthorizationRequestCreateResponse saved =
+                    createAndCaptureRequest("x509_san_dns:test.example.com", Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+
+            assertEquals(Constants.RESPONSE_MODE_DIRECT_POST_JWT, saved.getAuthorizationDetails().getResponseMode());
+            assertTrue(saved.getAuthorizationDetails().getResponseUri().endsWith(Constants.VP_DIRECT_POST_JWT_SUBMISSION_URI));
+            assertNotNull(saved.getResponseEncryptionKid());
+            assertNotNull(saved.getResponseEncryptionPrivateKey());
+            assertNotNull(saved.getResponseEncryptionPublicJwk());
+        } finally {
+            reset(mockKeyManagementService);
+        }
+    }
+
+    @Test
+    void should_notStoreEncryptionKey_when_directPostOrDcApi() throws Exception {
+        AuthorizationRequestCreateResponse directPost = createAndCaptureRequest(DID_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST);
+        assertNull(directPost.getResponseEncryptionKid());
+        assertNull(directPost.getResponseEncryptionPrivateKey());
+        assertNull(directPost.getResponseEncryptionPublicJwk());
+
+        clearInvocations(mockAuthorizationRequestCreateResponseRepository);
+        service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null, minimalDcqlQuery(), false,
+                Constants.RESPONSE_MODE_DC_API), Optional.of("https://verify.example.com"));
+        ArgumentCaptor<AuthorizationRequestCreateResponse> captor =
+                ArgumentCaptor.forClass(AuthorizationRequestCreateResponse.class);
+        verify(mockAuthorizationRequestCreateResponseRepository, times(1)).save(captor.capture());
+        assertNull(captor.getValue().getResponseEncryptionKid());
+        assertNull(captor.getValue().getResponseEncryptionPrivateKey());
+        assertNull(captor.getValue().getResponseEncryptionPublicJwk());
+    }
+
+    @Test
+    void should_rejectDirectPostJwt_when_clientIdIsNotSigned() throws Exception {
+        // client_id -> prefix named in the error message (no ':' means pre-registered, OpenID4VP 1.0 Section 5.9)
+        java.util.Map<String, String> clientIdToPrefix = java.util.Map.of(
+                "test_client_id", "pre_registered",
+                "redirect_uri:https://verify.example.com/v1/verify/v2/vp-submission/direct-post", "redirect_uri");
+        clearInvocations(mockAuthorizationRequestCreateResponseRepository);
+        for (var entry : clientIdToPrefix.entrySet()) {
+            VPRequestCreateDto dto = new VPRequestCreateDto(entry.getKey(), "tx1", null, minimalDcqlQuery(), false,
+                    Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> service.createAuthorizationRequest(dto, Optional.empty()));
+
+            assertEquals(ErrorCode.DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID, ex.getErrorCode());
+            assertEquals("Response mode direct_post.jwt is not supported with client identifier prefix "
+                    + entry.getValue() + ". Supported: decentralized_identifier, x509_san_dns.", ex.getMessage());
+        }
+        verify(mockAuthorizationRequestCreateResponseRepository, never()).save(any());
+    }
+
+    @Test
+    void should_rejectUnknownResponseMode_withValueAndSupportedModesInMessage() throws Exception {
+        VPRequestCreateDto dto = new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null, minimalDcqlQuery(), false, "query");
+
+        VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                () -> service.createAuthorizationRequest(dto, Optional.empty()));
+
+        assertEquals(ErrorCode.INVALID_RESPONSE_MODE, ex.getErrorCode());
+        assertEquals("Unsupported response mode: query. Supported: direct_post, direct_post.jwt, dc_api.", ex.getMessage());
+        assertEquals("Unsupported response mode.", ErrorCode.INVALID_RESPONSE_MODE.getErrorMessage());
+    }
+
+    @Test
+    void should_stripLineBreaksAndTruncate_when_echoingClientIdPrefix() throws Exception {
+        String injected = "evil\r\nFAKE LOG LINE " + "x".repeat(100) + ":rest";
+        for (String mode : List.of(Constants.RESPONSE_MODE_DC_API, Constants.RESPONSE_MODE_DIRECT_POST_JWT)) {
+            VPRequestCreateDto dto = new VPRequestCreateDto(injected, "tx1", null, minimalDcqlQuery(), false, mode);
+
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> service.createAuthorizationRequest(dto, Optional.of("https://verify.example.com")));
+
+            assertFalse(ex.getMessage().contains("\r"), mode);
+            assertFalse(ex.getMessage().contains("\n"), mode);
+            assertTrue(ex.getMessage().contains("client identifier prefix evil__FAKE LOG LINE "), mode);
+            assertFalse(ex.getMessage().contains("x".repeat(33)), mode);
+        }
+    }
+
+    @Test
+    void should_stripLineBreaksAndTruncate_when_echoingUnknownResponseMode() throws Exception {
+        String injected = "query\r\nFAKE LOG LINE " + "x".repeat(100);
+        VPRequestCreateDto dto = new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null, minimalDcqlQuery(), false, injected);
+
+        VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                () -> service.createAuthorizationRequest(dto, Optional.empty()));
+
+        assertFalse(ex.getMessage().contains("\r"));
+        assertFalse(ex.getMessage().contains("\n"));
+        assertTrue(ex.getMessage().startsWith("Unsupported response mode: query__FAKE LOG LINE "));
+        assertFalse(ex.getMessage().contains("x".repeat(33)));
+    }
+
+    @Test
+    void should_rejectDirectPostJwt_when_wrappingKeyNotConfigured() throws Exception {
+        VerifiablePresentationRequestServiceImpl serviceWithoutWrappingKey = new VerifiablePresentationRequestServiceImpl(
+                mockAuthorizationRequestCreateResponseRepository,
+                mockVPSubmissionRepository,
+                mockKeyManagementService,
+                OBJECT_MAPPER,
+                mockDcqlValidator,
+                new DirectPostJwtKeyServiceImpl(new PrivateKeyWrapper(""), "A128GCM,A256GCM"));
+        serviceWithoutWrappingKey.verifyServiceBaseUrl = service.verifyServiceBaseUrl;
+        clearInvocations(mockAuthorizationRequestCreateResponseRepository);
+
+        DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class,
+                () -> serviceWithoutWrappingKey.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
+                        minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST_JWT), Optional.empty()));
+
+        assertEquals(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED, ex.getErrorCode());
+        verify(mockAuthorizationRequestCreateResponseRepository, never()).save(any());
+
+        // Other response modes keep working without a wrapping key.
+        when(mockAuthorizationRequestCreateResponseRepository.save(any(AuthorizationRequestCreateResponse.class)))
+                .thenReturn(null);
+        assertNotNull(serviceWithoutWrappingKey.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1",
+                null, minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST), Optional.empty()));
+    }
+
+    @Test
+    void should_failWithKeyGenerationFailed_when_savingEncryptionKeyFails() throws Exception {
+        when(mockAuthorizationRequestCreateResponseRepository.save(any(AuthorizationRequestCreateResponse.class)))
+                .thenThrow(new DataAccessResourceFailureException("DB down"));
+        try {
+            DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class,
+                    () -> service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
+                            minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST_JWT), Optional.empty()));
+            assertEquals(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED, ex.getErrorCode());
+
+            // direct_post keeps its existing behaviour: the original error is not replaced.
+            RuntimeException directPostEx = assertThrows(RuntimeException.class,
+                    () -> service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
+                            minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST), Optional.empty()));
+            assertEquals("DB down", directPostEx.getMessage());
+
+            // Only database errors are reported as a key failure; anything else is passed on as is.
+            when(mockAuthorizationRequestCreateResponseRepository.save(any(AuthorizationRequestCreateResponse.class)))
+                    .thenThrow(new IllegalStateException("not a database error"));
+            IllegalStateException otherEx = assertThrows(IllegalStateException.class,
+                    () -> service.createAuthorizationRequest(new VPRequestCreateDto(DID_CLIENT_ID, "tx1", null,
+                            minimalDcqlQuery(), false, Constants.RESPONSE_MODE_DIRECT_POST_JWT), Optional.empty()));
+            assertEquals("not a database error", otherEx.getMessage());
+        } finally {
+            // shared static mock: don't leak the thenThrow() stub into other tests
+            reset(mockAuthorizationRequestCreateResponseRepository);
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void getVPRequestJwt_DirectPostJwt_IncludesPublicJwksAndEncValuesInClientMetadata() throws Exception {
+        AuthorizationRequestCreateResponse saved = createAndCaptureRequest(DID_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+        when(mockAuthorizationRequestCreateResponseRepository.findById(saved.getRequestId())).thenReturn(Optional.of(saved));
+        when(mockKeyManagementService.getKeyPair()).thenReturn(new OctetKeyPairGenerator(Curve.Ed25519).generate());
+
+        var claims = SignedJWT.parse(service.getVPRequestJwt(saved.getRequestId())).getJWTClaimsSet();
+
+        assertEquals(Constants.RESPONSE_MODE_DIRECT_POST_JWT, claims.getStringClaim("response_mode"));
+        assertEquals("https://verify.example.com/v1/verify" + Constants.VP_DIRECT_POST_JWT_SUBMISSION_URI,
+                claims.getStringClaim("response_uri"));
+        assertEquals(saved.getRequestId(), claims.getStringClaim("state"));
+
+        java.util.Map<String, Object> clientMetadata = claims.getJSONObjectClaim("client_metadata");
+        assertNotNull(clientMetadata.get("vp_formats_supported"));
+        assertEquals(List.of("A128GCM", "A256GCM"), clientMetadata.get("encrypted_response_enc_values_supported"));
+        List<Object> keys = (List<Object>) ((java.util.Map<String, Object>) clientMetadata.get("jwks")).get("keys");
+        assertEquals(1, keys.size());
+        java.util.Map<String, Object> jwk = (java.util.Map<String, Object>) keys.get(0);
+        assertEquals("EC", jwk.get("kty"));
+        assertEquals("P-256", jwk.get("crv"));
+        assertEquals("enc", jwk.get("use"));
+        assertEquals("ECDH-ES", jwk.get("alg"));
+        assertEquals(saved.getResponseEncryptionKid(), jwk.get("kid"));
+        assertNotNull(jwk.get("x"));
+        assertNotNull(jwk.get("y"));
+        assertFalse(jwk.containsKey("d"), "private key material must never be sent");
+
+        // Fetching request_uri again returns the same public key.
+        var secondClaims = SignedJWT.parse(service.getVPRequestJwt(saved.getRequestId())).getJWTClaimsSet();
+        assertEquals(clientMetadata.get("jwks"), secondClaims.getJSONObjectClaim("client_metadata").get("jwks"));
+    }
+
+    @Test
+    void getVPRequestJwt_DirectPost_ClientMetadataUnchanged() throws Exception {
+        String requestId = "reqDirectPostClientMetadata";
+        AuthorizationRequestResponseDto authzDto = new AuthorizationRequestResponseDto(DID_CLIENT_ID,
+                DcqlTestFixtures.minimalDcqlDto(), null, "nonce", "https://resp.example/post", false, false,
+                Constants.RESPONSE_MODE_DIRECT_POST, null);
+        when(mockAuthorizationRequestCreateResponseRepository.findById(requestId)).thenReturn(Optional.of(
+                new AuthorizationRequestCreateResponse(requestId, "tx", authzDto, Instant.now().toEpochMilli() + 5000)));
+        when(mockKeyManagementService.getKeyPair()).thenReturn(new OctetKeyPairGenerator(Curve.Ed25519).generate());
+
+        var claims = SignedJWT.parse(service.getVPRequestJwt(requestId)).getJWTClaimsSet();
+
+        // Exactly what was sent before direct_post.jwt support: only vp_formats_supported, no null fields.
+        String algs = "[\"RS256\",\"ES256\",\"ES256K\",\"EdDSA\"]";
+        String sdJwt = "{\"sd-jwt_alg_values\":" + algs + ",\"kb-jwt_alg_values\":" + algs + "}";
+        assertEquals(
+                com.nimbusds.jose.util.JSONObjectUtils.parse("{\"vp_formats_supported\":{"
+                        + "\"ldp_vc\":{\"proof_type\":[\"Ed25519Signature2018\",\"Ed25519Signature2020\",\"RsaSignature2018\"]},"
+                        + "\"vc+sd-jwt\":" + sdJwt + ",\"dc+sd-jwt\":" + sdJwt + "}}"),
+                claims.getJSONObjectClaim("client_metadata"));
+    }
+
+    @Test
+    void getVPRequestJwt_DirectPostJwtWithoutStoredPublicKey_ThrowsJWTCreationException() throws Exception {
+        String requestId = "reqDirectPostJwtNoKey";
+        AuthorizationRequestResponseDto authzDto = new AuthorizationRequestResponseDto(DID_CLIENT_ID,
+                DcqlTestFixtures.minimalDcqlDto(), null, "nonce", "https://resp.example/post-jwt", false, false,
+                Constants.RESPONSE_MODE_DIRECT_POST_JWT, null);
+        when(mockAuthorizationRequestCreateResponseRepository.findById(requestId)).thenReturn(Optional.of(
+                new AuthorizationRequestCreateResponse(requestId, "tx", authzDto, Instant.now().toEpochMilli() + 5000)));
+
+        assertThrows(JWTCreationException.class, () -> service.getVPRequestJwt(requestId));
     }
 }

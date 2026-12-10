@@ -8,4 +8,5 @@ export type {
   DcqlCredentialMeta,
   DcqlTrustedAuthority,
   DcApiSubmissionData,
+  ResponseMode,
 } from './components/openid4vp-verification/OpenID4VPVerification.types';

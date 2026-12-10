@@ -43,6 +43,31 @@ public class AuthorizationRequestCreateResponseTest {
 
 
     @Test
+    public void testEncryptionKeyFields_andPrivateKeyExcludedFromToString() {
+        AuthorizationRequestCreateResponse response = new AuthorizationRequestCreateResponse(
+                "request123", "transaction456", mockAuthorizationDetails, 0L,
+                "kid-1", "wrapped-private-key", "{\"kty\":\"EC\"}");
+
+        assertEquals("kid-1", response.getResponseEncryptionKid());
+        assertEquals("wrapped-private-key", response.getResponseEncryptionPrivateKey());
+        assertEquals("{\"kty\":\"EC\"}", response.getResponseEncryptionPublicJwk());
+        assertFalse(response.toString().contains("wrapped-private-key"));
+
+        response.setResponseEncryptionPrivateKey(null);
+        assertNull(response.getResponseEncryptionPrivateKey());
+    }
+
+    @Test
+    public void testFourArgConstructor_leavesEncryptionKeyFieldsNull() {
+        AuthorizationRequestCreateResponse response = new AuthorizationRequestCreateResponse(
+                "request123", "transaction456", mockAuthorizationDetails, 0L);
+
+        assertNull(response.getResponseEncryptionKid());
+        assertNull(response.getResponseEncryptionPrivateKey());
+        assertNull(response.getResponseEncryptionPublicJwk());
+    }
+
+    @Test
     public void testSerializable() {
         String requestId = "request123";
         String transactionId = "transaction456";

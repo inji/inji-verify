@@ -10,6 +10,7 @@ import io.inji.verify.dto.authorizationrequest.VPRequestResponseDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.dto.core.ErrorDto;
 import io.inji.verify.enums.ErrorCode;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.VPRequestNotFoundException;
 import io.inji.verify.exception.VPRequestValidationException;
 import io.inji.verify.services.VerifiablePresentationRequestService;
@@ -128,6 +129,12 @@ public class VPRequestController {
         ErrorCode errorCode = e.getErrorCode();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorDto(errorCode.getErrorCode(), e.getMessage()));
+    }
+
+    @ExceptionHandler(DirectPostJwtKeyException.class)
+    public ResponseEntity<ErrorDto> handleDirectPostJwtKeyException(DirectPostJwtKeyException e) {
+        log.error("Response encryption error: {}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ErrorDto(e.getErrorCode()));
     }
 
     @ExceptionHandler(VPRequestNotFoundException.class)

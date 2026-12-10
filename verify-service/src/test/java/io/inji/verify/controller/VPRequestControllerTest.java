@@ -11,6 +11,8 @@ import io.inji.verify.dto.authorizationrequest.VPRequestCreateDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestResponseDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.dto.core.ErrorDto;
+import io.inji.verify.enums.ErrorCode;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.VPRequestValidationException;
 import org.springframework.core.MethodParameter;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -466,6 +468,43 @@ public class VPRequestControllerTest {
         assertFalse(body.getErrorCode().isBlank());
         assertNotNull(body.getErrorMessage());
         assertFalse(body.getErrorMessage().isBlank());
+    }
+
+    @Test
+    void should_return500_when_encryptionKeyCannotBePrepared() throws Exception {
+        for (ErrorCode errorCode : List.of(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED,
+                ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED)) {
+            doThrow(new DirectPostJwtKeyException(errorCode))
+                    .when(verifiablePresentationRequestService).createAuthorizationRequest(any(), any());
+
+            mockMvc.perform(post("/v2/vp-request")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(validVpRequestJson()))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(result -> {
+                        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+                        assertEquals(errorCode.getErrorCode(), body.get("errorCode").asText());
+                        assertEquals(errorCode.getErrorMessage(), body.get("errorMessage").asText());
+                    });
+        }
+    }
+
+    @Test
+    void should_return400WithDetailedMessage_when_directPostJwtRequiresSignedClientId() throws Exception {
+        String message = "Response mode direct_post.jwt is not supported with client identifier prefix pre_registered."
+                + " Supported: decentralized_identifier, x509_san_dns.";
+        when(verifiablePresentationRequestService.createAuthorizationRequest(any(), any()))
+                .thenThrow(new VPRequestValidationException(ErrorCode.DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID, message));
+
+        mockMvc.perform(post("/v2/vp-session-request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validVpSessionRequestJson()))
+                .andExpect(status().isBadRequest())
+                .andExpect(result -> {
+                    JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+                    assertEquals("invalid_request", body.get("errorCode").asText());
+                    assertEquals(message, body.get("errorMessage").asText());
+                });
     }
 
 }

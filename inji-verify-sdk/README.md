@@ -123,7 +123,7 @@ function MyApp() {
 }
 ```
 
-For Digital Credentials API verification, set `enableDcApi={true}` with a signed-request `clientId` (`decentralized_identifier:…` or `x509_san_dns:…`) and omit `webWalletBaseUrl`. When `isSameDeviceFlowEnabled={true}`, the browser mediates wallet selection through the Digital Credentials API and may display its own QR for cross-device presentation on supported desktop browsers. When `isSameDeviceFlowEnabled={false}`, the SDK uses its OpenID4VP QR with `direct_post`. See [Digital Credentials API (DC API)](#4-digital-credentials-api-dc-api).
+For Digital Credentials API verification, set `responseMode="dc_api"` with a signed-request `clientId` (`decentralized_identifier:…` or `x509_san_dns:…`) and omit `webWalletBaseUrl`. When `isSameDeviceFlowEnabled={true}`, the browser mediates wallet selection through the Digital Credentials API and may display its own QR for cross-device presentation on supported desktop browsers. When `isSameDeviceFlowEnabled={false}`, the SDK uses its OpenID4VP QR with `direct_post`. See [Digital Credentials API (DC API)](#4-digital-credentials-api-dc-api).
 
 ## Verification Response
 
@@ -321,7 +321,7 @@ If `summariseResults = false`, the response will be:
 | `claims`                       | object  | Includes all claims from credentialSubject                          |
 
 ### Option B: OpenID4VP Verification
-OpenID4VPVerification Component verifies Verifiable Presentations securely using OpenID4VP standards for both cross-device and same-device flows. Same-device presentation can use a native wallet deep link, a web wallet redirect, or the [W3C Digital Credentials API](https://www.w3.org/TR/digital-credentials/) (`enableDcApi`).
+OpenID4VPVerification Component verifies Verifiable Presentations securely using OpenID4VP standards for both cross-device and same-device flows. Same-device presentation can use a native wallet deep link, a web wallet redirect, or the [W3C Digital Credentials API](https://www.w3.org/TR/digital-credentials/) (`responseMode="dc_api"`).
 
 **Perfect for:** Integrating with digital wallets (like mobile ID apps) and browser-mediated credential sharing
 
@@ -490,7 +490,7 @@ sequenceDiagram
 > When `webWalletBaseUrl` is configured, the SDK redirects to that web wallet.
 > In the absence of `webWalletBaseUrl`, the SDK falls back to a deep link to launch a native wallet if one is installed (mobile), unless DC API is enabled and supported (see below).
 >
-> `enableDcApi` and `webWalletBaseUrl` are **mutually exclusive** — setting both throws an error.
+> `responseMode="dc_api"` and `webWalletBaseUrl` are **mutually exclusive** — setting both throws an error.
 
 #### 4. Digital Credentials API (DC API)
 
@@ -498,12 +498,12 @@ Used when verification runs in a browser that supports the W3C Digital Credentia
 
 **Requirements:**
 - `isSameDeviceFlowEnabled={true}` (default) — required for the SDK to enter the DC API path
-- `enableDcApi={true}`
+- `responseMode="dc_api"`
 - Do **not** set `webWalletBaseUrl`
 - `clientId` must use a signed-request scheme: `decentralized_identifier:…` or `x509_san_dns:…`
 - Browser must support Digital Credentials API with protocol `openid4vp-v1-signed` (Chrome 144.0.7559.59+ on Linux/Windows, or 144.0.7559.60+ on macOS; see CVE-2026-0904)
 
-If DC API is enabled but unsupported at runtime (browser or `clientId`), the SDK falls back to the deep-link / native-wallet path. On mobile, this can launch a native wallet without `webWalletBaseUrl` and without surfacing an error. On desktop, disable `enableDcApi` and configure `webWalletBaseUrl` to use the web-wallet / deep-link flow (otherwise the SDK reports `MISSING_WEB_WALLET_BASE_URL`). `enableDcApi` and `webWalletBaseUrl` cannot be enabled together.
+If DC API is requested but unsupported at runtime (browser or `clientId`), the SDK falls back to the deep-link / native-wallet path with `response_mode=direct_post`. On mobile, this can launch a native wallet without `webWalletBaseUrl` and without surfacing an error. On desktop, use another `responseMode` and configure `webWalletBaseUrl` to use the web-wallet / deep-link flow (otherwise the SDK reports `MISSING_WEB_WALLET_BASE_URL`). `responseMode="dc_api"` and `webWalletBaseUrl` cannot be used together.
 
 ```javascript
 import { OpenID4VPVerification } from "@injistack/react-inji-verify-sdk";
@@ -522,7 +522,7 @@ export default function VerifyWithDcApi() {
                 }]
             }}
             isSameDeviceFlowEnabled={true}
-            enableDcApi={true}
+            responseMode="dc_api"
             // Optional: timeout for JWT fetch + navigator.credentials.get (default 300000 ms)
             // dcApiTimeoutMs={300000}
             onVPProcessed={(result) => {
@@ -581,9 +581,9 @@ sequenceDiagram
 
 > **NOTE**
 >
-> With `enableDcApi`, the browser mediates **same-device** wallet selection through the Digital Credentials API (`processDcAPIFlow()` runs only when `isSameDeviceFlowEnabled` is true).
+> With `responseMode="dc_api"`, the browser mediates **same-device** wallet selection through the Digital Credentials API (`processDcAPIFlow()` runs only when `isSameDeviceFlowEnabled` is true).
 >
-> Cross-device presentation uses the SDK OpenID4VP QR (`isSameDeviceFlowEnabled={false}`, `response_mode=direct_post`). That is a separate flow from DC API.
+> Cross-device presentation uses the SDK OpenID4VP QR (`isSameDeviceFlowEnabled={false}`). With `responseMode="dc_api"` that QR uses `response_mode=direct_post`. That is a separate flow from DC API.
 >
 > Audience checks for DC API use `origin:…` (from the verifier page origin) instead of `clientId`.
 
@@ -801,9 +801,9 @@ dcqlQuery={{
 | `onVPReceived`            | function | -              | Get transaction ID only                   |
 | `onQrCodeExpired`         | function | -              | Handle QR code / authorization request expiration |
 | `isSameDeviceFlowEnabled` | boolean  | true           | Enable same-device flow (optional)        |
-| `enableDcApi`             | boolean  | false          | Use W3C Digital Credentials API (`response_mode=dc_api`). Mutually exclusive with `webWalletBaseUrl`. Requires signed-request `clientId` (`decentralized_identifier:` or `x509_san_dns:`). On mobile native-wallet paths, unsupported DC API can fall back to deep-link without surfacing an error. On desktop, disable `enableDcApi` and configure `webWalletBaseUrl` to use the deep-link flow |
+| `responseMode`            | `"direct_post"` \| `"direct_post.jwt"` \| `"dc_api"` | `"direct_post"` | OpenID4VP `response_mode`; decides the flow. `direct_post`: plain wallet response. `direct_post.jwt`: the wallet encrypts its response (OpenID4VP 1.0 Section 8.3); requires a signed-request `clientId` (`decentralized_identifier:` or `x509_san_dns:`), otherwise `onError` is called with `DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID` and no request is created. `dc_api`: same-device W3C Digital Credentials API when the browser and `clientId` support it; otherwise, and always for the cross-device QR, falls back to `direct_post`. The same-device fallback has no error on mobile, but on desktop without `webWalletBaseUrl` it reports `MISSING_WEB_WALLET_BASE_URL`. `dc_api` is mutually exclusive with `webWalletBaseUrl`. The QR / deep-link content does not change |
 | `dcApiTimeoutMs`          | number   | 300000         | Timeout (ms) for DC API JWT fetch and `navigator.credentials.get` |
-| `webWalletBaseUrl`        | string   | -              | Base URL of a web wallet. Mutually exclusive with `enableDcApi` |
+| `webWalletBaseUrl`        | string   | -              | Base URL of a web wallet. Mutually exclusive with `responseMode="dc_api"` |
 | `qrCodeStyles`            | object   | -              | Customize QR code appearance              |
 | `vpVerificationRequest`   | object   | -              | contains request body for VP Verification |
 
@@ -812,4 +812,6 @@ dcqlQuery={{
 - **React Only:** Won't work with Angular, Vue, or React Native
 - **Backend Required:** You must have a verification service running
 - **DCQL only:** `presentationDefinition` / `presentationDefinitionId` are not supported
-- **DC API (`enableDcApi`):** Requires a signed-request `clientId` and a capable browser; cannot be combined with `webWalletBaseUrl`. Mediates same-device wallet selection via the Digital Credentials API. Cross-device presentation uses the SDK OpenID4VP QR path (`isSameDeviceFlowEnabled={false}`, `direct_post`)
+- **DC API (`responseMode="dc_api"`):** Requires a signed-request `clientId` and a capable browser; cannot be combined with `webWalletBaseUrl`. Mediates same-device wallet selection via the Digital Credentials API. Cross-device presentation uses the SDK OpenID4VP QR path (`isSameDeviceFlowEnabled={false}`) with `direct_post`
+- **Encrypted response (`responseMode="direct_post.jwt"`):** Requires a signed-request `clientId`, and the verifier backend must have response encryption configured (`inji.verify.response-encryption.wrapping-key`)
+- **Breaking change in `1.0.0-dev.14`:** the `enableDcApi` prop was removed. `responseMode` is the only flow input: replace `enableDcApi={true}` with `responseMode="dc_api"`, and drop `enableDcApi={false}`. The fallback to `direct_post` when the browser has no DC API support is unchanged
