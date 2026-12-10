@@ -467,4 +467,3 @@ istio:
   gateways:
     - istio-system/internal
   prefix: "/v1/verify"
-
