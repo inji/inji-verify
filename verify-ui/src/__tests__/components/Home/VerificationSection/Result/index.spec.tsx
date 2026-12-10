@@ -1,9 +1,11 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import Result from "../../../../../components/Home/VerificationSection/Result";
+import { useAppDispatch } from "../../../../../redux/hooks";
 import { useVerificationFlowSelector } from "../../../../../redux/features/verification/verification.selector";
 import { VerificationResult } from "../../../../../types/data-types";
 import { extractMdocDisplayClaims, isMsoMdoc } from "../../../../../utils/cborUtils";
+import { decodeSdJwtToken } from "../../../../../utils/decodeSdJwt";
 
 jest.mock("iso-639-3", () => ({
     iso6393: [],
@@ -20,6 +22,10 @@ jest.mock("react-i18next", () => ({
 jest.mock("../../../../../redux/features/verification/verification.selector", () => ({
         useVerificationFlowSelector: jest.fn(),
     }));
+
+jest.mock("../../../../../utils/decodeSdJwt", () => ({
+    decodeSdJwtToken: jest.fn(),
+}));
 
 jest.mock("../../../../../utils/cborUtils", () => ({
     isCWT: () => false,
@@ -41,7 +47,7 @@ jest.mock(
                     "data-family-name": vc?.["org.iso.18013.5.1"]?.family_name,
                     "data-claim-keys": Object.keys(vc ?? {}).join(","),
                     "data-is-mdoc": String(Boolean(isMdoc)),
-                }),
+                }, vc?.id),
         };
     }
 );
@@ -52,12 +58,16 @@ jest.mock(
         const React = require("react");
         return {
             __esModule: true,
-            default: ({ vcType, isMdoc }: { vcType: string; isMdoc?: boolean }) =>
+            default: ({ vc, vcType, isMdoc }: {
+                vc?: Record<string, any>;
+                vcType: string;
+                isMdoc?: boolean;
+            }) =>
                 React.createElement("div", {
                     "data-testid": "vc-detail-modal-mock",
                     "data-vc-type": vcType,
                     "data-is-mdoc": String(Boolean(isMdoc)),
-                }),
+                }, vc?.id),
         };
     }
 );
@@ -100,8 +110,11 @@ const workingVc: any = {
 };
 
 describe("Vc Result", () => {
+  const mockDispatch = jest.fn();
+
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
+    jest.mocked(useAppDispatch).mockReturnValue(mockDispatch);
   });
 
   test("VC Verification Successful", () => {
@@ -148,5 +161,27 @@ describe("Vc Result", () => {
     const message = container.querySelector("#vc-result-display-message");
     expect(message).toBeInTheDocument();
     expect(message?.textContent).toBeTruthy();
+  });
+
+  test("clears the previous credential when a new SD-JWT cannot be decoded", async () => {
+    mockVerificationSelector({ vc: workingVc, vcStatus: "SUCCESS" });
+    const { container, rerender } = render(<Result />);
+
+    expect(container).toHaveTextContent(workingVc.id);
+
+    (decodeSdJwtToken as jest.Mock).mockRejectedValue(
+      new Error("SD-JWT decode failed")
+    );
+    mockVerificationSelector({
+      vc: "invalid-token",
+      vcStatus: "SUCCESS",
+    });
+    rerender(<Result />);
+
+    await waitFor(() => {
+      expect(container.querySelector("[data-testid='vc-detail-view-mock']")).not.toBeInTheDocument();
+      expect(container.querySelector("[data-testid='vc-detail-modal-mock']")).not.toBeInTheDocument();
+      expect(container).not.toHaveTextContent(workingVc.id);
+    });
   });
 });
