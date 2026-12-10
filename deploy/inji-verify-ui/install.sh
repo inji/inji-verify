@@ -88,6 +88,16 @@ function installing_inji-verify-ui() {
     fi
   done
 
+  while true; do
+    read -p "Enable ENABLE_DIRECT_POST_JWT? (true/false) [default: false]: " ENABLE_DIRECT_POST_JWT
+    ENABLE_DIRECT_POST_JWT=${ENABLE_DIRECT_POST_JWT:-false}
+    if [[ "$ENABLE_DIRECT_POST_JWT" == "true" || "$ENABLE_DIRECT_POST_JWT" == "false" ]]; then
+      break
+    else
+      echo "Invalid input. Please enter 'true' or 'false'."
+    fi
+  done
+
   read -p "CLIENT_ID_X509 [default: x509_san_dns:test.example.com]: " CLIENT_ID_X509
   CLIENT_ID_X509=${CLIENT_ID_X509:-x509_san_dns:test.example.com}
 
@@ -102,6 +112,8 @@ function installing_inji-verify-ui() {
   --set-string extraEnvVars[1].value="${ENABLE_DC_API}" \
   --set extraEnvVars[2].name=CLIENT_ID_X509 \
   --set-string extraEnvVars[2].value="${CLIENT_ID_X509}" \
+  --set extraEnvVars[3].name=ENABLE_DIRECT_POST_JWT \
+  --set-string extraEnvVars[3].value="${ENABLE_DIRECT_POST_JWT}" \
   --set-string walletBaseUrl="$WALLET_BASE_URL" \
   --version $CHART_VERSION
 

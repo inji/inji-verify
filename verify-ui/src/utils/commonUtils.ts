@@ -342,6 +342,60 @@ export const getCredentialType = (credential: any): string => {
 
 export const getClientId = () => globalThis._env_?.CLIENT_ID;
 
+/** client_id prefixes whose OpenID4VP requests are signed (sent by request_uri). */
+export const SIGNED_CLIENT_ID_PREFIXES = ["decentralized_identifier", "x509_san_dns"] as const;
+
+export const isSignedRequestScheme = (clientId?: string): boolean =>
+  typeof clientId === "string" &&
+  SIGNED_CLIENT_ID_PREFIXES.some((prefix) => clientId.startsWith(`${prefix}:`));
+
+/**
+ * client_id for an OpenID4VP request. Several claims always use CLIENT_ID_DID; a single claim
+ * uses the client_id for its configured `clientIdPrefix` (CLIENT_ID_DID by default).
+ */
+export const getVpClientId = (isSingleVc: boolean, clientIdPrefix?: string): string => {
+  if (!isSingleVc) {
+    return globalThis._env_.CLIENT_ID_DID;
+  }
+  if (clientIdPrefix === "pre_registered") {
+    return globalThis._env_.CLIENT_ID;
+  }
+  if (clientIdPrefix === "x509_san_dns") {
+    return globalThis._env_.CLIENT_ID_X509;
+  }
+  return globalThis._env_.CLIENT_ID_DID;
+};
+
+export type ResponseMode = "direct_post" | "direct_post.jwt" | "dc_api";
+
+/**
+ * OpenID4VP response_mode to pass to the SDK, checked in this order:
+ * 1. Same-device, ENABLE_DC_API "true" and no web wallet selected: `dc_api`. The SDK checks
+ *    browser support and falls back to `direct_post` itself.
+ * 2. ENABLE_DIRECT_POST_JWT "true" and a signed client_id: `direct_post.jwt` (encrypted wallet
+ *    response). An unsigned (pre_registered) client_id can't carry the encryption key, so it
+ *    stays on `direct_post`.
+ * 3. Otherwise `direct_post`.
+ */
+export const getResponseMode = (
+  clientId: string | undefined,
+  isSameDevice: boolean,
+  webWalletBaseUrl?: string
+): ResponseMode => {
+  if (isSameDevice && globalThis._env_?.ENABLE_DC_API === "true" && !webWalletBaseUrl) {
+    return "dc_api";
+  }
+  if (globalThis._env_?.ENABLE_DIRECT_POST_JWT === "true") {
+    if (isSignedRequestScheme(clientId)) {
+      return "direct_post.jwt";
+    }
+    console.info(
+      `ENABLE_DIRECT_POST_JWT is true, but client_id "${clientId}" is not signed (pre_registered); using direct_post.`
+    );
+  }
+  return "direct_post";
+};
+
 export const isVPSubmissionSupported = () => {
   const value = globalThis._env_?.VP_SUBMISSION_SUPPORTED;
   return value?.toLowerCase() === "true";

@@ -239,15 +239,23 @@ updateStrategy:
 ## extraEnvVars:
 ##   - name: FOO
 ##     value: "bar"
-## VP_SUBMISSION_SUPPORTED, ENABLE_DC_API, and CLIENT_ID_X509 are typically set at
+## VP_SUBMISSION_SUPPORTED, ENABLE_DC_API, ENABLE_DIRECT_POST_JWT and CLIENT_ID_X509 are typically set at
 ## install time (see deploy/inji-verify-ui/install.sh). Same pattern: Helm extraEnvVars
 ## on the UI deployment (not inji-stack-config / Rancher ConfigMap keys).
 ##
+## ENABLE_DC_API and ENABLE_DIRECT_POST_JWT can both be "true": same-device without a web wallet
+## uses dc_api, everything else uses direct_post.jwt. With both "false" the response mode is direct_post.
 extraEnvVars:
+  ## "true" uses response_mode=dc_api (W3C Digital Credentials API) on same-device when no web
+  ## wallet is selected; the SDK falls back to direct_post if the browser doesn't support it.
   - name: ENABLE_DC_API
     value: "false"
   - name: CLIENT_ID_X509
     value: "x509_san_dns:test.example.com"
+  ## "true" requests an encrypted wallet response (OpenID4VP response_mode=direct_post.jwt)
+  ## for signed client_ids. Needs the verify-service response encryption wrapping key.
+  - name: ENABLE_DIRECT_POST_JWT
+    value: "false"
 
 ## ConfigMap with extra environment variables
 ##

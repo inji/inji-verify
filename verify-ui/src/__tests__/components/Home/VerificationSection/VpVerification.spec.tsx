@@ -67,7 +67,7 @@ jest.mock("@injistack/react-inji-verify-sdk", () => {
                 {
                     "data-testid": "openid-verification-sdk",
                     "data-client-id": props.clientId,
-                    "data-enable-dc-api": String(!!props.enableDcApi),
+                    "data-response-mode": props.responseMode,
                     "data-web-wallet-base-url": props.webWalletBaseUrl ?? "",
                     onClick: () => {
                         props.onVPProcessed?.([
@@ -189,7 +189,7 @@ describe("VpVerification Component", () => {
         expect(screen.getByTestId("openid-verification-sdk")).toBeInTheDocument();
     });
 
-    test("disables enableDcApi when a web wallet base URL is selected", () => {
+    test("passes responseMode direct_post when a web wallet base URL is selected", () => {
         Object.assign((globalThis as any)._env_, { ENABLE_DC_API: "true" });
         mockState({
             flowType: "sameDevice",
@@ -197,14 +197,14 @@ describe("VpVerification Component", () => {
         });
         render(<VpVerification />);
         const sdk = screen.getByTestId("openid-verification-sdk");
-        expect(sdk).toHaveAttribute("data-enable-dc-api", "false");
+        expect(sdk).toHaveAttribute("data-response-mode", "direct_post");
         expect(sdk).toHaveAttribute(
             "data-web-wallet-base-url",
             "https://wallet.example.org"
         );
     });
 
-    test("enables enableDcApi on same-device when no web wallet is selected", () => {
+    test("passes responseMode dc_api on same-device when no web wallet is selected", () => {
         Object.assign((globalThis as any)._env_, { ENABLE_DC_API: "true" });
         mockState({
             flowType: "sameDevice",
@@ -212,8 +212,28 @@ describe("VpVerification Component", () => {
         });
         render(<VpVerification />);
         expect(screen.getByTestId("openid-verification-sdk")).toHaveAttribute(
-            "data-enable-dc-api",
-            "true"
+            "data-response-mode",
+            "dc_api"
+        );
+    });
+
+    test("passes responseMode direct_post on cross-device even when ENABLE_DC_API is true", () => {
+        Object.assign((globalThis as any)._env_, { ENABLE_DC_API: "true" });
+        mockState({ flowType: "crossDevice" });
+        render(<VpVerification />);
+        expect(screen.getByTestId("openid-verification-sdk")).toHaveAttribute(
+            "data-response-mode",
+            "direct_post"
+        );
+    });
+
+    test("passes responseMode direct_post.jwt on cross-device when ENABLE_DIRECT_POST_JWT is true", () => {
+        Object.assign((globalThis as any)._env_, { ENABLE_DIRECT_POST_JWT: "true" });
+        mockState({ flowType: "crossDevice" });
+        render(<VpVerification />);
+        expect(screen.getByTestId("openid-verification-sdk")).toHaveAttribute(
+            "data-response-mode",
+            "direct_post.jwt"
         );
     });
 
