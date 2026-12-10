@@ -1,5 +1,8 @@
 package io.inji.verify.utils;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.core.JsonParser;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWEAlgorithm;
@@ -34,6 +37,7 @@ import io.inji.verify.shared.Constants;
 import java.time.Instant;
 
 
+import java.io.IOException;
 import java.text.ParseException;
 import java.util.List;
 import java.util.Map;
@@ -127,6 +131,7 @@ public class DirectPostJwtResponseDecoder {
         try {
             jwe.decrypt(new ECDHDecrypter(ECKey.parse(unwrappedPrivateJwk)));
             plaintext = jwe.getPayload().toString();
+            rejectDuplicateMembers(plaintext);
             payload = jwe.getPayload().toJSONObject();
         } catch (JOSEException | ParseException e) {
             throw new InvalidDirectPostJwtResponseException("response decryption failed", e);
@@ -290,6 +295,32 @@ public class DirectPostJwtResponseDecoder {
     private static UnsupportedResponseEncryptionException unsupported(String param) {
         log.warn("Refused direct_post.jwt response: JWE header parameter not allowed ({})", param);
         return new UnsupportedResponseEncryptionException("JWE header not allowed: " + param);
+    }
+
+    /**
+     * Scans a JSON-object plaintext for duplicate member names at any nesting depth, before it is
+     * turned into a map (which would silently keep only the last value). Non-object or malformed
+     * plaintext is left for the caller's existing handling.
+     */
+    private static void rejectDuplicateMembers(String plaintext) {
+        if (!plaintext.stripLeading().startsWith("{")) {
+            return;
+        }
+        JsonFactory factory = new JsonFactory().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+        try (JsonParser parser = factory.createParser(plaintext)) {
+            while (parser.nextToken() != null) {
+                // walk every token so nested objects are checked too
+            }
+        } catch (JsonParseException e) {
+            String message = e.getOriginalMessage();
+            if (message != null && message.startsWith("Duplicate field")) {
+                log.warn("Refused direct_post.jwt response: duplicate member in payload");
+                throw new InvalidDirectPostJwtResponseException("decrypted response payload has duplicate members", e);
+            }
+            // Other syntax errors are handled by the normal "not a JSON object" path.
+        } catch (IOException e) {
+            throw new InvalidDirectPostJwtResponseException("response payload could not be parsed", e);
+        }
     }
 
     private static boolean looksLikeCompactJws(String payload) {
