@@ -3149,7 +3149,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void allArgsConstructor_setsEncryptionFields() {
             AuthorizationRequestCreateResponse model =
-                    new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key");
+                    new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
 
             assertEquals("kid-1", model.getResponseEncryptionKid());
             assertEquals("wrapped-key", model.getResponseEncryptionPrivateKey());
@@ -3158,7 +3158,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void setResponseEncryptionPrivateKey_updatesAndClearsKey() {
             AuthorizationRequestCreateResponse model =
-                    new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key");
+                    new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
 
             model.setResponseEncryptionPrivateKey("rotated");
             assertEquals("rotated", model.getResponseEncryptionPrivateKey());
@@ -3180,7 +3180,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     "https://verifier.example.com", null, null, "nonce", "https://resp.example/post",
                     false, false, mode, null);
             return new AuthorizationRequestCreateResponse(STATE, "tx", details,
-                    Instant.now().toEpochMilli() + 60_000, "kid-1", "wrapped-key");
+                    Instant.now().toEpochMilli() + 60_000, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
         }
 
         private void stubActiveRequest(AuthorizationRequestCreateResponse request) {
@@ -3353,7 +3353,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     false, false, storedMode,
                     Constants.RESPONSE_MODE_DC_API.equals(storedMode) ? List.of(DC_API_ORIGIN) : null);
             AuthorizationRequestCreateResponse request = new AuthorizationRequestCreateResponse(
-                    STATE, "tx", details, Instant.now().toEpochMilli() + 60_000, "kid-1", "wrapped-key");
+                    STATE, "tx", details, Instant.now().toEpochMilli() + 60_000, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
             when(authorizationRequestCreateResponseRepository.findById(STATE)).thenReturn(Optional.of(request));
             when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE))
                     .thenReturn(new VPRequestStatusDto(
