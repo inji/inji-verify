@@ -111,6 +111,7 @@ public enum ErrorCode {
     RESPONSE_ENCRYPTION_KEY_UNAVAILABLE("RESPONSE_ENCRYPTION_KEY_UNAVAILABLE", "The response encryption key for this request is unavailable."),
     STATE_MISMATCH("invalid_request", "The state in the encrypted response does not match the VP request."),
     RESPONSE_TOO_LARGE("invalid_request", "Request body exceeds the maximum allowed response size."),
+    INVALID_FORM_ENCODING("invalid_request", "Request parameters contain malformed percent-encoding."),
     SIGNED_RESPONSE_NOT_ALLOWED("SIGNED_RESPONSE_NOT_ALLOWED", "Signed responses are not allowed; the response must be an unsigned, encrypted JWE."),
     INVALID_ENCRYPTED_RESPONSE("INVALID_ENCRYPTED_RESPONSE", "The response is not a valid JWE or could not be decrypted."),
     UNSUPPORTED_RESPONSE_ENCRYPTION("UNSUPPORTED_RESPONSE_ENCRYPTION", "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).");
