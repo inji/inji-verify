@@ -16,4 +16,5 @@ CLIENT_ID_DID: "decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.n
 CLIENT_ID_X509: "x509_san_dns:test.example.com",
 DISPLAY_TIMEOUT: "120000",
 ENABLE_DC_API: "false",
+ENABLE_DIRECT_POST_JWT: "false",
 }

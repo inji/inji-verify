@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { QrIcon } from "../../../utils/theme-utils";
 import { useVerifyFlowSelector } from "../../../redux/features/verification/verification.selector";
 import Loader from "../../commons/Loader";
@@ -18,7 +18,7 @@ import { OpenID4VPVerification } from "@injistack/react-inji-verify-sdk";
 import { Button } from "./commons/Button";
 import { useTranslation } from "react-i18next";
 import {decodeSdJwtToken} from "../../../utils/decodeSdJwt";
-import {vpVerificationRequest} from "../../../utils/commonUtils";
+import {getResponseMode, getVpClientId, vpVerificationRequest} from "../../../utils/commonUtils";
 
 const DisplayActiveStep = () => {
   const { t } = useTranslation("Verify");
@@ -117,19 +117,12 @@ const DisplayActiveStep = () => {
     }));
   };
 
-  const getClientId = () => {
-    if (!isSingleVc) {
-      return globalThis._env_.CLIENT_ID_DID;
-    }
-    const prefix = selectedCredentials[0]?.clientIdPrefix;
-    if (prefix === "pre_registered") {
-      return globalThis._env_.CLIENT_ID;
-    }
-    if (prefix === "x509_san_dns") {
-      return globalThis._env_.CLIENT_ID_X509;
-    }
-    return globalThis._env_.CLIENT_ID_DID;
-  }
+  const clientId = getVpClientId(isSingleVc, selectedCredentials[0]?.clientIdPrefix);
+  // Only the SDK instance for the current flow is rendered, so compute just that mode.
+  const responseMode = useMemo(
+    () => getResponseMode(clientId, flowType === "sameDevice", selectedWalletBaseUrl),
+    [clientId, flowType, selectedWalletBaseUrl]
+  );
 
   useEffect(() => {
 
@@ -209,7 +202,8 @@ const DisplayActiveStep = () => {
                   onQrCodeExpired={handleOnQrExpired}
                   onError={handleOnError}
                   qrCodeStyles={{ size: qrSize }}
-                  clientId={getClientId()}
+                  clientId={clientId}
+                  responseMode={responseMode}
                   isSameDeviceFlowEnabled={false}
                   vpVerificationRequest={vpVerificationRequest}
                 />
@@ -242,12 +236,12 @@ const DisplayActiveStep = () => {
                   key={`${flowType}-${sdkInstanceKey}`}
                   triggerElement={ <QrIcon id="OpenID4VPVerification_trigger" className="w-[78px] lg:w-[100px]" aria-disabled={(dcqlQuery?.credentials?.length ?? 0) === 0 } /> }
                   verifyServiceUrl={globalThis.location.origin + globalThis._env_.VERIFY_SERVICE_API_URL}
-                  enableDcApi={globalThis._env_.ENABLE_DC_API === "true" && !selectedWalletBaseUrl}
                   dcqlQuery={dcqlQuery}
                   onVPProcessed={handleOnVpProcessed}
                   onQrCodeExpired={handleOnQrExpired}
                   onError={handleOnError}
-                  clientId={getClientId()}
+                  clientId={clientId}
+                  responseMode={responseMode}
                   webWalletBaseUrl={selectedWalletBaseUrl}
                   vpVerificationRequest={vpVerificationRequest}
                 />

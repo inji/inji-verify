@@ -37,6 +37,15 @@ Configuration is passed via the `.env` file inside the **verify-ui** folder. At 
 
 For a full description of all environment variables see [docs/technical_docs/Inji_Verify_API_Overview.md](../docs/technical_docs/Inji_Verify_API_Overview.md).
 
+OpenID4VP settings (`true` / `false`):
+
+| Setting | Default | Description |
+|---|---|---|
+| `ENABLE_DC_API` | `false` | `true` lets same-device verification use the W3C Digital Credentials API (`response_mode=dc_api`) when no web wallet is selected. If the browser doesn't support it, the SDK falls back to `direct_post`. |
+| `ENABLE_DIRECT_POST_JWT` | `false` | `true` asks the wallet to encrypt its response (OpenID4VP 1.0 `response_mode=direct_post.jwt`) for cross-device requests, and for same-device requests that don't use the DC API. Applies only to signed client IDs (`decentralized_identifier:` / `x509_san_dns:`); a single `pre_registered` claim still uses `direct_post`. verify-service must have response encryption configured (`inji.verify.response-encryption.wrapping-key`). |
+
+Both can be `true`: same-device without a web wallet uses `dc_api`; cross-device and web-wallet requests use `direct_post.jwt`. With both `false`, `direct_post` is used.
+
 ---
 
 # Developer Setup:
