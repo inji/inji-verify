@@ -81,7 +81,17 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
             rejectTooLarge(response);
             return;
         }
-        chain.doFilter(new CachedBodyRequest(request, body), response);
+        CachedBodyRequest wrapped = new CachedBodyRequest(request, body);
+        try {
+            // Parse once up front so malformed percent-encoding fails here as a 4xx,
+            // instead of surfacing later inside Spring's @RequestParam resolution as a 500.
+            wrapped.getParameterMap();
+        } catch (IllegalArgumentException e) {
+            log.warn("direct_post.jwt submission rejected: malformed form/query encoding");
+            reject(response, HttpServletResponse.SC_BAD_REQUEST, ErrorCode.INVALID_FORM_ENCODING);
+            return;
+        }
+        chain.doFilter(wrapped, response);
     }
 
     /** Returns the body, or null if it is longer than {@code limit} bytes. */
@@ -101,10 +111,14 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
     }
 
     private void rejectTooLarge(HttpServletResponse response) throws IOException {
-        response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE); // 413
+        reject(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, ErrorCode.RESPONSE_TOO_LARGE);
+    }
+
+    private void reject(HttpServletResponse response, int status, ErrorCode code) throws IOException {
+        response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write(objectMapper.writeValueAsString(new ErrorDto(ErrorCode.RESPONSE_TOO_LARGE)));
+        response.getWriter().write(objectMapper.writeValueAsString(new ErrorDto(code)));
     }
 
     /**
