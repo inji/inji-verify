@@ -128,6 +128,9 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
      * since the container can no longer parse them from the drained stream.
      */
     private static final class CachedBodyRequest extends HttpServletRequestWrapper {
+        /** response, state, error, error_description. */
+        private static final int MAX_DISTINCT_PARAMS = 4;
+
         private final byte[] body;
         private Map<String, String[]> parameters;
 
@@ -199,7 +202,13 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
                 int eq = pair.indexOf('=');
                 String key = eq < 0 ? pair : pair.substring(0, eq);
                 String value = eq < 0 ? "" : pair.substring(eq + 1);
-                out.computeIfAbsent(decode(key, cs), k -> new ArrayList<>()).add(decode(value, cs));
+                String decodedKey = decode(key, cs);
+                // Bound memory before the controller runs: the endpoint accepts at most
+                // MAX_DISTINCT_PARAMS distinct parameters, each only once.
+                if (out.containsKey(decodedKey) || out.size() >= MAX_DISTINCT_PARAMS) {
+                    throw new IllegalArgumentException("Repeated or excess parameters");
+                }
+                out.computeIfAbsent(decodedKey, k -> new ArrayList<>()).add(decode(value, cs));
             }
         }
 

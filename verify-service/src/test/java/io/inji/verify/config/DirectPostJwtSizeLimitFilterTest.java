@@ -37,6 +37,7 @@ class DirectPostJwtSizeLimitFilterTest {
     private MockHttpServletRequest request(String method, String uri) {
         MockHttpServletRequest request = new MockHttpServletRequest(method, uri);
         request.setRequestURI(uri);
+        request.setContextPath("/v1/verify");
         return request;
     }
 
@@ -157,16 +158,17 @@ class DirectPostJwtSizeLimitFilterTest {
     }
 
     @Test
-    void doFilter_appliesToAnyPostPathEndingWithJwtUri() throws ServletException, IOException {
-        MockHttpServletRequest request = request("POST", "/anything" + VP_DIRECT_POST_JWT_SUBMISSION_URI);
+    void doFilter_skipsPostPathsThatOnlyEndWithJwtUri() throws ServletException, IOException {
+        // shouldNotFilter matches the exact path within the application, not a suffix.
+        MockHttpServletRequest request = request("POST", "/v1/verify/anything" + VP_DIRECT_POST_JWT_SUBMISSION_URI);
         request.setContent(new byte[(int) MAX_LENGTH + 1]);
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
         newFilter().doFilter(request, response, chain);
 
-        assertEquals(413, response.getStatus());
-        assertNull(chain.getRequest());
+        assertEquals(200, response.getStatus());
+        assertNotNull(chain.getRequest());
     }
 
     // ---- actual-byte enforcement (chunked / lying Content-Length) ----
@@ -180,6 +182,7 @@ class DirectPostJwtSizeLimitFilterTest {
             }
         };
         request.setRequestURI(uri);
+        request.setContextPath("/v1/verify");
         request.setContent(content);
         return request;
     }
@@ -219,6 +222,7 @@ class DirectPostJwtSizeLimitFilterTest {
             }
         };
         request.setRequestURI(JWT_URI);
+        request.setContextPath("/v1/verify");
         request.setContent(new byte[(int) MAX_LENGTH + 1]);
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
@@ -264,13 +268,13 @@ class DirectPostJwtSizeLimitFilterTest {
     @Test
     void doFilter_parsesFormParametersFromBody() throws ServletException, IOException {
         MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = runForm("a=b%20c&d=e+f&flag&empty=&a=second",
+        MockFilterChain chain = runForm("a=b%20c&d=e+f&flag&empty=",
                 null, "application/x-www-form-urlencoded; charset=UTF-8", response);
 
         HttpServletRequest forwarded = (HttpServletRequest) chain.getRequest();
         assertEquals(200, response.getStatus());
         assertEquals("b c", forwarded.getParameter("a"));
-        assertArrayEquals(new String[]{"b c", "second"}, forwarded.getParameterValues("a"));
+        assertArrayEquals(new String[]{"b c"}, forwarded.getParameterValues("a"));
         assertEquals("e f", forwarded.getParameter("d"));
         assertEquals("", forwarded.getParameter("flag"));
         assertEquals("", forwarded.getParameter("empty"));
@@ -290,11 +294,39 @@ class DirectPostJwtSizeLimitFilterTest {
     @Test
     void doFilter_mergesQueryStringParameters() throws ServletException, IOException {
         MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = runForm("a=1", "q=x%21&a=0", "application/x-www-form-urlencoded", response);
+        MockFilterChain chain = runForm("a=1", "q=x%21&b=0", "application/x-www-form-urlencoded", response);
 
         HttpServletRequest forwarded = (HttpServletRequest) chain.getRequest();
         assertEquals("x!", forwarded.getParameter("q"));
-        assertArrayEquals(new String[]{"0", "1"}, forwarded.getParameterValues("a"));
+        assertEquals("0", forwarded.getParameter("b"));
+        assertEquals("1", forwarded.getParameter("a"));
+    }
+
+    @Test
+    void doFilter_returns400_whenParameterRepeated() throws ServletException, IOException {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = runForm("a=1&a=2", null, "application/x-www-form-urlencoded", response);
+
+        assertEquals(400, response.getStatus());
+        assertNull(chain.getRequest());
+    }
+
+    @Test
+    void doFilter_returns400_whenParameterRepeatedAcrossQueryAndBody() throws ServletException, IOException {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = runForm("a=1", "a=0", "application/x-www-form-urlencoded", response);
+
+        assertEquals(400, response.getStatus());
+        assertNull(chain.getRequest());
+    }
+
+    @Test
+    void doFilter_returns400_whenMoreThanFourDistinctParameters() throws ServletException, IOException {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = runForm("a=1&b=2&c=3&d=4&e=5", null, "application/x-www-form-urlencoded", response);
+
+        assertEquals(400, response.getStatus());
+        assertNull(chain.getRequest());
     }
 
     @Test
@@ -410,6 +442,7 @@ class DirectPostJwtSizeLimitFilterTest {
             }
         };
         bogus.setRequestURI(JWT_URI);
+        bogus.setContextPath("/v1/verify");
         bogus.setContentType("application/x-www-form-urlencoded");
         bogus.setContent("a=1".getBytes(StandardCharsets.US_ASCII));
         MockHttpServletResponse response = new MockHttpServletResponse();
