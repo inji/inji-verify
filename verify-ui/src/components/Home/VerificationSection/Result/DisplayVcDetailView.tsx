@@ -8,10 +8,10 @@ import {
 } from "../../../../utils/theme-utils";
 import ActionButton from "../commons/ActionButton";
 import { useTranslation } from "react-i18next";
-import { getDetailsOrder } from "../../../../utils/commonUtils";
+import ConfiguredVcDetailsGrid from "./ConfiguredVcDetailsGrid";
 import { isRTL } from "../../../../utils/i18n";
 import { AnyVc, MdocVc } from "../../../../types/data-types";
-import VcDetailsGrid, { MdocDetailsSections } from "./VcDetailsGrid";
+import { MdocDetailsSections } from "./VcDetailsGrid";
 import i18next from "i18next";
 import { getTemplateUrl } from "../../../../utils/svg-template-utils";
 import VcSvgTemplate from "./VcSvgTemplate";
@@ -33,7 +33,6 @@ function DisplayVcDetailView({
   const { t, i18n } = useTranslation("Verify");
   const currentLang = i18next.language;
   const templateUrl = getTemplateUrl(vc);
-  const orderedDetails = isMdoc ? [] : vc && getDetailsOrder(vc, currentLang);
   const isRtl = isRTL(i18n.language);
   const [templateError, setTemplateError] = useState(false);
 
@@ -77,7 +76,7 @@ function DisplayVcDetailView({
             ) : isMdoc ? (
               <MdocDetailsSections claims={vc as MdocVc} vc={vc} />
             ) : (
-              <VcDetailsGrid orderedDetails={orderedDetails} vc={vc} />
+              <ConfiguredVcDetailsGrid vc={vc} currentLanguage={currentLang} />
             )}
 
             <div className="absolute inset-x-0 bottom-0 flex justify-end lg:justify-start px-4">

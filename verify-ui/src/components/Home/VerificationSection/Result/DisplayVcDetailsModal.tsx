@@ -3,14 +3,14 @@ import { VectorCollapse, VectorDownload } from "../../../../utils/theme-utils";
 import { convertToTitleCase, saveData } from "../../../../utils/misc";
 import ActionButton from "../commons/ActionButton";
 import { useTranslation } from "react-i18next";
-import { getDetailsOrder } from "../../../../utils/commonUtils";
+import ConfiguredVcDetailsGrid from "./ConfiguredVcDetailsGrid";
 import { AnyVc, MdocVc, VcStatus } from "../../../../types/data-types";
 import {
   backgroundColorMapping,
   borderColorMapping,
   textColorMapping,
 } from "../../../../utils/config";
-import VcDetailsGrid, { MdocDetailsSections } from "./VcDetailsGrid";
+import { MdocDetailsSections } from "./VcDetailsGrid";
 import i18next from "i18next";
 import VcSvgTemplate from "./VcSvgTemplate";
 import { getTemplateUrl } from "../../../../utils/svg-template-utils";
@@ -37,7 +37,6 @@ const DisplayVcDetailsModal: React.FC<ModalProps> = ({
 }) => {
   const { t } = useTranslation("Verify");
   const currentLang = i18next.language;
-  const orderedDetails = isMdoc ? [] : vc && getDetailsOrder(vc, currentLang);
   const templateUrl = getTemplateUrl(vc);
 
   if (!isOpen) return null;
@@ -84,7 +83,7 @@ const DisplayVcDetailsModal: React.FC<ModalProps> = ({
           ) : isMdoc ? (
             <MdocDetailsSections claims={vc as MdocVc} vc={vc} />
           ) : (
-            <VcDetailsGrid orderedDetails={orderedDetails} vc={vc} />
+            <ConfiguredVcDetailsGrid vc={vc} currentLanguage={currentLang} />
           )}
         </div>
 
