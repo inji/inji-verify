@@ -28,9 +28,12 @@ The wrapping key is kept in the Kubernetes secret `inji-verify-response-encrypti
 If you deploy without `install.sh` (your own scripts or GitOps), create the secret once per namespace, before or after installing the chart:
 
 ```bash
-kubectl -n injiverify get secret inji-verify-response-encryption >/dev/null 2>&1 || \
-  kubectl -n injiverify create secret generic inji-verify-response-encryption \
-    --from-literal=wrapping-key="$(openssl rand -base64 32)"
+if ! kubectl -n injiverify get secret inji-verify-response-encryption >/dev/null 2>&1; then
+  WRAPPING_KEY=$(openssl rand -base64 32) && [ -n "$WRAPPING_KEY" ] && \
+    kubectl -n injiverify create secret generic inji-verify-response-encryption \
+      --from-literal=wrapping-key="$WRAPPING_KEY"
+  unset WRAPPING_KEY
+fi
 ```
 
 If the secret was created after the pods started, restart them so they read it:
@@ -46,10 +49,12 @@ Do not print the key, put it in values files or commit it anywhere. All replicas
 ### Changing the key (rotation)
 
 ```bash
-kubectl -n injiverify create secret generic inji-verify-response-encryption \
-  --from-literal=wrapping-key="$(openssl rand -base64 32)" \
-  --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n injiverify rollout restart deployment/inji-verify-service
+WRAPPING_KEY=$(openssl rand -base64 32) && [ -n "$WRAPPING_KEY" ] && \
+  kubectl -n injiverify create secret generic inji-verify-response-encryption \
+    --from-literal=wrapping-key="$WRAPPING_KEY" \
+    --dry-run=client -o yaml | kubectl apply -f - && \
+  kubectl -n injiverify rollout restart deployment/inji-verify-service
+unset WRAPPING_KEY
 ```
 
-Impact: only `direct_post.jwt` VP requests that are open at that moment (at most 5 minutes old) fail, with `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE`; the user scans the QR code again. All other requests are unaffected. Normal pod restarts and redeploys never change the key.
+Impact: private keys already wrapped with the previous key can no longer be read. This affects only `direct_post.jwt` VP requests that are open at that moment (at most 5 minutes old); the user scans the QR code again. All other requests are unaffected. Normal pod restarts and redeploys keep the existing secret, so they never change the key.

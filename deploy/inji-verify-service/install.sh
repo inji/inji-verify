@@ -71,8 +71,13 @@ function installing_inji-verify-service() {
     echo "Secret inji-verify-response-encryption already exists; keeping the current wrapping key"
   else
     echo "Creating secret inji-verify-response-encryption"
+    # Generate the key first: an openssl failure inside $(...) would not stop the script and would
+    # create the secret with an empty key.
+    WRAPPING_KEY=$(openssl rand -base64 32) || { echo "Failed to generate the wrapping key"; exit 1; }
+    [ -n "$WRAPPING_KEY" ] || { echo "Generated wrapping key is empty"; exit 1; }
     kubectl -n $NS create secret generic inji-verify-response-encryption \
-      --from-literal=wrapping-key="$(openssl rand -base64 32)" >/dev/null
+      --from-literal=wrapping-key="$WRAPPING_KEY" >/dev/null
+    unset WRAPPING_KEY
   fi
 
   echo Installing inji-verify-service
