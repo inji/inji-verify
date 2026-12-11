@@ -307,8 +307,25 @@ class DirectPostJwtSizeLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = runForm("a=1&a=2", null, "application/x-www-form-urlencoded", response);
 
+        assertUnknownParameterRejection(response, chain);
+    }
+
+    private void assertUnknownParameterRejection(MockHttpServletResponse response, MockFilterChain chain)
+            throws IOException {
         assertEquals(400, response.getStatus());
         assertNull(chain.getRequest());
+        // Structural rejection, not a decoding failure: must not report INVALID_FORM_ENCODING.
+        JsonNode json = objectMapper.readTree(response.getContentAsString());
+        assertEquals(ErrorCode.UNKNOWN_PARAMETER.getErrorCode(), json.get("errorCode").asText());
+    }
+
+    @Test
+    void doFilter_allowsExactlyFourDistinctParameters() throws ServletException, IOException {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = runForm("a=1&b=2&c=3&d=4", null, "application/x-www-form-urlencoded", response);
+
+        assertEquals(200, response.getStatus());
+        assertNotNull(chain.getRequest());
     }
 
     @Test
@@ -316,8 +333,7 @@ class DirectPostJwtSizeLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = runForm("a=1", "a=0", "application/x-www-form-urlencoded", response);
 
-        assertEquals(400, response.getStatus());
-        assertNull(chain.getRequest());
+        assertUnknownParameterRejection(response, chain);
     }
 
     @Test
@@ -325,8 +341,7 @@ class DirectPostJwtSizeLimitFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = runForm("a=1&b=2&c=3&d=4&e=5", null, "application/x-www-form-urlencoded", response);
 
-        assertEquals(400, response.getStatus());
-        assertNull(chain.getRequest());
+        assertUnknownParameterRejection(response, chain);
     }
 
     @Test

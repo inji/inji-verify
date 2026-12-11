@@ -3,6 +3,7 @@ package io.inji.verify.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.inji.verify.dto.core.ErrorDto;
 import io.inji.verify.enums.ErrorCode;
+import io.inji.verify.exception.VPRequestValidationException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
@@ -88,6 +89,10 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
             // Parse once up front so malformed percent-encoding fails here as a 4xx,
             // instead of surfacing later inside Spring's @RequestParam resolution as a 500.
             wrapped.getParameterMap();
+        } catch (VPRequestValidationException e) {
+            log.warn("direct_post.jwt submission rejected: repeated or excess parameters");
+            reject(response, HttpServletResponse.SC_BAD_REQUEST, ErrorCode.UNKNOWN_PARAMETER);
+            return;
         } catch (IllegalArgumentException e) {
             log.warn("direct_post.jwt submission rejected: malformed form/query encoding");
             reject(response, HttpServletResponse.SC_BAD_REQUEST, ErrorCode.INVALID_FORM_ENCODING);
@@ -206,7 +211,8 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
                 // Bound memory before the controller runs: the endpoint accepts at most
                 // MAX_DISTINCT_PARAMS distinct parameters, each only once.
                 if (out.containsKey(decodedKey) || out.size() >= MAX_DISTINCT_PARAMS) {
-                    throw new IllegalArgumentException("Repeated or excess parameters");
+                    throw new VPRequestValidationException(
+                            ErrorCode.UNKNOWN_PARAMETER, "Repeated or excess parameters");
                 }
                 out.computeIfAbsent(decodedKey, k -> new ArrayList<>()).add(decode(value, cs));
             }
