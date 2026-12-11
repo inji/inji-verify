@@ -65,22 +65,13 @@ function installing_inji-verify-service() {
   read -p "INJI_X509_SAN_DNS_HOST [default: test.example.com]: " INJI_X509_SAN_DNS_HOST
   INJI_X509_SAN_DNS_HOST=${INJI_X509_SAN_DNS_HOST:-test.example.com}
 
-  # Wrapping key for direct_post.jwt (AES-256, base64 of 32 bytes). Created only if missing, so re-running
-  # this script never changes the key. Not part of the Helm chart, so helm upgrade/uninstall never touch it.
-  if kubectl -n $NS get secret inji-verify-response-encryption >/dev/null 2>&1; then
-    echo "Secret inji-verify-response-encryption already exists; keeping the current wrapping key"
-  else
-    echo "Creating secret inji-verify-response-encryption"
-    # Generate the key first: an openssl failure inside $(...) would not stop the script and would
-    # create the secret with an empty key.
-    WRAPPING_KEY=$(openssl rand -base64 32) || { echo "Failed to generate the wrapping key"; exit 1; }
-    [ -n "$WRAPPING_KEY" ] || { echo "Generated wrapping key is empty"; exit 1; }
-    kubectl -n $NS create secret generic inji-verify-response-encryption \
-      --from-literal=wrapping-key="$WRAPPING_KEY" >/dev/null
-    unset WRAPPING_KEY
-  fi
+  # Wrapping key for direct_post.jwt. Created only if missing; not part of the Helm chart, so helm upgrade
+  # and helm uninstall never touch it.
+  "$(dirname "$0")/create-wrapping-key.sh"
 
   echo Installing inji-verify-service
+  # These --set extraEnv[...] replace the whole extraEnv list in values.yaml (Helm does not merge lists),
+  # so every entry there must also be set here.
   helm -n $NS install inji-verify-service inji/inji-verify-service \
     --version $CHART_VERSION  \
     --set extraEnv[0].name=INJI_VP_SUBMISSION_BASE_URL \
@@ -98,7 +89,13 @@ function installing_inji-verify-service() {
     --set extraEnv[6].name=INJI_KB_JWT_MAX_AGE_SECONDS \
     --set-string extraEnv[6].value="${INJI_KB_JWT_MAX_AGE_SECONDS}" \
     --set extraEnv[7].name=INJI_X509_SAN_DNS_HOST \
-    --set-string extraEnv[7].value="${INJI_X509_SAN_DNS_HOST}"
+    --set-string extraEnv[7].value="${INJI_X509_SAN_DNS_HOST}" \
+    --set extraEnv[8].name=INJI_VERIFY_MSO_MDOC_CLAIMS_WITH_META_DATA \
+    --set-string extraEnv[8].value="" \
+    --set extraEnv[9].name=INJI_VERIFY_MSO_MDOC_MAX_SIZE \
+    --set-string extraEnv[9].value="1048576" \
+    --set extraEnv[10].name=INJI_VERIFY_MSO_MDOC_STRICT_PROFILE \
+    --set-string extraEnv[10].value="false"
 
   kubectl -n $NS  get deploy -o name |  xargs -n1 -t  kubectl -n $NS rollout status
 
