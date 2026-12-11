@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.*;
 import java.net.URLDecoder;
@@ -60,7 +61,8 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         // Skip every request except POSTs to the direct-post-jwt endpoint.
         return !HttpMethod.POST.matches(request.getMethod())
-                || !request.getRequestURI().endsWith(VP_DIRECT_POST_JWT_SUBMISSION_URI);
+                || !VP_DIRECT_POST_JWT_SUBMISSION_URI.equals(
+                        UrlPathHelper.defaultInstance.getPathWithinApplication(request));
     }
 
     @Override

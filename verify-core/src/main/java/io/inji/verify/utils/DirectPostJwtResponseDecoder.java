@@ -212,7 +212,7 @@ public class DirectPostJwtResponseDecoder {
         if (header.getCompressionAlgorithm() != null) {
             throw unsupported("zip");
         }
-        if (header.getCriticalParams() != null && !header.getCriticalParams().isEmpty()) {
+        if (header.getCriticalParams() != null) {
             throw unsupported("crit");
         }
     }
