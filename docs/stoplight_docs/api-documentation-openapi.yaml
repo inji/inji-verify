@@ -147,7 +147,7 @@ paths:
         | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created |
         | `dc_api` | Browser SDK POSTs JSON to `/vp-submission/dc-api` after `navigator.credentials.get` | Same-device only. Requires `decentralized_identifier:` or `x509_san_dns:` |
 
-        **Pending:** `/v2/vp-submission/direct-post-jwt` is not implemented in this release. Request creation supports `direct_post.jwt`, but wallets cannot complete the encrypted submission yet. Use `direct_post` for a complete flow.
+        **Pending:** `/v2/vp-submission/direct-post-jwt` is added by a separate PR. Request creation supports `direct_post.jwt`, but until that PR is merged wallets cannot complete the encrypted submission. Use `direct_post` for a complete flow.
 
         ---
 
@@ -526,7 +526,7 @@ paths:
         | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created |
         | `dc_api` | Browser SDK POSTs JSON to `/vp-submission/dc-api` after `navigator.credentials.get` | Same-device only. Requires `decentralized_identifier:` or `x509_san_dns:` |
 
-        **Pending:** `/v2/vp-submission/direct-post-jwt` is not implemented in this release. Request creation supports `direct_post.jwt`, but wallets cannot complete the encrypted submission yet. Use `direct_post` for a complete flow.
+        **Pending:** `/v2/vp-submission/direct-post-jwt` is added by a separate PR. Request creation supports `direct_post.jwt`, but until that PR is merged wallets cannot complete the encrypted submission. Use `direct_post` for a complete flow.
 
         ---
 
