@@ -317,6 +317,7 @@ class DirectPostJwtSizeLimitFilterTest {
         // Structural rejection, not a decoding failure: must not report INVALID_FORM_ENCODING.
         JsonNode json = objectMapper.readTree(response.getContentAsString());
         assertEquals(ErrorCode.UNKNOWN_PARAMETER.getErrorCode(), json.get("errorCode").asText());
+        assertEquals(ErrorCode.UNKNOWN_PARAMETER.getErrorMessage(), json.get("errorMessage").asText());
     }
 
     @Test
