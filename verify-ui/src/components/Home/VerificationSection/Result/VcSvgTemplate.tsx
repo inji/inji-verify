@@ -65,11 +65,20 @@ const VcSvgTemplate = ({ vc, templateUrl, onError }: VcSvgTemplateProps) => {
   if (!templateContent) return null;
 
   try {
-    const preprocessedTemplate = templateContent.replaceAll(
-      /\{\{\/([^}]+)\}\}/g,
-      (_, path) => {
-        const trimmed = path.trim();
-        return `{{${trimmed.replaceAll("/", ".")}}}`;
+    const sections: string[] = [];
+    const preprocessedTemplate = templateContent.replace(
+      /\{\{([#^/])\s*([^{}]+?)\s*\}\}/g,
+      (tag, marker: string, path: string) => {
+        const name = path.trim();
+        if (marker === "#" || marker === "^") {
+          sections.push(name);
+          return tag;
+        }
+        if (sections[sections.length - 1] === name) {
+          sections.pop();
+          return tag;
+        }
+        return `{{${name.replaceAll("/", ".")}}}`;
       }
     );
 
