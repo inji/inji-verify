@@ -1,16 +1,16 @@
 DcApiExpiredSubmission:
   DC_23_ExpiredRequest:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an expired DC API verification request
+      description: Setup step for the expiry test. Create a request with responseMode "dc_api" and a decentralized_identifier (did:web) client ID, and save its request ID for the later expired submission test; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiExpiredSubmission_23
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/VpSubmission/VpSubmission
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "state": "$ID:23_ExpiredRequest_Sid_requestId$"
       }'
       output: '{
-        "responseCode": "400"
+      "errorCode": "invalid_request",
+      "errorMessage": "Invalid state parameter: VP request has expired."
 }'

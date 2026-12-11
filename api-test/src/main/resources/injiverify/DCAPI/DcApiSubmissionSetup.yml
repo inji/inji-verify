@@ -1,7 +1,7 @@
 DcApiSubmissionSetup:
   DC_13_ValidVpToken_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for valid VP token submission
+      description: Setup for the valid VP token submission test; create a request with responseMode "dc_api" and a decentralized_identifier (did:web) client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_13
       role: noauth
       restMethod: post
@@ -20,7 +20,7 @@ DcApiSubmissionSetup:
 
   DC_14_AccessDenied_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for access denied submission
+      description: Setup for the access_denied wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_AccessDenied_14
       role: noauth
       restMethod: post
@@ -39,7 +39,7 @@ DcApiSubmissionSetup:
 
   DC_14_InvalidScope_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for invalid scope submission
+      description: Setup for the invalid_scope wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_InvalidScope_14
       role: noauth
       restMethod: post
@@ -58,7 +58,7 @@ DcApiSubmissionSetup:
 
   DC_14_InvalidRequest_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for invalid request submission
+      description: Setup for the invalid_request wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_InvalidRequest_14
       role: noauth
       restMethod: post
@@ -77,7 +77,7 @@ DcApiSubmissionSetup:
 
   DC_14_InvalidClient_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for invalid client submission
+      description: Setup for the invalid_client wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_InvalidClient_14
       role: noauth
       restMethod: post
@@ -96,7 +96,7 @@ DcApiSubmissionSetup:
 
   DC_14_VpFormatsNotSupported_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for unsupported VP formats submission
+      description: Setup for the vp_formats_not_supported wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_VpFormatsNotSupported_14
       role: noauth
       restMethod: post
@@ -115,7 +115,7 @@ DcApiSubmissionSetup:
 
   DC_14_InvalidPresentationDefinitionUri_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for invalid presentation definition URI submission
+      description: Setup for the invalid_presentation_definition_uri wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.Create a DC API verification request for invalid presentation definition URI submission
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_InvalidPresentationDefinitionUri_14
       role: noauth
       restMethod: post
@@ -134,7 +134,7 @@ DcApiSubmissionSetup:
 
   DC_14_InvalidPresentationDefinitionReference_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for invalid presentation definition reference submission
+      description: Setup for the invalid_presentation_definition_reference wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_InvalidPresentationDefinitionReference_14
       role: noauth
       restMethod: post
@@ -153,7 +153,7 @@ DcApiSubmissionSetup:
 
   DC_14_InvalidTransactionData_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for invalid transaction data submission
+      description: Setup for the invalid_transaction_data wallet error test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_InvalidTransactionData_14
       role: noauth
       restMethod: post
@@ -172,7 +172,7 @@ DcApiSubmissionSetup:
 
   DC_15_Referer_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for Referer header validation
+      description: Setup for the Referer-instead-of-Origin submission test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_Referer_15
       role: noauth
       restMethod: post
@@ -191,7 +191,7 @@ DcApiSubmissionSetup:
 
   DC_24_SecondSubmit_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for second submission validation
+      description: Setup for the second submission test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID so a second response can be sent for it; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_SecondSubmit_24
       role: noauth
       restMethod: post
@@ -210,7 +210,7 @@ DcApiSubmissionSetup:
 
   DC_25_NoOrigin_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for missing Origin validation
+      description: Setup for the missing Origin and Referer submission test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_NoOrigin_25
       role: noauth
       restMethod: post
@@ -229,7 +229,7 @@ DcApiSubmissionSetup:
 
   DC_26_InvalidOrigin_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for invalid Origin validation
+      description: Setup for the unapproved Origin submission test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_InvalidOrigin_26
       role: noauth
       restMethod: post
@@ -248,7 +248,7 @@ DcApiSubmissionSetup:
 
   DC_27_Form_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for form body validation
+      description: Setup for the form-encoded body submission test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_Form_27
       role: noauth
       restMethod: post
@@ -267,7 +267,7 @@ DcApiSubmissionSetup:
 
   DC_30_VpToken_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for VP token type validation
+      description: Setup for the string VP token test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_VpToken_30
       role: noauth
       restMethod: post
@@ -286,7 +286,7 @@ DcApiSubmissionSetup:
 
   DC_31_EmptyVpToken_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for empty VP token validation
+      description: Setup for the empty VP token object test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_EmptyVpToken_31
       role: noauth
       restMethod: post
@@ -305,7 +305,7 @@ DcApiSubmissionSetup:
 
   DC_32_VpTokenValue_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for VP token value validation
+      description: Setup for the non-array VP token value test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_VpTokenValue_32
       role: noauth
       restMethod: post
@@ -324,7 +324,7 @@ DcApiSubmissionSetup:
 
   DC_33_EmptyArray_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for empty presentation array validation
+      description: Setup for the empty presentation array test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_EmptyArray_33
       role: noauth
       restMethod: post
@@ -343,7 +343,7 @@ DcApiSubmissionSetup:
 
   DC_34_UnknownCredential_Request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request for unknown credential validation
+      description: Setup for the unknown credential ID test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_UnknownCredential_34
       role: noauth
       restMethod: post
@@ -353,6 +353,63 @@ DcApiSubmissionSetup:
       input: '{
         "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
         "nonce": "DC34_UNKNOWN_CREDENTIAL_NONCE",
+        "responseMode": "dc_api",
+        "responseCodeValidationRequired": false
+      }'
+      output: '{
+        "responseCode": "201"
+}'
+
+  DC_50_UnrecognizedErrorValue_Request_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: Setup for the unrecognized wallet error value test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_UnrecognizedErrorValue_50
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DCAPI/DCAPI
+      outputTemplate: injiverify/responseCode
+      input: '{
+        "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+        "nonce": "DC50_UNRECOGNIZED_ERROR_NONCE",
+        "responseMode": "dc_api",
+        "responseCodeValidationRequired": false
+      }'
+      output: '{
+        "responseCode": "201"
+}'
+
+  DC_52_ThirdSubmit_Request_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: Setup for the third submission test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_ThirdSubmit_52
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DCAPI/DCAPI
+      outputTemplate: injiverify/responseCode
+      input: '{
+        "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+        "nonce": "DC52_THIRD_SUBMIT_NONCE_X",
+        "responseMode": "dc_api",
+        "responseCodeValidationRequired": false
+      }'
+      output: '{
+        "responseCode": "201"
+}'
+
+  DC_53_EmptyCredentialId_Request_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: Setup for the empty credential ID test; create a request with responseMode "dc_api" and a DID client ID, and save its request ID; expected 201 Created.
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmissionSetup_EmptyCredentialId_53
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DCAPI/DCAPI
+      outputTemplate: injiverify/responseCode
+      input: '{
+        "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+        "nonce": "DC53_EMPTY_CREDENTIAL_NONCE",
         "responseMode": "dc_api",
         "responseCodeValidationRequired": false
       }'

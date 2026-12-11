@@ -1,7 +1,7 @@
 DCAPI:
   DC_01_decentralized_identifier_vp_request_Sid:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request using a decentralized identifier client
+      description: Create a request with responseMode "dc_api" and a decentralized_identifier (did:web) client ID; expected 201 Created, as dc_api is supported with a DID client.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_01
       restMethod: post
       checkOnlyStatusCodeInResponse: true
@@ -19,7 +19,7 @@ DCAPI:
 
   DC_02_x509_san_dns_vp_request:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request using an X.509 SAN DNS client
+      description: Create a request with responseMode "dc_api" and an x509_san_dns client ID; expected 201 Created, as dc_api is supported with an x509_san_dns client.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_02
       role: noauth
       restMethod: post
@@ -38,7 +38,7 @@ DCAPI:
 
   DC_03_referer_only_vp_request:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a DC API verification request using only the Referer header
+      description: Create a request with responseMode "dc_api" and a DID client ID, sending only the Referer header (no Origin); expected 201 Created, as the Referer alone identifies the caller.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_03
       role: noauth
       restMethod: post
@@ -57,13 +57,12 @@ DCAPI:
 
   DC_04_preregistered_client_vp_request:
       endPoint: /v1/verify/v2/vp-request
-      description: Reject a DC API verification request using a pre-registered client
+      description: Create a request with responseMode "dc_api" and a pre-registered client ID ("client123"); expected 400 Bad Request with an error message saying dc_api requires a decentralized_identifier or x509_san_dns client_id.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_04
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DCAPI
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "clientId": "client123",
       "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
@@ -71,18 +70,18 @@ DCAPI:
       "responseCodeValidationRequired": false
       }'
       output: '{
-      "responseCode": "400"
-    }'
+        "errorCode": "invalid_request",
+        "errorMessage": "DC API response_mode requires a decentralized_identifier or x509_san_dns client_id."
+}'
 
   DC_05_redirect_uri_client_vp_request:
     endPoint: /v1/verify/v2/vp-request
-    description: Reject a DC API verification request using a redirect URI client
+    description: Create a request with responseMode "dc_api" and a redirect_uri client ID; expected 400 Bad Request with an error message saying dc_api requires a decentralized_identifier or x509_san_dns client_id.
     uniqueIdentifier: TC_InjiVerify_DcApiRequest_05
     role: noauth
     restMethod: post
-    checkOnlyStatusCodeInResponse: true
     inputTemplate: injiverify/DCAPI/DCAPI
-    outputTemplate: injiverify/responseCode
+    outputTemplate: injiverify/errorCodeAndMessage
     input: '{
       "clientId": "redirect_uri:https://client.example.com/callback",
       "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
@@ -90,18 +89,18 @@ DCAPI:
       "responseCodeValidationRequired": false
     }'
     output: '{
-      "responseCode": "400"
+      "errorCode": "invalid_request",
+      "errorMessage": "DC API response_mode requires a decentralized_identifier or x509_san_dns client_id."
 }'
 
   DC_06_response_code_requested_vp_request:
       endPoint: /v1/verify/v2/vp-request
-      description: Reject a DC API request when response code validation is requested
+      description: Create a request with responseMode "dc_api", a DID client ID and responseCodeValidationRequired set to true; expected 400 Bad Request, as response code validation is not supported for dc_api.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_06
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DCAPI
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
       "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
@@ -109,18 +108,18 @@ DCAPI:
       "responseCodeValidationRequired": true
       }'
       output: '{
-      "responseCode": "400"
+      "errorCode": "invalid_request",
+      "errorMessage": "responseCodeValidationRequired is not supported with response_mode=dc_api."
 }'
 
   DC_07_no_origin_or_referer_vp_request:
       endPoint: /v1/verify/v2/vp-request
-      description: Reject a DC API request without Origin or Referer headers
+      description: Create a request with responseMode "dc_api" and a DID client ID, sending neither an Origin nor a Referer header; expected 400 Bad Request, as one of the two headers is required.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_07
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DCAPI
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
       "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
@@ -128,18 +127,18 @@ DCAPI:
       "responseCodeValidationRequired": false
       }'
       output: '{
-      "responseCode": "400"
+      "errorCode": "invalid_request",
+      "errorMessage": "Unable to determine verifier origin from Origin or Referer headers."
 }'
 
   DC_08_unknown_response_mode_vp_request:
       endPoint: /v1/verify/v2/vp-request
-      description: Reject a DC API request with an unsupported response mode
+      description: Create a request with a DID client ID and an unsupported responseMode ("unknown"); expected 400 Bad Request with an error message saying the response mode is invalid.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_08
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DCAPI
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
       "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
@@ -147,12 +146,13 @@ DCAPI:
       "responseCodeValidationRequired": false
       }'
       output: '{
-      "responseCode": "400"
+      "errorCode": "invalid_request",
+      "errorMessage": "responseMode must be direct_post or dc_api."
 }'
 
   DC_09_response_mode_omitted_vp_request:
       endPoint: /v1/verify/v2/vp-request
-      description: Create a direct post verification request when response mode is omitted
+      description: Create a request with a DID client ID and no responseMode field; expected 201 Created, with the request defaulting to direct_post.
       uniqueIdentifier: TC_InjiVerify_DcApiRequest_09
       role: noauth
       restMethod: post
