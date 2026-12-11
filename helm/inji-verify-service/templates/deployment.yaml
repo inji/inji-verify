@@ -90,6 +90,18 @@ spec:
               value: {{ .Values.containerSecurityContext.runAsUser | quote }}
             - name: JDK_JAVA_OPTIONS
               value: {{ .Values.additionalResources.javaOpts | quote }}
+            {{- /*
+              Wrapping key for direct_post.jwt. A fixed entry, not in extraEnvVars: environments override that
+              list, which would drop this entry without any error. The default name is repeated here so it
+              also works with helm upgrade --reuse-values, which can leave out responseEncryption.
+            */}}
+            {{- $responseEncryption := .Values.responseEncryption | default dict }}
+            - name: INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $responseEncryption.wrappingKeySecret | default "inji-verify-response-encryption" | quote }}
+                  key: wrapping-key
+                  optional: true
             {{- if .Values.extraEnv }}
             {{- include "common.tplvalues.render" (dict "value" .Values.extraEnv "context" $) | nindent 12 }}
             {{- end }}

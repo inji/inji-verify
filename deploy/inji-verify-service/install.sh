@@ -65,7 +65,13 @@ function installing_inji-verify-service() {
   read -p "INJI_X509_SAN_DNS_HOST [default: test.example.com]: " INJI_X509_SAN_DNS_HOST
   INJI_X509_SAN_DNS_HOST=${INJI_X509_SAN_DNS_HOST:-test.example.com}
 
+  # Wrapping key for direct_post.jwt. Created only if missing; not part of the Helm chart, so helm upgrade
+  # and helm uninstall never touch it.
+  "$(dirname "$0")/create-wrapping-key.sh"
+
   echo Installing inji-verify-service
+  # These --set extraEnv[...] replace the whole extraEnv list in values.yaml (Helm does not merge lists),
+  # so every entry there must also be set here.
   helm -n $NS install inji-verify-service inji/inji-verify-service \
     --version $CHART_VERSION  \
     --set extraEnv[0].name=INJI_VP_SUBMISSION_BASE_URL \
@@ -83,7 +89,13 @@ function installing_inji-verify-service() {
     --set extraEnv[6].name=INJI_KB_JWT_MAX_AGE_SECONDS \
     --set-string extraEnv[6].value="${INJI_KB_JWT_MAX_AGE_SECONDS}" \
     --set extraEnv[7].name=INJI_X509_SAN_DNS_HOST \
-    --set-string extraEnv[7].value="${INJI_X509_SAN_DNS_HOST}"
+    --set-string extraEnv[7].value="${INJI_X509_SAN_DNS_HOST}" \
+    --set extraEnv[8].name=INJI_VERIFY_MSO_MDOC_CLAIMS_WITH_META_DATA \
+    --set-string extraEnv[8].value="" \
+    --set extraEnv[9].name=INJI_VERIFY_MSO_MDOC_MAX_SIZE \
+    --set-string extraEnv[9].value="1048576" \
+    --set extraEnv[10].name=INJI_VERIFY_MSO_MDOC_STRICT_PROFILE \
+    --set-string extraEnv[10].value="false"
 
   kubectl -n $NS  get deploy -o name |  xargs -n1 -t  kubectl -n $NS rollout status
 

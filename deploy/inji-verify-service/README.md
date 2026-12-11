@@ -14,3 +14,45 @@
 ```
 ./delete.sh
 ```
+
+## Response-encryption wrapping key (`direct_post.jwt`)
+
+For OpenID4VP `direct_post.jwt`, the service creates a new key pair for each VP request and saves the private key in the DB, wrapped with one AES-256 key (the **wrapping key**). A copy of the DB alone therefore does not expose usable keys.
+
+The wrapping key is kept in the Kubernetes secret `inji-verify-response-encryption` (key `wrapping-key`). The Helm chart passes it to every pod as `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`. The secret is not part of the chart, so `helm upgrade` and `helm uninstall` never change or delete it.
+
+> **The value must be base64 of exactly 32 bytes.** Create it only with the scripts below, or with `openssl rand -base64 32`. Without the secret, only `direct_post.jwt` is unavailable (`RESPONSE_ENCRYPTION_NOT_CONFIGURED`). With a wrong value (for example `openssl rand -hex 32`), the service fails at startup and every endpoint is down.
+
+Do not print the key, put it in values files or commit it anywhere. All replicas must use the same key, which they do when they read it from this one secret.
+
+| Script | What it does |
+|---|---|
+| `./create-wrapping-key.sh [kubeconfig]` | Creates the secret if it does not exist; otherwise does nothing and says so. Checks the key, restarts `inji-verify-service` if it is running and waits for it, and warns if the deployment does not pass the key to its pods. Re-running it never changes the key. |
+| `./rotate-wrapping-key.sh [kubeconfig]` | Checks that the deployment reads this secret, asks for confirmation, replaces the key with a new, checked one and restarts `inji-verify-service`. |
+
+Both scripts default to namespace `injiverify` and secret `inji-verify-response-encryption`. If the service runs in another namespace, or the chart sets `responseEncryption.wrappingKeySecret`, pass both through the environment, and use the same values for creation and rotation:
+
+```bash
+NS=verify-qa SECRET_NAME=my-wrapping-key ./create-wrapping-key.sh [kubeconfig]
+```
+
+### Fresh install
+
+`install.sh` runs `create-wrapping-key.sh` before `helm install`. Nothing else to do.
+
+### Existing installations
+
+`install.sh` is for fresh installs only; do not re-run it on an installed environment. Once per environment (dev, QA, prod, API-test, or any namespace deployed with your own scripts or GitOps):
+
+1. Run `./create-wrapping-key.sh [kubeconfig]`, with `NS` (and `SECRET_NAME`, if the chart overrides it) when they differ from the defaults.
+2. Upgrade the `inji-verify-service` chart to a version that sets `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`. The script warns if the running deployment does not set it yet.
+
+### Changing the key (rotation)
+
+**When:** the key may have leaked (a log, a screenshot, a values file), someone who could read secrets in the `injiverify` namespace leaves, or your security policy requires it.
+
+**How:** at a quiet time, run `./rotate-wrapping-key.sh [kubeconfig]`. It uses `kubectl replace`, not `kubectl apply`: `apply` saves the key in the `kubectl.kubernetes.io/last-applied-configuration` annotation, which `kubectl describe` prints.
+
+**Impact:** a `direct_post.jwt` request created before or during the restart and submitted after it fails with `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE`, and the user scans the QR code again. The window is the restart time plus up to 5 minutes (the request lifetime). `direct_post` and `dc_api` are not affected. Normal pod restarts and redeploys keep the existing secret, so they never change the key.
+
+**If the new pods do not start:** the old pods keep serving; check the pods and run the script again. Do not keep the old key to roll back to: if you rotated because of a leak, putting it back undoes the rotation.
