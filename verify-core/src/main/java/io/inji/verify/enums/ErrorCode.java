@@ -106,7 +106,15 @@ public enum ErrorCode {
     KB_JWT_IAT_MISSING_OR_INVALID("invalid_request", "KB-JWT iat claim is missing or invalid."),
     KB_JWT_IAT_IN_FUTURE("invalid_request", "KB-JWT iat is in the future beyond the allowed clock skew."),
     KB_JWT_IAT_TOO_OLD("invalid_request", "KB-JWT iat is too far in the past beyond the allowed max age."),
-    UNKNOWN_PARAMETER("invalid_request", "Invalid parameter");
+    UNKNOWN_PARAMETER("invalid_request", "Invalid parameter"),
+    RESPONSE_MODE_MISMATCH("invalid_request", "The VP request was not created with correct response_mode."),
+    RESPONSE_ENCRYPTION_KEY_UNAVAILABLE("RESPONSE_ENCRYPTION_KEY_UNAVAILABLE", "The response encryption key for this request is unavailable."),
+    STATE_MISMATCH("invalid_request", "The state in the encrypted response does not match the VP request."),
+    RESPONSE_TOO_LARGE("invalid_request", "Request body exceeds the maximum allowed response size."),
+    INVALID_FORM_ENCODING("invalid_request", "Request parameters contain malformed percent-encoding or use an unsupported charset."),
+    SIGNED_RESPONSE_NOT_ALLOWED("SIGNED_RESPONSE_NOT_ALLOWED", "Signed responses are not allowed; the response must be an unsigned, encrypted JWE."),
+    INVALID_ENCRYPTED_RESPONSE("INVALID_ENCRYPTED_RESPONSE", "The response is not a valid JWE or could not be decrypted."),
+    UNSUPPORTED_RESPONSE_ENCRYPTION("UNSUPPORTED_RESPONSE_ENCRYPTION", "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).");
 
     private final String errorCode;
     private final String errorMessage;

@@ -14,7 +14,9 @@ import io.inji.verify.dto.dcql.CredentialMetaDto;
 import io.inji.verify.dto.dcql.CredentialQueryDto;
 import io.inji.verify.dto.dcql.DCQLQueryDto;
 import io.inji.verify.dto.result.DcqlTokensDto;
+import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.enums.KBJwtErrorCodes;
+import io.inji.verify.enums.VPRequestStatus;
 import io.inji.verify.enums.VPResultStatus;
 import io.inji.verify.exception.*;
 import io.inji.verify.enums.ErrorCode;
@@ -26,6 +28,7 @@ import io.inji.verify.dto.result.VPVerificationResultDto;
 import io.inji.verify.dto.result.VerificationRequestDto;
 import io.inji.verify.repository.AuthorizationRequestCreateResponseRepository;
 import io.inji.verify.services.VCSubmissionService;
+import io.inji.verify.utils.DirectPostJwtResponseDecoder;
 import io.mosip.pixelpass.PixelPass;
 import io.mosip.vercred.vcverifier.data.*;
 import io.inji.verify.repository.VPSubmissionRepository;
@@ -38,7 +41,9 @@ import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.mockito.*;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.lang.reflect.InvocationTargetException;
@@ -49,6 +54,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import io.inji.verify.shared.Constants;
@@ -88,12 +94,15 @@ public class VerifiablePresentationSubmissionServiceImplTest {
     @Mock
     private VCSubmissionService vcSubmissionService;
 
+    @Mock
+    private DirectPostJwtResponseDecoder directPostJwtResponseDecoder;
+
     private final io.inji.verify.validator.DcqlValidator dcqlValidator = new io.inji.verify.validator.DcqlValidator();
 
     @BeforeEach
     public void setUp() {
         MockitoAnnotations.openMocks(this);
-        verifiablePresentationSubmissionService = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier, presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass, authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator, vcSubmissionService);
+        verifiablePresentationSubmissionService = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier, presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass, authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator, vcSubmissionService, directPostJwtResponseDecoder);
     }
 
     private static VPSubmission vpSubmission(
@@ -2762,7 +2771,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void submitVerifiablePresentation_neitherVpTokenNorError_throws() {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, null, null, Optional.empty()));
+                            null, STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.EITHER_VP_TOKEN_OR_ERROR_REQUIRED, ex.getErrorCode());
         }
 
@@ -2770,7 +2779,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void submitVerifiablePresentation_bothVpTokenAndError_throws() {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "vp", STATE, "error", null, Optional.empty()));
+                            "vp", STATE, "error", null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.BOTH_VP_TOKEN_AND_ERROR_NOT_ALLOWED, ex.getErrorCode());
         }
 
@@ -2778,7 +2787,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void submitVerifiablePresentation_errorDescriptionWithVpToken_throws() {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "vp", STATE, null, "desc", Optional.empty()));
+                            "vp", STATE, null, "desc", Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.ERROR_DESCRIPTION_VP_TOKEN_CONFLICT, ex.getErrorCode());
         }
 
@@ -2786,7 +2795,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void submitVerifiablePresentation_errorDescriptionWithoutError_throws() {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, null, "desc", Optional.empty()));
+                            null, STATE, null, "desc", Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.ERROR_DESCRIPTION_ERROR_REQUIRED, ex.getErrorCode());
         }
 
@@ -2796,7 +2805,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void submitVerifiablePresentation_blankState_throws() {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[{\"type\":\"VP\"}]}", "", null, null, Optional.empty()));
+                            "{\"cred1\":[{\"type\":\"VP\"}]}", "", null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.INVALID_STATE_MISSING, ex.getErrorCode());
         }
 
@@ -2805,7 +2814,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE)).thenReturn(null);
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.NO_MATCHING_VP_REQUEST, ex.getErrorCode());
         }
 
@@ -2815,7 +2824,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     .thenReturn(new io.inji.verify.dto.authorizationrequest.VPRequestStatusDto(io.inji.verify.enums.VPRequestStatus.EXPIRED));
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_REQUEST_EXPIRED, ex.getErrorCode());
         }
 
@@ -2825,7 +2834,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     .thenReturn(new io.inji.verify.dto.authorizationrequest.VPRequestStatusDto(io.inji.verify.enums.VPRequestStatus.VP_SUBMITTED));
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_ALREADY_SUBMITTED, ex.getErrorCode());
         }
 
@@ -2836,7 +2845,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "null", STATE, null, null, Optional.empty()));
+                            "null", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_REQUIRED, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2846,7 +2855,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "[{\"type\":\"VP\"}]", STATE, null, null, Optional.empty()));
+                            "[{\"type\":\"VP\"}]", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_NOT_VALID_JSON_OBJECT, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2856,7 +2865,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{}", STATE, null, null, Optional.empty()));
+                            "{}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_MUST_HAVE_KEY_VALUE_PAIR, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2866,7 +2875,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":{\"type\":\"VP\"}}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":{\"type\":\"VP\"}}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_VALUES_MUST_BE_ARRAYS, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2876,7 +2885,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_ARRAYS_MUST_HAVE_ELEMENTS, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2886,7 +2895,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[{}]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[{}]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_ARRAY_ELEMENTS_INVALID, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2896,7 +2905,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[{\"type\":\"VP\"}, \"sd-jwt-string\"]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[{\"type\":\"VP\"}, \"sd-jwt-string\"]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_ALL_ELEMENTS_MUST_BE_OBJECTS, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2906,7 +2915,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveState();
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[\"header.payload.sig~kb\", {\"type\":\"VP\"}]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[\"header.payload.sig~kb\", {\"type\":\"VP\"}]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_ALL_ELEMENTS_MUST_BE_SD_JWT, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2917,7 +2926,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             String duplicateKeys = "{\"cred1\":[{\"type\":\"VP\"}],\"cred1\":[{\"type\":\"VP\"}]}";
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            duplicateKeys, STATE, null, null, Optional.empty()));
+                            duplicateKeys, STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.DUPLICATE_QUERY_IDS_NOT_ALLOWED, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2932,7 +2941,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            vpTokenWithUnknownId, STATE, null, null, Optional.empty()));
+                            vpTokenWithUnknownId, STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
             assertEquals(ErrorCode.VP_TOKEN_UNKNOWN_CREDENTIAL_ID, ex.getErrorCode());
             assertValidationFailurePersisted(ErrorCode.VP_TOKEN_UNKNOWN_CREDENTIAL_ID.name());
         }
@@ -2954,7 +2963,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, "access_denied", "user cancelled", Optional.empty()));
+                            null, STATE, "access_denied", "user cancelled", Constants.RESPONSE_MODE_DC_API, Optional.empty()));
             assertEquals(ErrorCode.VERIFIER_ORIGIN_REQUIRED, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -2965,7 +2974,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubAuthRequest(dcApiAuthRequestWithLdp("cred1"));
 
             Map<String, Object> response = verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                    null, STATE, "access_denied", "user cancelled", Optional.of("https://verify.example.com"));
+                    null, STATE, "access_denied", "user cancelled", Constants.RESPONSE_MODE_DC_API, Optional.of("https://verify.example.com"));
 
             assertTrue(response.isEmpty());
             ArgumentCaptor<VPSubmission> captor = ArgumentCaptor.forClass(VPSubmission.class);
@@ -2983,7 +2992,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            vpToken, STATE, null, null, Optional.of("https://verify.example.com")));
+                            vpToken, STATE, null, null, Constants.RESPONSE_MODE_DC_API, Optional.of("https://verify.example.com")));
             assertEquals(ErrorCode.ORIGIN_AUDIENCE_VALIDATION_FAILED, ex.getErrorCode());
             assertValidationFailurePersisted(ErrorCode.ORIGIN_AUDIENCE_VALIDATION_FAILED.name());
         }
@@ -2997,7 +3006,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            vpToken, STATE, null, null, Optional.of("https://verify.example.com")));
+                            vpToken, STATE, null, null, Constants.RESPONSE_MODE_DC_API, Optional.of("https://verify.example.com")));
             assertEquals(ErrorCode.NONCE_VALIDATION_FAILED, ex.getErrorCode());
             assertValidationFailurePersisted(ErrorCode.NONCE_VALIDATION_FAILED.name());
         }
@@ -3010,7 +3019,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
                             "{\"cred1\":[{\"type\":[\"VerifiablePresentation\"]}]}",
-                            STATE, null, null, Optional.empty()));
+                            STATE, null, null, Constants.RESPONSE_MODE_DC_API, Optional.empty()));
             assertEquals(ErrorCode.VERIFIER_ORIGIN_REQUIRED, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -3023,7 +3032,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
                             "{\"cred1\":[{\"type\":[\"VerifiablePresentation\"]}]}",
-                            STATE, null, null, Optional.of("https://evil.example.com")));
+                            STATE, null, null, Constants.RESPONSE_MODE_DC_API, Optional.of("https://evil.example.com")));
             assertEquals(ErrorCode.SUBMISSION_ORIGIN_NOT_ALLOWED, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -3035,7 +3044,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, "access_denied", "user cancelled", Optional.empty()));
+                            null, STATE, "access_denied", "user cancelled", Constants.RESPONSE_MODE_DC_API, Optional.empty()));
             assertEquals(ErrorCode.VERIFIER_ORIGIN_REQUIRED, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -3048,7 +3057,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, "access_denied", null, Optional.of("https://verify.example.com")));
+                            null, STATE, "access_denied", null, Constants.RESPONSE_MODE_DC_API, Optional.of("https://verify.example.com")));
             assertEquals(ErrorCode.VP_ALREADY_SUBMITTED, ex.getErrorCode());
             assertSubmissionNotPersisted();
         }
@@ -3084,7 +3093,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     .thenReturn(new io.inji.verify.dto.authorizationrequest.VPRequestStatusDto(io.inji.verify.enums.VPRequestStatus.ACTIVE));
 
             Map<String, Object> response = verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                    null, STATE, "access_denied", "user cancelled", Optional.empty());
+                    null, STATE, "access_denied", "user cancelled", Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty());
 
             assertNotNull(response);
             assertTrue(response.isEmpty());
@@ -3097,7 +3106,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             assertThrows(VPRequestValidationException.class, () ->
                     verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Optional.empty()));
+                            "{\"cred1\":[{\"type\":\"VP\"}]}", STATE, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
 
             verify(authorizationRequestCreateResponseRepository, never()).findById(any());
         }
@@ -3106,9 +3115,356 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void submitVerifiablePresentation_shortCircuitsOnRequestValidationFailure() {
             assertThrows(VPRequestValidationException.class, () ->
                     verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, null, null, null, Optional.empty()));
+                            null, null, null, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
 
             verify(verifiablePresentationRequestService, never()).getCurrentRequestStatus(any());
+        }
+    }
+
+    // =====================================================================================
+    // direct_post.jwt support: model, submitEncryptedVerifiablePresentation
+    // =====================================================================================
+
+    @Nested
+    class AuthorizationRequestCreateResponseModel {
+
+        private AuthorizationRequestResponseDto details() {
+            return new AuthorizationRequestResponseDto(
+                    "https://verifier.example.com", null, null, "nonce", "https://resp.example/post",
+                    false, false, Constants.RESPONSE_MODE_DIRECT_POST_JWT, null);
+        }
+
+        @Test
+        void fourArgConstructor_leavesEncryptionFieldsNull() {
+            AuthorizationRequestCreateResponse model =
+                    new AuthorizationRequestCreateResponse("req", "tx", details(), 123L);
+
+            assertEquals("req", model.getRequestId());
+            assertEquals("tx", model.getTransactionId());
+            assertEquals(123L, model.getExpiresAt());
+            assertNull(model.getResponseEncryptionKid());
+            assertNull(model.getResponseEncryptionPrivateKey());
+        }
+
+        @Test
+        void allArgsConstructor_setsEncryptionFields() {
+            AuthorizationRequestCreateResponse model =
+                    new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
+
+            assertEquals("kid-1", model.getResponseEncryptionKid());
+            assertEquals("wrapped-key", model.getResponseEncryptionPrivateKey());
+        }
+
+        @Test
+        void setResponseEncryptionPrivateKey_updatesAndClearsKey() {
+            AuthorizationRequestCreateResponse model =
+                    new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
+
+            model.setResponseEncryptionPrivateKey("rotated");
+            assertEquals("rotated", model.getResponseEncryptionPrivateKey());
+
+            model.setResponseEncryptionPrivateKey(null);
+            assertNull(model.getResponseEncryptionPrivateKey());
+            assertEquals("kid-1", model.getResponseEncryptionKid());
+        }
+    }
+
+    @Nested
+    class SubmitEncryptedVerifiablePresentation {
+
+        private static final String STATE = "state-jwt-1";
+        private static final String JWE = "header.key.iv.cipher.tag";
+
+        private AuthorizationRequestCreateResponse jwtRequest(String mode) {
+            AuthorizationRequestResponseDto details = new AuthorizationRequestResponseDto(
+                    "https://verifier.example.com", null, null, "nonce", "https://resp.example/post",
+                    false, false, mode, null);
+            return new AuthorizationRequestCreateResponse(STATE, "tx", details,
+                    Instant.now().toEpochMilli() + 60_000, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
+        }
+
+        private void stubActiveRequest(AuthorizationRequestCreateResponse request) {
+            when(authorizationRequestCreateResponseRepository.findById(STATE)).thenReturn(Optional.of(request));
+            when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE))
+                    .thenReturn(new VPRequestStatusDto(
+                            VPRequestStatus.ACTIVE));
+        }
+
+        private Map<String, Object> errorPayload() {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("state", STATE);
+            payload.put("error", "access_denied");
+            payload.put("error_description", "user cancelled");
+            return payload;
+        }
+
+        @Test
+        void encryptedResponse_isDecodedSubmittedAndPrivateKeyCleared() {
+            AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+            stubActiveRequest(request);
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(errorPayload());
+
+            Map<String, Object> result = verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty());
+
+            assertTrue(result.isEmpty());
+            verify(directPostJwtResponseDecoder).decode(JWE);
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+            assertNull(request.getResponseEncryptionPrivateKey());
+            verify(authorizationRequestCreateResponseRepository).save(request);
+        }
+
+        @Test
+        void encryptedResponse_usesStateFromPayloadNotFromParameter() {
+            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(errorPayload());
+
+            verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, "ignored-state", "ignored", "ignored", Optional.empty());
+
+            verify(authorizationRequestCreateResponseRepository, never()).findById("ignored-state");
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+        }
+
+        @Test
+        void encryptedResponse_requestMissingWhenClearingKey_skipsSave() {
+            AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+            when(authorizationRequestCreateResponseRepository.findById(STATE))
+                    .thenReturn(Optional.of(request), Optional.empty());
+            when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE))
+                    .thenReturn(new VPRequestStatusDto(
+                            VPRequestStatus.ACTIVE));
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(errorPayload());
+
+            assertDoesNotThrow(() -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty()));
+
+            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+        }
+
+        @Test
+        void encryptedResponse_dataAccessFailureWhileClearingKey_isSwallowed() {
+            AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+            stubActiveRequest(request);
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(errorPayload());
+            when(authorizationRequestCreateResponseRepository.save(any()))
+                    .thenThrow(new DataIntegrityViolationException("db down"));
+
+            Map<String, Object> result = assertDoesNotThrow(() -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty()));
+
+            assertTrue(result.isEmpty());
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+        }
+
+        @Test
+        void encryptedResponse_submissionRejected_propagatesAndKeepsPrivateKey() {
+            // decoded payload carries neither vp_token nor error -> rejected before anything is persisted
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(new HashMap<>(Map.of("state", STATE)));
+
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> verifiablePresentationSubmissionService
+                            .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty()));
+
+            assertEquals(ErrorCode.EITHER_VP_TOKEN_OR_ERROR_REQUIRED, ex.getErrorCode());
+            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+        }
+
+        @Test
+        void encryptedResponse_decoderFailure_propagatesWithoutSubmitting() {
+            when(directPostJwtResponseDecoder.decode(JWE))
+                    .thenThrow(new InvalidEncryptedResponseException("bad jwe"));
+
+            assertThrows(InvalidEncryptedResponseException.class, () -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty()));
+
+            verify(authorizationRequestCreateResponseRepository, never()).findById(any());
+            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+            verify(verifiablePresentationRequestService, never()).invokeVpRequestStatusListener(any());
+        }
+
+        @Test
+        void encryptedResponse_storedModeIsDirectPost_throwsModeMismatch() {
+            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST));
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(errorPayload());
+
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> verifiablePresentationSubmissionService
+                            .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty()));
+
+            assertEquals(ErrorCode.RESPONSE_MODE_MISMATCH, ex.getErrorCode());
+            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+        }
+
+        @Test
+        void noResponseParam_fallsBackToPlainParams_withoutDecodingOrClearingKey() {
+            AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+            stubActiveRequest(request);
+
+            Map<String, Object> result = verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(null, STATE, "access_denied", "user cancelled", Optional.empty());
+
+            assertTrue(result.isEmpty());
+            verify(directPostJwtResponseDecoder, never()).decode(any());
+            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+            assertEquals("wrapped-key", request.getResponseEncryptionPrivateKey());
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+        }
+
+        @Test
+        void emptyResponseParam_isTreatedAsAbsent() {
+            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
+
+            verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation("", STATE, "access_denied", null, Optional.empty());
+
+            verify(directPostJwtResponseDecoder, never()).decode(any());
+        }
+
+        @Test
+        void noResponseParam_andNoOtherParams_throwsEitherVpTokenOrErrorRequired() {
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> verifiablePresentationSubmissionService
+                            .submitEncryptedVerifiablePresentation(null, null, null, null, Optional.empty()));
+
+            assertEquals(ErrorCode.EITHER_VP_TOKEN_OR_ERROR_REQUIRED, ex.getErrorCode());
+        }
+    }
+
+    // =====================================================================================
+    // Response mode check in processSubmission: incoming endpoint mode vs. stored authorization request mode
+    //   incoming mode must equal the stored mode exactly:
+    //   direct_post     -> accepts only stored direct_post
+    //   dc_api          -> accepts only stored dc_api
+    //   direct_post.jwt -> accepts only stored direct_post.jwt
+    // Error-only submissions are used so the test isolates the mode check from vp_token validation.
+    // =====================================================================================
+
+    @Nested
+    class ResponseModeCheck {
+
+        private static final String STATE = "state-mode-1";
+        private static final String DC_API_ORIGIN = "https://verify.example.com";
+        private static final String JWE = "header.key.iv.cipher.tag";
+
+        private void stubRequestWithMode(String storedMode) {
+            AuthorizationRequestResponseDto details = new AuthorizationRequestResponseDto(
+                    "https://verifier.example.com", null, null, "nonce", "https://resp.example/post",
+                    false, false, storedMode,
+                    Constants.RESPONSE_MODE_DC_API.equals(storedMode) ? List.of(DC_API_ORIGIN) : null);
+            AuthorizationRequestCreateResponse request = new AuthorizationRequestCreateResponse(
+                    STATE, "tx", details, Instant.now().toEpochMilli() + 60_000, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
+            when(authorizationRequestCreateResponseRepository.findById(STATE)).thenReturn(Optional.of(request));
+            when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE))
+                    .thenReturn(new VPRequestStatusDto(
+                            VPRequestStatus.ACTIVE));
+        }
+
+        private Map<String, Object> submitDirectPost(Optional<String> origin) {
+            return verifiablePresentationSubmissionService.submitVerifiablePresentation(
+                    null, STATE, "access_denied", "user cancelled", Constants.RESPONSE_MODE_DIRECT_POST, origin);
+        }
+
+        private Map<String, Object> submitDcApi(Optional<String> origin) {
+            return verifiablePresentationSubmissionService.submitVerifiablePresentation(
+                    null, STATE, "access_denied", "user cancelled", Constants.RESPONSE_MODE_DC_API, origin);
+        }
+
+        private Map<String, Object> submitDirectPostJwtPlain(Optional<String> origin) {
+            return verifiablePresentationSubmissionService.submitEncryptedVerifiablePresentation(
+                    null, STATE, "access_denied", "user cancelled", origin);
+        }
+
+        private void assertModeMismatchAndNothingPersisted(Executable call) {
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class, call);
+            assertEquals(ErrorCode.RESPONSE_MODE_MISMATCH, ex.getErrorCode());
+            verify(vpSubmissionRepository, never()).save(any());
+            verify(verifiablePresentationRequestService, never()).invokeVpRequestStatusListener(any());
+        }
+
+        // ---- direct_post endpoint ----
+
+        @Test
+        void directPost_storedDirectPost_isAccepted() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST);
+
+            assertTrue(submitDirectPost(Optional.empty()).isEmpty());
+
+            verify(vpSubmissionRepository).save(any(VPSubmission.class));
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+        }
+
+        @Test
+        void dcApi_storedDcApi_isAccepted() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
+
+            assertTrue(submitDcApi(Optional.of(DC_API_ORIGIN)).isEmpty());
+
+            verify(vpSubmissionRepository).save(any(VPSubmission.class));
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+        }
+
+        @Test
+        void directPost_storedDirectPostJwt_isRejected() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+
+            assertModeMismatchAndNothingPersisted(() -> submitDirectPost(Optional.empty()));
+        }
+
+        // ---- direct_post.jwt endpoint (plain params fallback, no encrypted response) ----
+
+        @Test
+        void directPostJwt_storedDirectPostJwt_isAccepted() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+
+            assertTrue(submitDirectPostJwtPlain(Optional.empty()).isEmpty());
+
+            verify(vpSubmissionRepository).save(any(VPSubmission.class));
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+        }
+
+        @Test
+        void directPostJwt_storedDirectPost_isRejected() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST);
+
+            assertModeMismatchAndNothingPersisted(() -> submitDirectPostJwtPlain(Optional.empty()));
+        }
+
+        @Test
+        void directPostJwt_storedDcApi_isRejected_evenWithAllowedOrigin() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
+
+            // the incoming mode must equal the stored mode exactly
+            assertModeMismatchAndNothingPersisted(() -> submitDirectPostJwtPlain(Optional.of(DC_API_ORIGIN)));
+        }
+
+        // ---- direct_post.jwt endpoint with an encrypted response (decoded payload) ----
+
+        @Test
+        void directPostJwt_encryptedResponse_storedDcApi_isRejected() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("state", STATE);
+            payload.put("error", "access_denied");
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(payload);
+
+            assertModeMismatchAndNothingPersisted(() -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty()));
+            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+        }
+
+        @Test
+        void directPostJwt_encryptedResponse_storedDirectPostJwt_isAccepted() {
+            stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("state", STATE);
+            payload.put("error", "access_denied");
+            when(directPostJwtResponseDecoder.decode(JWE)).thenReturn(payload);
+
+            assertTrue(verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null, Optional.empty()).isEmpty());
+
+            verify(vpSubmissionRepository).save(any(VPSubmission.class));
         }
     }
 }
