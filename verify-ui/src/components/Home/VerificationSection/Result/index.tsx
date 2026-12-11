@@ -13,8 +13,15 @@ import {
 import { decodeSdJwtToken } from "../../../../utils/decodeSdJwt";
 import { AnyVc, LdpVc, MdocVc } from "../../../../types/data-types";
 import { DisplayTimeout } from "../../../../utils/config";
-import { extractMappedClaim, extractMdocDisplayClaims, isCWT, isMsoMdoc, uint8ArrayToHex } from "../../../../utils/cborUtils";
+import {
+  extractMappedClaim,
+  extractMdocDisplayClaims,
+  isCWT,
+  isMsoMdoc,
+  uint8ArrayToHex,
+} from "../../../../utils/cborUtils";
 import { raiseAlert } from "../../../../redux/features/alerts/alerts.slice";
+import { getCredentialType } from "../../../../utils/commonUtils";
 
 const Result = () => {
   const { vc, vcStatus } = useVerificationFlowSelector((state) => state.verificationResult ?? { vc: null, vcStatus: null });
@@ -26,7 +33,7 @@ const Result = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const timerRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   const handleVerifyAnotherQrCode = () => {
     if (method === "SCAN") {
       dispatch(qrReadInit({ method: "SCAN" }));
@@ -64,12 +71,7 @@ const Result = () => {
         }
 
         setClaims(vc as LdpVc);
-        const typeEntry = vc.type[1];
-        if (typeof typeEntry === "string") {
-          setCredentialType(typeEntry);
-        } else if (typeof typeEntry === "object" && "_value" in typeEntry) {
-          setCredentialType(typeEntry._value);
-        }
+        setCredentialType(getCredentialType(vc));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         dispatch(raiseAlert({ message, severity: "error", open: true }));
@@ -91,7 +93,7 @@ const Result = () => {
   useEffect(() => {
     clearTimer();
     timerRef.current = setTimeout(() => {
-       dispatch(goToHomeScreen({}));
+      dispatch(goToHomeScreen({}));
     }, DisplayTimeout);
 
     return () => clearTimer();
