@@ -4,6 +4,10 @@
 // learn more: https://github.com/testing-library/jest-dom
 import "./polyfills/stringReplaceAll";
 import "@testing-library/jest-dom";
+import { TextDecoder, TextEncoder } from "util";
+
+// React Router 7 uses encoding APIs that jsdom does not provide.
+Object.assign(globalThis, { TextEncoder, TextDecoder });
 
 /** Every test case runs with String.prototype.replaceAll (polyfill on older Node). */
 beforeEach(() => {
