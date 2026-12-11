@@ -3,9 +3,14 @@
 #
 # The wrapping key is the AES-256 key that wraps the per-request direct_post.jwt private keys stored in the DB.
 # It must be base64 of exactly 32 bytes: with any other value the service fails at startup.
+#
+# Override with environment variables when the installation differs from the defaults:
+#   NS           namespace of inji-verify-service           (default: injiverify)
+#   SECRET_NAME  the chart's responseEncryption.wrappingKeySecret (default: inji-verify-response-encryption)
+# Example: NS=verify-qa SECRET_NAME=my-wrapping-key ./create-wrapping-key.sh [kubeconfig]
 
-NS=injiverify
-SECRET_NAME=inji-verify-response-encryption
+NS=${NS:-injiverify}
+SECRET_NAME=${SECRET_NAME:-inji-verify-response-encryption}
 SECRET_KEY=wrapping-key
 DEPLOYMENT=inji-verify-service
 ENV_NAME=INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY
@@ -28,8 +33,23 @@ function generate_wrapping_key() {
   fi
 }
 
+# Succeeds if the resource exists, fails if it does not. Exits on any other error (no access, cluster
+# unreachable), so that such an error is never taken to mean "not found".
+function resource_exists() {
+  local kind=$1 name=$2 found
+  found=$(kubectl -n "$NS" get "$kind" "$name" --ignore-not-found -o name) || {
+    echo "ERROR: cannot look up $kind $name in namespace $NS"
+    exit 1
+  }
+  [ -n "$found" ]
+}
+
+function secret_exists() {
+  resource_exists secret "$SECRET_NAME"
+}
+
 function deployment_exists() {
-  kubectl -n "$NS" get deployment "$DEPLOYMENT" >/dev/null 2>&1
+  resource_exists deployment "$DEPLOYMENT"
 }
 
 # Restarts the deployment and waits for it. Returns non-zero if the rollout does not finish in time.
@@ -40,16 +60,26 @@ function restart_deployment() {
   kubectl -n "$NS" rollout status deployment "$DEPLOYMENT" --timeout="$ROLLOUT_TIMEOUT"
 }
 
-# Warns if the deployment does not pass the key to the pods (a chart older than the fixed env entry).
-# Reads only the variable names, never the value.
+# Checks that the deployment passes key SECRET_KEY of secret SECRET_NAME to its pods as ENV_NAME.
+# Reads only the secret reference, never the value. Returns non-zero, after a message, if it does not.
 function check_deployment_env() {
-  local env_names
-  env_names=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" \
-    -o jsonpath='{.spec.template.spec.containers[*].env[*].name}')
-  if echo " $env_names " | grep -q " $ENV_NAME "; then
-    echo "$DEPLOYMENT passes $ENV_NAME to its pods"
-  else
-    echo "WARNING: $DEPLOYMENT does not set $ENV_NAME, so the pods never read the key and direct_post.jwt"
-    echo "         stays unavailable. Upgrade the inji-verify-service chart to a version that sets it."
+  local env_path ref_name ref_key
+  env_path="{.spec.template.spec.containers[*].env[?(@.name==\"$ENV_NAME\")].valueFrom.secretKeyRef"
+  ref_name=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$env_path.name}") || {
+    echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
+  }
+  ref_key=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$env_path.key}") || {
+    echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
+  }
+  if [ -z "$ref_name" ]; then
+    echo "$DEPLOYMENT does not read $ENV_NAME from a secret, so the pods never get the key and"
+    echo "direct_post.jwt stays unavailable. Upgrade the inji-verify-service chart to a version that sets it."
+    return 1
   fi
+  if [ "$ref_name" != "$SECRET_NAME" ] || [ "$ref_key" != "$SECRET_KEY" ]; then
+    echo "$DEPLOYMENT reads $ENV_NAME from key '$ref_key' of secret '$ref_name', not from key"
+    echo "'$SECRET_KEY' of secret '$SECRET_NAME'. Set SECRET_NAME to the chart's responseEncryption.wrappingKeySecret."
+    return 1
+  fi
+  echo "$DEPLOYMENT reads $ENV_NAME from secret $SECRET_NAME"
 }

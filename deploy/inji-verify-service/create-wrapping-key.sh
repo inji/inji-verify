@@ -1,7 +1,8 @@
 #!/bin/bash
 # Creates the direct_post.jwt wrapping-key secret, if it does not exist yet.
 # Safe to re-run: an existing key is never changed. To change the key, use rotate-wrapping-key.sh.
-## Usage: ./create-wrapping-key.sh [kubeconfig]
+# For another namespace or secret name, set NS and SECRET_NAME (see wrapping-key-common.sh).
+## Usage: [NS=<namespace>] [SECRET_NAME=<secret>] ./create-wrapping-key.sh [kubeconfig]
 
 if [ $# -ge 1 ] ; then
   export KUBECONFIG=$1
@@ -10,16 +11,22 @@ fi
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 source "$SCRIPT_DIR/wrapping-key-common.sh"
 
+function warn_if_deployment_env_wrong() {
+  if ! check_deployment_env; then
+    echo "WARNING: see above; the pods do not read the key in secret $SECRET_NAME."
+  fi
+}
+
 function creating_wrapping_key() {
-  if kubectl -n "$NS" get secret "$SECRET_NAME" >/dev/null 2>&1; then
-    echo "Secret $SECRET_NAME already exists; keeping the current wrapping key"
+  if secret_exists; then
+    echo "Secret $SECRET_NAME already exists in namespace $NS; keeping the current wrapping key"
     if deployment_exists; then
-      check_deployment_env
+      warn_if_deployment_env_wrong
     fi
     return 0
   fi
 
-  echo "Creating secret $SECRET_NAME"
+  echo "Creating secret $SECRET_NAME in namespace $NS"
   generate_wrapping_key
   kubectl -n "$NS" create secret generic "$SECRET_NAME" \
     --from-literal="$SECRET_KEY=$WRAPPING_KEY" >/dev/null
@@ -36,7 +43,7 @@ function creating_wrapping_key() {
     echo "       The secret is created. Check the pods, then run ./restart.sh."
     exit 1
   fi
-  check_deployment_env
+  warn_if_deployment_env_wrong
   return 0
 }
 

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Replaces the direct_post.jwt wrapping key with a new one and restarts inji-verify-service.
 # Run it at a quiet time: direct_post.jwt requests that are open during the rotation fail.
-## Usage: ./rotate-wrapping-key.sh [kubeconfig]
+# For another namespace or secret name, set NS and SECRET_NAME (see wrapping-key-common.sh).
+## Usage: [NS=<namespace>] [SECRET_NAME=<secret>] ./rotate-wrapping-key.sh [kubeconfig]
 
 if [ $# -ge 1 ] ; then
   export KUBECONFIG=$1
@@ -11,12 +12,23 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 source "$SCRIPT_DIR/wrapping-key-common.sh"
 
 function rotating_wrapping_key() {
-  if ! kubectl -n "$NS" get secret "$SECRET_NAME" >/dev/null 2>&1; then
-    echo "Secret $SECRET_NAME does not exist; nothing to rotate. Run ./create-wrapping-key.sh instead."
+  if ! secret_exists; then
+    echo "Secret $SECRET_NAME does not exist in namespace $NS; nothing to rotate."
+    echo "Run ./create-wrapping-key.sh instead, or set SECRET_NAME and NS to match the installation."
     exit 1
   fi
 
-  echo "This replaces the wrapping key in secret $SECRET_NAME and restarts $DEPLOYMENT."
+  # Rotating a secret the pods do not read would leave the active key in place, so stop here.
+  local deployment_installed=false
+  if deployment_exists; then
+    deployment_installed=true
+    if ! check_deployment_env; then
+      echo "ERROR: not rotating, because $DEPLOYMENT would keep using its current key."
+      exit 1
+    fi
+  fi
+
+  echo "This replaces the wrapping key in secret $SECRET_NAME (namespace $NS) and restarts $DEPLOYMENT."
   echo "direct_post.jwt requests created before or during the restart and submitted after it will fail,"
   echo "and those users will need to scan the QR code again. direct_post and dc_api are not affected."
   read -p "Continue? (Y/n) " yn
@@ -34,7 +46,7 @@ function rotating_wrapping_key() {
   unset WRAPPING_KEY
   echo "Replaced the wrapping key in secret $SECRET_NAME"
 
-  if ! deployment_exists; then
+  if [ "$deployment_installed" != "true" ]; then
     echo "$DEPLOYMENT is not installed; its pods will read the new key when they start"
     return 0
   fi
@@ -44,7 +56,6 @@ function rotating_wrapping_key() {
     echo "       The old pods keep serving with the old key. Check the pods, then run this script again."
     exit 1
   fi
-  check_deployment_env
   echo "Rotated the wrapping key"
   return 0
 }
