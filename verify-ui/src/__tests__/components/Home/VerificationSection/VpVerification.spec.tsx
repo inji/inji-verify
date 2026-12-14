@@ -138,6 +138,10 @@ const {verificationSubmissionComplete: mockVerificationSubmissionComplete} = jes
 
 describe("VpVerification Component", () => {
     beforeEach(() => {
+        Object.assign((globalThis as any)._env_, {
+            ENABLE_DC_API: "false",
+            ENABLE_DIRECT_POST_JWT: "false",
+        });
         mockDispatch.mockClear();
         (useVerifyFlowSelector as any).mockClear();
         mockVerificationSubmissionComplete.mockImplementation(() => ({
