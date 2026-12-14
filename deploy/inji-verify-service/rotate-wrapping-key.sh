@@ -19,9 +19,7 @@ function rotating_wrapping_key() {
   fi
 
   # Rotating a secret the pods do not read would leave the active key in place, so stop here.
-  local deployment_installed=false
   if deployment_exists; then
-    deployment_installed=true
     if ! check_deployment_env; then
       echo "ERROR: not rotating, because $DEPLOYMENT would keep using its current key."
       exit 1
@@ -44,14 +42,19 @@ function rotating_wrapping_key() {
   unset WRAPPING_KEY
   echo "Replaced the wrapping key in secret $SECRET_NAME"
 
-  if [ "$deployment_installed" != "true" ]; then
+  # Look again rather than reuse the earlier answer: the service may have been installed while the
+  # confirmation prompt was waiting, and its pods would then keep the old key until restarted.
+  if ! deployment_exists; then
     report_deployment_not_found
     return 0
   fi
 
   if ! restart_deployment; then
     echo "ERROR: the restart of $DEPLOYMENT did not finish within $ROLLOUT_TIMEOUT."
-    echo "       The old pods keep serving with the old key. Check the pods, then run this script again."
+    echo "       The secret already holds the new key; the old pods keep serving with the old one."
+    echo "       Check the pods, then restart the deployment (do not run this script again; it would"
+    echo "       generate yet another key):"
+    print_restart_commands
     exit 1
   fi
   echo "Rotated the wrapping key"

@@ -39,7 +39,8 @@ function creating_wrapping_key() {
 
   if ! restart_deployment; then
     echo "ERROR: the restart of $DEPLOYMENT did not finish within $ROLLOUT_TIMEOUT."
-    echo "       The secret is created. Check the pods, then run ./restart.sh."
+    echo "       The secret is created. Check the pods, then restart the deployment:"
+    print_restart_commands
     exit 1
   fi
   warn_if_deployment_env_wrong

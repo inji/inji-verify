@@ -14,6 +14,7 @@ NS=${NS:-injiverify}
 SECRET_NAME=${SECRET_NAME:-inji-verify-response-encryption}
 SECRET_KEY=wrapping-key
 DEPLOYMENT=${DEPLOYMENT:-inji-verify-service}
+CONTAINER=inji-verify-service   # fixed in the chart, whatever the release name
 ENV_NAME=INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY
 ROLLOUT_TIMEOUT=10m
 
@@ -70,6 +71,12 @@ function secret_manifest_from_key() {
     "$SECRET_NAME" "$NS" "$SECRET_KEY" "$encoded"
 }
 
+# Prints the commands that restart the selected deployment, for the user to run after fixing a failed rollout.
+function print_restart_commands() {
+  printf '  kubectl -n %q rollout restart deployment %q\n' "$NS" "$DEPLOYMENT"
+  printf '  kubectl -n %q rollout status deployment %q --timeout=%q\n' "$NS" "$DEPLOYMENT" "$ROLLOUT_TIMEOUT"
+}
+
 # Restarts the deployment and waits for it. Returns non-zero if the rollout does not finish in time.
 function restart_deployment() {
   echo "Restarting $DEPLOYMENT so the pods read the key"
@@ -78,20 +85,38 @@ function restart_deployment() {
   kubectl -n "$NS" rollout status deployment "$DEPLOYMENT" --timeout="$ROLLOUT_TIMEOUT"
 }
 
-# Checks that the deployment passes key SECRET_KEY of secret SECRET_NAME to its pods as ENV_NAME.
-# Reads only the secret reference, never the value. Returns non-zero, after a message, if it does not.
+# Checks that the service container passes key SECRET_KEY of secret SECRET_NAME to its pods as ENV_NAME, and
+# sets ENV_NAME only once: with a second entry (for example a literal value in extraEnv or extraEnvVars),
+# Kubernetes uses the later one, and the pods would not use the secret. Reads only names and the secret
+# reference, never the value. Returns non-zero, after a message, if the check fails.
 function check_deployment_env() {
-  local env_path ref_name ref_key
-  env_path="{.spec.template.spec.containers[*].env[?(@.name==\"$ENV_NAME\")].valueFrom.secretKeyRef"
+  local entry_path entry_names entry_count env_path ref_name ref_key
+  entry_path="{.spec.template.spec.containers[?(@.name==\"$CONTAINER\")].env[?(@.name==\"$ENV_NAME\")]"
+  entry_names=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$entry_path.name}") || {
+    echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
+  }
+  entry_count=$(echo "$entry_names" | wc -w | tr -d ' ')
+  if [ "$entry_count" -gt 1 ]; then
+    echo "$ENV_NAME is set $entry_count times in container $CONTAINER of $DEPLOYMENT. Kubernetes uses the"
+    echo "last entry, so the pods may not read the key from secret $SECRET_NAME. Remove $ENV_NAME from extraEnv"
+    echo "and extraEnvVars in the environment's Helm values; the chart already sets it."
+    return 1
+  fi
+  env_path="$entry_path.valueFrom.secretKeyRef"
   ref_name=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$env_path.name}") || {
     echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
   }
   ref_key=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$env_path.key}") || {
     echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
   }
+  if [ "$entry_count" -eq 0 ]; then
+    echo "$DEPLOYMENT does not set $ENV_NAME, so the pods never get the key and direct_post.jwt"
+    echo "stays unavailable. Upgrade the inji-verify-service chart to a version that sets it."
+    return 1
+  fi
   if [ -z "$ref_name" ]; then
-    echo "$DEPLOYMENT does not read $ENV_NAME from a secret, so the pods never get the key and"
-    echo "direct_post.jwt stays unavailable. Upgrade the inji-verify-service chart to a version that sets it."
+    echo "$DEPLOYMENT sets $ENV_NAME to a value instead of reading it from secret $SECRET_NAME."
+    echo "Remove $ENV_NAME from extraEnv and extraEnvVars in the environment's Helm values; the chart already sets it."
     return 1
   fi
   if [ "$ref_name" != "$SECRET_NAME" ] || [ "$ref_key" != "$SECRET_KEY" ]; then
