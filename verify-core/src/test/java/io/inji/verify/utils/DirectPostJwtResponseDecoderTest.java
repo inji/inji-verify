@@ -472,7 +472,14 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void should_acceptResponse_when_errorHasNoDescription() throws Exception {
+        void should_rejectResponse_when_errorDescriptionIsNotStringAndErrorIsAbsent() throws Exception {
+            String response = encryptJson(claims("state", REQUEST_ID,
+                    "vp_token", Map.of("cred1", List.of("a")), "error_description", 5));
+            assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode(response));
+        }
+
+        @Test
+        void should_acceptResponse_when_errorHasNoDescription()throws Exception {
             Map<String, Object> result = decodeClaims(claims("state", REQUEST_ID, "error", "access_denied"));
             assertEquals("access_denied", result.get("error"));
         }

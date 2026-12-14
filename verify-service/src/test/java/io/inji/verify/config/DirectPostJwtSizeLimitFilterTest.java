@@ -278,14 +278,19 @@ class DirectPostJwtSizeLimitFilterTest {
     }
 
     @Test
-    void doFilter_mergesQueryStringParameters() throws ServletException, IOException {
+    void doFilter_returns400_whenQueryStringPresent() throws ServletException, IOException {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = runForm("a=1", "q=x%21&b=0", "application/x-www-form-urlencoded", response);
 
-        HttpServletRequest forwarded = (HttpServletRequest) chain.getRequest();
-        assertEquals("x!", forwarded.getParameter("q"));
-        assertEquals("0", forwarded.getParameter("b"));
-        assertEquals("1", forwarded.getParameter("a"));
+        assertUnknownParameterRejection(response, chain);
+    }
+
+    @Test
+    void doFilter_returns400_whenResponseSentInQueryStringWithEmptyBody() throws ServletException, IOException {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = runForm("", "response=a.b.c.d.e", "application/x-www-form-urlencoded", response);
+
+        assertUnknownParameterRejection(response, chain);
     }
 
     @Test
@@ -316,14 +321,6 @@ class DirectPostJwtSizeLimitFilterTest {
     }
 
     @Test
-    void doFilter_returns400_whenParameterRepeatedAcrossQueryAndBody() throws ServletException, IOException {
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = runForm("a=1", "a=0", "application/x-www-form-urlencoded", response);
-
-        assertUnknownParameterRejection(response, chain);
-    }
-
-    @Test
     void doFilter_returns400_whenMoreThanFourDistinctParameters() throws ServletException, IOException {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = runForm("a=1&b=2&c=3&d=4&e=5", null, "application/x-www-form-urlencoded", response);
@@ -334,11 +331,10 @@ class DirectPostJwtSizeLimitFilterTest {
     @Test
     void doFilter_ignoresBodyForNonFormContentType() throws ServletException, IOException {
         MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = runForm("a=1", "q=2", "application/json", response);
+        MockFilterChain chain = runForm("a=1", null, "application/json", response);
 
         HttpServletRequest forwarded = (HttpServletRequest) chain.getRequest();
         assertNull(forwarded.getParameter("a"));
-        assertEquals("2", forwarded.getParameter("q"));
     }
 
     @Test
@@ -423,11 +419,6 @@ class DirectPostJwtSizeLimitFilterTest {
     @Test
     void doFilter_returns400_forMalformedEscapeInParameterName() throws ServletException, IOException {
         assertRejectedAsBadEncoding("%G1=x", null);
-    }
-
-    @Test
-    void doFilter_returns400_forMalformedEscapeInQueryString() throws ServletException, IOException {
-        assertRejectedAsBadEncoding("a=1", "x=%G1");
     }
 
     @Test

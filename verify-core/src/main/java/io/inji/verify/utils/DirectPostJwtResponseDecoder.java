@@ -148,7 +148,8 @@ public class DirectPostJwtResponseDecoder {
 
         try {
             return JWEObject.parse(compact);
-        } catch (ParseException e) {
+        } catch (ParseException | IllegalArgumentException e) {
+            // Nimbus throws IllegalArgumentException for some malformed headers (e.g. an epk carrying "d")
             throw new InvalidDirectPostJwtResponseException("response is not a valid JWE", e);
         }
     }
@@ -228,13 +229,12 @@ public class DirectPostJwtResponseDecoder {
         }
 
         // error / error_description are a Wallet error (handled downstream), not a decryption failure.
-        if (hasError) {
-            Object errorDescription = payload.get("error_description");
-            if (!(payload.get("error") instanceof String)
-                    || (errorDescription != null && !(errorDescription instanceof String))) {
-                log.warn("Refused direct_post.jwt response: error / error_description are not strings");
-                throw new InvalidDirectPostJwtResponseException("error / error_description must be strings");
-            }
+        // error_description is type-checked independently of error.
+        Object errorDescription = payload.get("error_description");
+        if ((hasError && !(payload.get("error") instanceof String))
+                || (errorDescription != null && !(errorDescription instanceof String))) {
+            log.warn("Refused direct_post.jwt response: error / error_description are not strings");
+            throw new InvalidDirectPostJwtResponseException("error / error_description must be strings");
         }
     }
 

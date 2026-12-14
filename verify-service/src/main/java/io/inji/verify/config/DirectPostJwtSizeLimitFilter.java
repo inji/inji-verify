@@ -94,7 +94,7 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
             // instead of surfacing later inside Spring's @RequestParam resolution as a 500.
             wrapped.getParameterMap();
         } catch (VPRequestValidationException e) {
-            log.warn("direct_post.jwt submission rejected: repeated or excess parameters");
+            log.warn("direct_post.jwt submission rejected: repeated, excess or query-string parameters");
             reject(response, HttpServletResponse.SC_BAD_REQUEST, ErrorCode.UNKNOWN_PARAMETER);
             return;
         } catch (IllegalArgumentException e) {
@@ -111,7 +111,8 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
         byte[] buf = new byte[8192];
         long total = 0;
         int n;
-        while ((n = in.read(buf)) != -1) {
+        // Never read more than the remaining budget plus one byte, so the first excess byte stops us.
+        while ((n = in.read(buf, 0, (int) (Math.min(limit - total, buf.length - 1L) + 1))) != -1) {
             total += n;
             if (total > limit) {
                 return null;
@@ -133,8 +134,8 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Replays the already-consumed body and serves form parameters from it (plus the query string),
-     * since the container can no longer parse them from the drained stream.
+     * Replays the already-consumed body and serves form parameters from it (a query string is
+     * rejected), since the container can no longer parse them from the drained stream.
      */
     private static final class CachedBodyRequest extends HttpServletRequestWrapper {
         private static final int MAX_DISTINCT_PARAMS = Constants.DIRECT_POST_JWT_ALLOWED_PARAMS.size();
@@ -187,7 +188,12 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
             if (parameters == null) {
                 Map<String, List<String>> collected = new LinkedHashMap<>();
                 Charset cs = getCharacterEncoding() != null ? Charset.forName(getCharacterEncoding()) : StandardCharsets.UTF_8;
-                parse(getQueryString(), StandardCharsets.UTF_8, collected);
+                // direct_post.jwt fields (response, state, ...) are only accepted from the form body, so
+                // an encrypted response never lands in request URLs / access logs.
+                if (getQueryString() != null && !getQueryString().isEmpty()) {
+                    throw new VPRequestValidationException(ErrorCode.UNKNOWN_PARAMETER,
+                            "Parameters must be sent in the form body, not the query string");
+                }
                 String contentType = getContentType();
                 if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith(MediaType.APPLICATION_FORM_URLENCODED_VALUE)) {
                     parse(new String(body, StandardCharsets.ISO_8859_1), cs, collected);

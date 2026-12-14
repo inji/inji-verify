@@ -37,6 +37,9 @@ public final class Constants {
             Set.of("response", "state", "error", "error_description");
     public static final List<String> SUPPORTED_RESPONSE_MODES = List.of(RESPONSE_MODE_DIRECT_POST, RESPONSE_MODE_DIRECT_POST_JWT, RESPONSE_MODE_DC_API);
     public static final String COOKIE_NAME = "transaction_id";
+    /** Column limits of vp_submission.error / vp_submission.error_description. */
+    public static final int MAX_ERROR_LENGTH = 100;
+    public static final int MAX_ERROR_DESCRIPTION_LENGTH = 200;
 
     public static final String TRANSACTION_ID_PREFIX = "txn";
     public static final String REQUEST_ID_PREFIX = "req";

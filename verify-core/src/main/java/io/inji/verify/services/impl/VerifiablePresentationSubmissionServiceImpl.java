@@ -219,8 +219,9 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             try {
                 validateVpTokenAgainstDcql(vpToken, authRequestCreateResponse);
             } catch (VPRequestValidationException ex) {
-                saveRejectedSubmission(state, vpToken, ex);
-                verifiablePresentationRequestService.invokeVpRequestStatusListener(state);
+                if (saveRejectedSubmission(state, vpToken, ex)) {
+                    verifiablePresentationRequestService.invokeVpRequestStatusListener(state);
+                }
                 throw ex;
             }
         }
@@ -236,8 +237,9 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             try {
                 validateAudienceAndNonce(dcqlTokensDto, authDetails, isResponseModeDcApi, originAudience);
             } catch (VPRequestValidationException ex) {
-                saveRejectedSubmission(state, vpToken, ex);
-                verifiablePresentationRequestService.invokeVpRequestStatusListener(state);
+                if (saveRejectedSubmission(state, vpToken, ex)) {
+                    verifiablePresentationRequestService.invokeVpRequestStatusListener(state);
+                }
                 throw ex;
             }
         }
@@ -279,6 +281,12 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
                     null, state, error, errorDescription, Constants.RESPONSE_MODE_DIRECT_POST_JWT, Optional.empty());
         }
         Map<String, Object> payload = directPostJwtResponseDecoder.decode(response, this::resolveDecryptionKey);
+
+        // Reject before the shared validator: it uses hasText(), so a blank error would slip through
+        // alongside a vp_token and later be read back as a wallet error.
+        if (payload.get("vp_token") != null && payload.get("error") != null) {
+            throw new VPRequestValidationException(ErrorCode.BOTH_VP_TOKEN_AND_ERROR_NOT_ALLOWED);
+        }
 
         String vpToken = payloadValueAsString(payload.get("vp_token"));
         String errorFromPayload = payloadValueAsString(payload.get("error"));
@@ -366,6 +374,13 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         }
         if (StringUtils.hasText(errorDescription) && !StringUtils.hasText(error)) {
             throw new VPRequestValidationException(ErrorCode.ERROR_DESCRIPTION_ERROR_REQUIRED);
+        }
+        // Must match the vp_submission column sizes (error: 100, error_description: 200).
+        if (error != null && error.length() > Constants.MAX_ERROR_LENGTH) {
+            throw new VPRequestValidationException(ErrorCode.ERROR_TOO_LONG);
+        }
+        if (errorDescription != null && errorDescription.length() > Constants.MAX_ERROR_DESCRIPTION_LENGTH) {
+            throw new VPRequestValidationException(ErrorCode.ERROR_DESCRIPTION_TOO_LONG);
         }
     }
 
@@ -921,7 +936,12 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
 			vpSubmissionRepository.save(vpSubmission);
             clearResponseEncryptionKey(state);
 		} catch (DataIntegrityViolationException e) {
-			throw new VPAlreadySubmittedException("VP already submitted for request_id: " + state, e);
+			// Only a request_id primary-key conflict means "already submitted"; any other
+			// integrity failure (e.g. a value too long for its column) is not a duplicate.
+			if (state != null && vpSubmissionRepository.existsById(state)) {
+				throw new VPAlreadySubmittedException("VP already submitted for request_id: " + state, e);
+			}
+			throw e;
 		}
         log.debug("VP submission saved successfully for state: {}", state);
 
@@ -940,15 +960,28 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
     /**
      * Persists a rejected VP submission (DCQL / audience / nonce) so the verifier session can close.
      * Best-effort: a concurrent successful submit should not replace the original error returned to the wallet.
+     *
+     * @return true if a submission row now exists for the state (stored here, or already present from a
+     *         concurrent submit); false if the rejection could not be stored
      */
-    private void saveRejectedSubmission(String state, String vpToken, RuntimeException ex) {
+    private boolean saveRejectedSubmission(String state, String vpToken, RuntimeException ex) {
         String errorCode = ex instanceof VPRequestValidationException vpEx
                 ? vpEx.getErrorCode().name()
                 : ErrorCode.INVALID_VP_TOKEN.name();
+        String message = ex.getMessage();
+        if (message != null && message.length() > Constants.MAX_ERROR_DESCRIPTION_LENGTH) {
+            message = message.substring(0, Constants.MAX_ERROR_DESCRIPTION_LENGTH);
+        }
         try {
-            submitVpToken(null, vpToken, state, errorCode, ex.getMessage(), null, null);
+            submitVpToken(null, vpToken, state, errorCode, message, null, null);
+            return true;
         } catch (VPAlreadySubmittedException e) {
+            // a row already exists for this request
             log.warn("Could not save failed submission for state {}: {}", state, e.getMessage());
+            return true;
+        } catch (DataIntegrityViolationException e) {
+            log.warn("Could not store rejected submission for state {}: {}", state, e.getMessage());
+            return false;
         }
     }
 

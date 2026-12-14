@@ -2810,6 +2810,37 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             assertEquals(ErrorCode.ERROR_DESCRIPTION_ERROR_REQUIRED, ex.getErrorCode());
         }
 
+        @Test
+        void submitVerifiablePresentation_errorTooLong_throws() {
+            String error = "e".repeat(Constants.MAX_ERROR_LENGTH + 1);
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
+                            null, STATE, error, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
+            assertEquals(ErrorCode.ERROR_TOO_LONG, ex.getErrorCode());
+        }
+
+        @Test
+        void submitVerifiablePresentation_errorDescriptionTooLong_throws() {
+            String description = "d".repeat(Constants.MAX_ERROR_DESCRIPTION_LENGTH + 1);
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
+                            null, STATE, "access_denied", description, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
+            assertEquals(ErrorCode.ERROR_DESCRIPTION_TOO_LONG, ex.getErrorCode());
+            verifyNoInteractions(vpSubmissionRepository);
+        }
+
+        @Test
+        void submitVerifiablePresentation_errorAndDescriptionAtLimit_passLengthValidation() {
+            String error = "e".repeat(Constants.MAX_ERROR_LENGTH);
+            String description = "d".repeat(Constants.MAX_ERROR_DESCRIPTION_LENGTH);
+            // Passes length validation, so it proceeds to state validation (no matching request here).
+            when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE)).thenReturn(null);
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
+                            null, STATE, error, description, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
+            assertEquals(ErrorCode.NO_MATCHING_VP_REQUEST, ex.getErrorCode());
+        }
+
         // ---- validateState ----
 
         @Test
@@ -3243,6 +3274,23 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
+        void should_rejectAndKeepKey_when_encryptedPayloadHasVpTokenAndBlankError() {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("state", STATE);
+            payload.put("vp_token", Map.of("cred1", List.of(Map.of("type", "VP"))));
+            payload.put("error", " ");
+            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
+
+            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
+                    () -> verifiablePresentationSubmissionService
+                            .submitEncryptedVerifiablePresentation(JWE, null, null, null));
+
+            assertEquals(ErrorCode.BOTH_VP_TOKEN_AND_ERROR_NOT_ALLOWED, ex.getErrorCode());
+            verifyNoInteractions(vpSubmissionRepository);
+            verify(authorizationRequestCreateResponseRepository, never()).clearResponseEncryptionPrivateKey(any());
+        }
+
+        @Test
         void should_useStateFromPayloadNotParameter_when_responseIsEncrypted() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
@@ -3284,6 +3332,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
             when(vpSubmissionRepository.save(any())).thenThrow(new DataIntegrityViolationException("dup"));
+            when(vpSubmissionRepository.existsById(STATE)).thenReturn(true);
 
             assertThrows(VPAlreadySubmittedException.class, () -> verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
@@ -4075,6 +4124,8 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                 }
                 return submission;
             });
+            when(vpSubmissionRepository.existsById(any())).thenAnswer(invocation ->
+                    table.containsKey(invocation.<String>getArgument(0)));
             verifierKey = new ECKeyGenerator(Curve.P_256).generate();
             wrapper = new PrivateKeyWrapper(WRAPPING_KEY);
             service = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier,
@@ -4405,6 +4456,8 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                 }
                 return submission;
             });
+            when(vpSubmissionRepository.existsById(any())).thenAnswer(invocation ->
+                    table.containsKey(invocation.<String>getArgument(0)));
             when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE)).thenAnswer(invocation ->
                     new VPRequestStatusDto(table.containsKey(STATE) ? VPRequestStatus.VP_SUBMITTED : VPRequestStatus.ACTIVE));
             when(authorizationRequestCreateResponseRepository.clearResponseEncryptionPrivateKey(STATE))
