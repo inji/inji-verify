@@ -49,6 +49,16 @@ function rotating_wrapping_key() {
     return 0
   fi
 
+  # Check again for the same reason: a deployment installed or upgraded during the prompt may read
+  # another secret. Its message is shown only on failure; the check above already reported success.
+  local env_check
+  if ! env_check=$(check_deployment_env); then
+    echo "$env_check"
+    echo "ERROR: secret $SECRET_NAME now holds a new key, but $DEPLOYMENT does not read it, so it is"
+    echo "       not restarted. Check SECRET_NAME and the deployment's env, then restart the deployment."
+    exit 1
+  fi
+
   if ! restart_deployment; then
     echo "ERROR: the restart of $DEPLOYMENT did not finish within $ROLLOUT_TIMEOUT."
     echo "       The secret already holds the new key; the old pods keep serving with the old one."
