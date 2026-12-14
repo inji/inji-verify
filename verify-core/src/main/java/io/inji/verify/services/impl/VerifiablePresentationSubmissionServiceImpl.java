@@ -938,7 +938,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
 		} catch (DataIntegrityViolationException e) {
 			// Only a request_id primary-key conflict means "already submitted"; any other
 			// integrity failure (e.g. a value too long for its column) is not a duplicate.
-			if (state != null && vpSubmissionRepository.existsById(state)) {
+			if (isRequestIdPrimaryKeyConflict(e)) {
 				throw new VPAlreadySubmittedException("VP already submitted for request_id: " + state, e);
 			}
 			throw e;
@@ -946,6 +946,22 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         log.debug("VP submission saved successfully for state: {}", state);
 
 	}
+
+    /**
+     * True only when the failed statement was a unique violation (SQLSTATE 23505) on the request_id
+     * primary key, identified by its constraint name. A missing or any other constraint name (including
+     * uq_vp_submission_response_code) is not reported as a duplicate request. Decided from the failed
+     * statement itself, not from a follow-up read, so a concurrent commit cannot change the answer.
+     */
+    static boolean isRequestIdPrimaryKeyConflict(DataIntegrityViolationException e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve) {
+                return Constants.SQL_STATE_UNIQUE_VIOLATION.equals(cve.getSQLState())
+                        && Constants.VP_SUBMISSION_PK_CONSTRAINT_NAME.equalsIgnoreCase(cve.getConstraintName());
+            }
+        }
+        return false;
+    }
 
     /** Best-effort targeted UPDATE; a failure is logged and never masks the submission outcome. */
     private void clearResponseEncryptionKey(String state) {
@@ -979,7 +995,9 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             // a row already exists for this request
             log.warn("Could not save failed submission for state {}: {}", state, e.getMessage());
             return true;
-        } catch (DataIntegrityViolationException e) {
+        } catch (DataAccessException | TransactionSystemException e) {
+            // DataIntegrityViolationException is a DataAccessException; any storage failure must not
+            // mask the original validation error the caller rethrows to the wallet.
             log.warn("Could not store rejected submission for state {}: {}", state, e.getMessage());
             return false;
         }

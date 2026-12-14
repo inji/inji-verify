@@ -116,6 +116,13 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         verifiablePresentationSubmissionService = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier, presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass, authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator, vcSubmissionService, directPostJwtResponseDecoder, mock(PrivateKeyWrapper.class));
     }
 
+    /** What the JPA layer throws for a request_id primary-key conflict (SQLSTATE 23505). */
+    private static DataIntegrityViolationException primaryKeyConflict(String message) {
+        return new DataIntegrityViolationException(message,
+                new org.hibernate.exception.ConstraintViolationException(message,
+                        new java.sql.SQLException(message, "23505"), "pk_vp_submission_request_id"));
+    }
+
     private static VPSubmission vpSubmission(
             String requestId,
             String vpToken,
@@ -3331,13 +3338,74 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void should_keepPrivateKey_when_saveFails() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
-            when(vpSubmissionRepository.save(any())).thenThrow(new DataIntegrityViolationException("dup"));
-            when(vpSubmissionRepository.existsById(STATE)).thenReturn(true);
+            when(vpSubmissionRepository.save(any())).thenThrow(primaryKeyConflict("dup"));
 
             assertThrows(VPAlreadySubmittedException.class, () -> verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
 
             verify(authorizationRequestCreateResponseRepository, never()).clearResponseEncryptionPrivateKey(STATE);
+        }
+
+        @Test
+        void should_notReportAlreadySubmitted_when_saveFailsForAnotherIntegrityReason() {
+            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
+            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            // e.g. value too long (SQLSTATE 22001), even though a row now exists from another submission
+            DataIntegrityViolationException tooLong = new DataIntegrityViolationException("too long",
+                    new org.hibernate.exception.ConstraintViolationException("too long",
+                            new java.sql.SQLException("too long", "22001"), null));
+            when(vpSubmissionRepository.save(any())).thenThrow(tooLong);
+            when(vpSubmissionRepository.existsById(STATE)).thenReturn(true);
+
+            assertThrows(DataIntegrityViolationException.class, () -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null));
+        }
+
+        private DataIntegrityViolationException violation(String sqlState, String constraint) {
+            return new DataIntegrityViolationException("x", new org.hibernate.exception.ConstraintViolationException(
+                    "x", new java.sql.SQLException("x", sqlState), constraint));
+        }
+
+        @Test
+        void should_recognisePrimaryKeyConflict_onlyByPrimaryKeyConstraintName() {
+            assertTrue(VerifiablePresentationSubmissionServiceImpl
+                    .isRequestIdPrimaryKeyConflict(violation("23505", "pk_vp_submission_request_id")));
+            assertTrue(VerifiablePresentationSubmissionServiceImpl
+                    .isRequestIdPrimaryKeyConflict(violation("23505", "PK_VP_SUBMISSION_REQUEST_ID")));
+
+            assertFalse(VerifiablePresentationSubmissionServiceImpl
+                    .isRequestIdPrimaryKeyConflict(violation("23505", null)));
+            assertFalse(VerifiablePresentationSubmissionServiceImpl
+                    .isRequestIdPrimaryKeyConflict(violation("23505", "uq_vp_submission_response_code")));
+            assertFalse(VerifiablePresentationSubmissionServiceImpl
+                    .isRequestIdPrimaryKeyConflict(violation("23505", "some_other_constraint")));
+            assertFalse(VerifiablePresentationSubmissionServiceImpl
+                    .isRequestIdPrimaryKeyConflict(violation("22001", "pk_vp_submission_request_id")));
+            assertFalse(VerifiablePresentationSubmissionServiceImpl
+                    .isRequestIdPrimaryKeyConflict(new DataIntegrityViolationException("no cause")));
+        }
+
+        @Test
+        void should_notReportAlreadySubmitted_when_uniqueViolationHasNoConstraintName() {
+            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
+            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            when(vpSubmissionRepository.save(any())).thenThrow(violation("23505", null));
+
+            assertThrows(DataIntegrityViolationException.class, () -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null));
+        }
+
+        @Test
+        void should_notReportAlreadySubmitted_when_responseCodeUniqueConstraintFails() {
+            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
+            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            DataIntegrityViolationException codeClash = new DataIntegrityViolationException("clash",
+                    new org.hibernate.exception.ConstraintViolationException("clash",
+                            new java.sql.SQLException("clash", "23505"), "uq_vp_submission_response_code"));
+            when(vpSubmissionRepository.save(any())).thenThrow(codeClash);
+
+            assertThrows(DataIntegrityViolationException.class, () -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null));
         }
 
         @Test
@@ -4120,12 +4188,10 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             when(vpSubmissionRepository.save(any(VPSubmission.class))).thenAnswer(invocation -> {
                 VPSubmission submission = invocation.getArgument(0);
                 if (table.putIfAbsent(submission.getRequestId(), submission) != null) {
-                    throw new DataIntegrityViolationException("duplicate key: " + submission.getRequestId());
+                    throw primaryKeyConflict("duplicate key: " + submission.getRequestId());
                 }
                 return submission;
             });
-            when(vpSubmissionRepository.existsById(any())).thenAnswer(invocation ->
-                    table.containsKey(invocation.<String>getArgument(0)));
             verifierKey = new ECKeyGenerator(Curve.P_256).generate();
             wrapper = new PrivateKeyWrapper(WRAPPING_KEY);
             service = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier,
@@ -4452,12 +4518,10 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             when(vpSubmissionRepository.save(any(VPSubmission.class))).thenAnswer(invocation -> {
                 VPSubmission submission = invocation.getArgument(0);
                 if (table.putIfAbsent(submission.getRequestId(), submission) != null) {
-                    throw new DataIntegrityViolationException("duplicate key");
+                    throw primaryKeyConflict("duplicate key");
                 }
                 return submission;
             });
-            when(vpSubmissionRepository.existsById(any())).thenAnswer(invocation ->
-                    table.containsKey(invocation.<String>getArgument(0)));
             when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE)).thenAnswer(invocation ->
                     new VPRequestStatusDto(table.containsKey(STATE) ? VPRequestStatus.VP_SUBMITTED : VPRequestStatus.ACTIVE));
             when(authorizationRequestCreateResponseRepository.clearResponseEncryptionPrivateKey(STATE))

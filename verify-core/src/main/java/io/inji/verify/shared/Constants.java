@@ -40,6 +40,10 @@ public final class Constants {
     /** Column limits of vp_submission.error / vp_submission.error_description. */
     public static final int MAX_ERROR_LENGTH = 100;
     public static final int MAX_ERROR_DESCRIPTION_LENGTH = 200;
+    /** SQLSTATE for a unique-constraint violation. */
+    public static final String SQL_STATE_UNIQUE_VIOLATION = "23505";
+    /** Primary key of vp_submission, as named in db_scripts and db_upgrade_script. */
+    public static final String VP_SUBMISSION_PK_CONSTRAINT_NAME = "pk_vp_submission_request_id";
 
     public static final String TRANSACTION_ID_PREFIX = "txn";
     public static final String REQUEST_ID_PREFIX = "req";
