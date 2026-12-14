@@ -67,7 +67,10 @@ function installing_inji-verify-service() {
 
   # Wrapping key for direct_post.jwt. Created only if missing; not part of the Helm chart, so helm upgrade
   # and helm uninstall never touch it.
-  "$(dirname "$0")/create-wrapping-key.sh"
+  # Pass the names explicitly, so variables already exported in the caller's shell cannot send the secret
+  # to another namespace than the one this script installs into.
+  NS="$NS" SECRET_NAME=inji-verify-response-encryption DEPLOYMENT=inji-verify-service \
+    "$(dirname "$0")/create-wrapping-key.sh"
 
   echo Installing inji-verify-service
   # These --set extraEnv[...] replace the whole extraEnv list in values.yaml (Helm does not merge lists),

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Creates the direct_post.jwt wrapping-key secret, if it does not exist yet.
 # Safe to re-run: an existing key is never changed. To change the key, use rotate-wrapping-key.sh.
-# For another namespace or secret name, set NS and SECRET_NAME (see wrapping-key-common.sh).
-## Usage: [NS=<namespace>] [SECRET_NAME=<secret>] ./create-wrapping-key.sh [kubeconfig]
+# For another namespace, secret or deployment name, set NS, SECRET_NAME, DEPLOYMENT (see wrapping-key-common.sh).
+## Usage: [NS=<namespace>] [SECRET_NAME=<secret>] [DEPLOYMENT=<deployment>] ./create-wrapping-key.sh [kubeconfig]
 
 if [ $# -ge 1 ] ; then
   export KUBECONFIG=$1
@@ -28,13 +28,12 @@ function creating_wrapping_key() {
 
   echo "Creating secret $SECRET_NAME in namespace $NS"
   generate_wrapping_key
-  kubectl -n "$NS" create secret generic "$SECRET_NAME" \
-    --from-literal="$SECRET_KEY=$WRAPPING_KEY" >/dev/null
+  secret_manifest_from_key | kubectl -n "$NS" create -f - >/dev/null
   unset WRAPPING_KEY
   echo "Created secret $SECRET_NAME"
 
   if ! deployment_exists; then
-    echo "$DEPLOYMENT is not installed yet; its pods will read the key when they start"
+    report_deployment_not_found
     return 0
   fi
 

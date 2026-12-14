@@ -30,10 +30,10 @@ Do not print the key, put it in values files or commit it anywhere. All replicas
 | `./create-wrapping-key.sh [kubeconfig]` | Creates the secret if it does not exist; otherwise does nothing and says so. Checks the key, restarts `inji-verify-service` if it is running and waits for it, and warns if the deployment does not pass the key to its pods. Re-running it never changes the key. |
 | `./rotate-wrapping-key.sh [kubeconfig]` | Checks that the deployment reads this secret, asks for confirmation, replaces the key with a new, checked one and restarts `inji-verify-service`. |
 
-Both scripts default to namespace `injiverify` and secret `inji-verify-response-encryption`. If the service runs in another namespace, or the chart sets `responseEncryption.wrappingKeySecret`, pass both through the environment, and use the same values for creation and rotation:
+Both scripts default to namespace `injiverify`, secret `inji-verify-response-encryption` and deployment `inji-verify-service`. If the service runs in another namespace, the chart sets `responseEncryption.wrappingKeySecret`, or the release has another name, set `NS`, `SECRET_NAME` or `DEPLOYMENT`, and use the same values for creation and rotation:
 
 ```bash
-NS=verify-qa SECRET_NAME=my-wrapping-key ./create-wrapping-key.sh [kubeconfig]
+NS=verify-qa SECRET_NAME=my-wrapping-key DEPLOYMENT=my-verify-service ./create-wrapping-key.sh [kubeconfig]
 ```
 
 ### Fresh install
@@ -44,8 +44,8 @@ NS=verify-qa SECRET_NAME=my-wrapping-key ./create-wrapping-key.sh [kubeconfig]
 
 `install.sh` is for fresh installs only; do not re-run it on an installed environment. Once per environment (dev, QA, prod, API-test, or any namespace deployed with your own scripts or GitOps):
 
-1. Run `./create-wrapping-key.sh [kubeconfig]`, with `NS` (and `SECRET_NAME`, if the chart overrides it) when they differ from the defaults.
-2. Upgrade the `inji-verify-service` chart to a version that sets `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`. The script warns if the running deployment does not set it yet.
+1. Upgrade the `inji-verify-service` chart to a version that sets `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`. This is safe before the secret exists: the reference is optional, so the pods start without the key.
+2. Run `./create-wrapping-key.sh [kubeconfig]`, with `NS`, `SECRET_NAME` (if the chart overrides `responseEncryption.wrappingKeySecret`) and `DEPLOYMENT` (if the release is not named `inji-verify-service`) when they differ from the defaults. It creates the secret, restarts the pods and confirms that they read the key.
 
 ### Changing the key (rotation)
 
@@ -54,5 +54,7 @@ NS=verify-qa SECRET_NAME=my-wrapping-key ./create-wrapping-key.sh [kubeconfig]
 **How:** at a quiet time, run `./rotate-wrapping-key.sh [kubeconfig]`. It uses `kubectl replace`, not `kubectl apply`: `apply` saves the key in the `kubectl.kubernetes.io/last-applied-configuration` annotation, which `kubectl describe` prints.
 
 **Impact:** a `direct_post.jwt` request created before or during the restart and submitted after it fails with `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE`, and the user scans the QR code again. The window is the restart time plus up to 5 minutes (the request lifetime). `direct_post` and `dc_api` are not affected. Normal pod restarts and redeploys keep the existing secret, so they never change the key.
+
+**If the secret is managed by GitOps** (for example Argo CD or Sealed Secrets), rotate it there instead: the next sync would put the old key back, and `kubectl replace` also drops labels and annotations that such tooling adds.
 
 **If the new pods do not start:** the old pods keep serving; check the pods and run the script again. Do not keep the old key to roll back to: if you rotated because of a leak, putting it back undoes the rotation.

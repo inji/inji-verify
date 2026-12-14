@@ -1,8 +1,8 @@
 #!/bin/bash
 # Replaces the direct_post.jwt wrapping key with a new one and restarts inji-verify-service.
 # Run it at a quiet time: direct_post.jwt requests that are open during the rotation fail.
-# For another namespace or secret name, set NS and SECRET_NAME (see wrapping-key-common.sh).
-## Usage: [NS=<namespace>] [SECRET_NAME=<secret>] ./rotate-wrapping-key.sh [kubeconfig]
+# For another namespace, secret or deployment name, set NS, SECRET_NAME, DEPLOYMENT (see wrapping-key-common.sh).
+## Usage: [NS=<namespace>] [SECRET_NAME=<secret>] [DEPLOYMENT=<deployment>] ./rotate-wrapping-key.sh [kubeconfig]
 
 if [ $# -ge 1 ] ; then
   export KUBECONFIG=$1
@@ -40,14 +40,12 @@ function rotating_wrapping_key() {
   generate_wrapping_key
   # kubectl replace, not apply: apply saves the whole secret, key included, in the
   # kubectl.kubernetes.io/last-applied-configuration annotation, which kubectl describe prints.
-  kubectl -n "$NS" create secret generic "$SECRET_NAME" \
-    --from-literal="$SECRET_KEY=$WRAPPING_KEY" --dry-run=client -o yaml \
-    | kubectl -n "$NS" replace -f - >/dev/null
+  secret_manifest_from_key | kubectl -n "$NS" replace -f - >/dev/null
   unset WRAPPING_KEY
   echo "Replaced the wrapping key in secret $SECRET_NAME"
 
   if [ "$deployment_installed" != "true" ]; then
-    echo "$DEPLOYMENT is not installed; its pods will read the new key when they start"
+    report_deployment_not_found
     return 0
   fi
 

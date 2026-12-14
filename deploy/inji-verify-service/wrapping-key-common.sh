@@ -7,12 +7,13 @@
 # Override with environment variables when the installation differs from the defaults:
 #   NS           namespace of inji-verify-service           (default: injiverify)
 #   SECRET_NAME  the chart's responseEncryption.wrappingKeySecret (default: inji-verify-response-encryption)
+#   DEPLOYMENT   the service's deployment, named after the Helm release (default: inji-verify-service)
 # Example: NS=verify-qa SECRET_NAME=my-wrapping-key ./create-wrapping-key.sh [kubeconfig]
 
 NS=${NS:-injiverify}
 SECRET_NAME=${SECRET_NAME:-inji-verify-response-encryption}
 SECRET_KEY=wrapping-key
-DEPLOYMENT=inji-verify-service
+DEPLOYMENT=${DEPLOYMENT:-inji-verify-service}
 ENV_NAME=INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY
 ROLLOUT_TIMEOUT=10m
 
@@ -50,6 +51,23 @@ function secret_exists() {
 
 function deployment_exists() {
   resource_exists deployment "$DEPLOYMENT"
+}
+
+# Says plainly that the deployment was not found, since the pods of a deployment under another name
+# would never get the key.
+function report_deployment_not_found() {
+  echo "No deployment $DEPLOYMENT in namespace $NS. If inji-verify-service is installed under another name,"
+  echo "set DEPLOYMENT (and NS) and run this script again; otherwise its pods read the key when they start."
+}
+
+# Prints the Secret manifest holding WRAPPING_KEY, to pipe into "kubectl create -f -" or "kubectl replace -f -".
+# The key goes through stdin, never the command line, so it does not show in the process list or in command
+# auditing. printf is a shell builtin, so it does not start a process with the key in its arguments.
+function secret_manifest_from_key() {
+  local encoded
+  encoded=$(printf '%s' "$WRAPPING_KEY" | openssl base64 -A) || { echo "ERROR: cannot encode the wrapping key"; exit 1; }
+  printf 'apiVersion: v1\nkind: Secret\ntype: Opaque\nmetadata:\n  name: %s\n  namespace: %s\ndata:\n  %s: %s\n' \
+    "$SECRET_NAME" "$NS" "$SECRET_KEY" "$encoded"
 }
 
 # Restarts the deployment and waits for it. Returns non-zero if the rollout does not finish in time.
