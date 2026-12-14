@@ -73,6 +73,11 @@ function secret_manifest_from_key() {
 
 # Prints the commands that restart the selected deployment, for the user to run after fixing a failed rollout.
 function print_restart_commands() {
+  # A kubeconfig given as the script's argument is exported only inside the script; without it, the
+  # commands would run against whatever cluster the user's shell points at.
+  if [ -n "${KUBECONFIG:-}" ]; then
+    printf '  export KUBECONFIG=%q\n' "$KUBECONFIG"
+  fi
   printf '  kubectl -n %q rollout restart deployment %q\n' "$NS" "$DEPLOYMENT"
   printf '  kubectl -n %q rollout status deployment %q --timeout=%q\n' "$NS" "$DEPLOYMENT" "$ROLLOUT_TIMEOUT"
 }

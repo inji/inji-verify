@@ -55,11 +55,12 @@ NS=verify-qa SECRET_NAME=my-wrapping-key DEPLOYMENT=my-verify-service ./create-w
 
 **Impact:** a `direct_post.jwt` request created before or during the restart and submitted after it fails with `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE`, and the user scans the QR code again. The window is the restart time plus up to 5 minutes (the request lifetime). `direct_post` and `dc_api` are not affected. Normal pod restarts and redeploys keep the existing secret, so they never change the key.
 
-**If the secret is managed by GitOps** (for example Argo CD or Sealed Secrets), rotate it there instead: the next sync would put the old key back, and `kubectl replace` also drops labels and annotations that such tooling adds. The pods read the key only at startup, so once GitOps has synced the new secret, restart the deployment and wait for it (same namespace, deployment and Kubernetes context; do not run `rotate-wrapping-key.sh`, which would generate another key):
+**If the secret is managed by GitOps** (for example Argo CD or Sealed Secrets), rotate it there instead: the next sync would put the old key back, and `kubectl replace` also drops labels and annotations that such tooling adds. The pods read the key only at startup, so once GitOps has synced the new secret, restart the deployment and wait for it in the same Kubernetes context (do not run `rotate-wrapping-key.sh`, which would generate another key). Set `NS` and `DEPLOYMENT` to the environment's namespace and deployment first:
 
 ```bash
-kubectl -n "${NS:-injiverify}" rollout restart deployment "${DEPLOYMENT:-inji-verify-service}"
-kubectl -n "${NS:-injiverify}" rollout status deployment "${DEPLOYMENT:-inji-verify-service}" --timeout=10m
+NS=injiverify DEPLOYMENT=inji-verify-service   # change to the environment's values
+kubectl -n "$NS" rollout restart deployment "$DEPLOYMENT"
+kubectl -n "$NS" rollout status deployment "$DEPLOYMENT" --timeout=10m
 ```
 
-**If the new pods do not start:** the old pods keep serving with the old key, and the secret already holds the new one. Check the pods, then restart the deployment with the commands the script prints; do not run the script again, which would generate yet another key. Do not keep the old key to roll back to: if you rotated because of a leak, putting it back undoes the rotation.
+**If the new pods do not start:** the secret already holds the new key. With the chart's default `RollingUpdate` strategy, the old pods keep serving with the old key; with `updateStrategy.type: Recreate`, the old pods are stopped first, so the service is down until new pods start. Check the pods, then restart the deployment with the commands the script prints; do not run the script again, which would generate yet another key. Do not keep the old key to roll back to: if you rotated because of a leak, putting it back undoes the rotation.

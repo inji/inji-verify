@@ -61,7 +61,8 @@ function rotating_wrapping_key() {
 
   if ! restart_deployment; then
     echo "ERROR: the restart of $DEPLOYMENT did not finish within $ROLLOUT_TIMEOUT."
-    echo "       The secret already holds the new key; the old pods keep serving with the old one."
+    echo "       The secret already holds the new key. With the RollingUpdate strategy, the old pods keep"
+    echo "       serving with the old key; with Recreate, they are stopped and the service is down."
     echo "       Check the pods, then restart the deployment (do not run this script again; it would"
     echo "       generate yet another key):"
     print_restart_commands
