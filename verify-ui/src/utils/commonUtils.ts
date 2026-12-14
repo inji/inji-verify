@@ -1,3 +1,4 @@
+import type { ResponseMode } from "@injistack/react-inji-verify-sdk";
 import { Claim, LdpVc, MatchingVc, VcStatus} from "../types/data-types";
 import { EXCLUDE_KEYS_SD_JWT_VC, getVCRenderOrders } from "./config";
 import { getLanguageCodes } from "./i18n";
@@ -340,10 +341,24 @@ export const getCredentialType = (credential: any): string => {
   return "verifiableCredential";
 };
 
+/**
+ * client_id for VC verification (QR scan / upload). For the OpenID4VP client_id, use
+ * {@link getVpClientId}.
+ */
 export const getClientId = () => globalThis._env_?.CLIENT_ID;
 
-/** client_id prefixes whose OpenID4VP requests are signed (sent by request_uri). */
-export const SIGNED_CLIENT_ID_PREFIXES = ["decentralized_identifier", "x509_san_dns"] as const;
+export const CLIENT_ID_PREFIX_PRE_REGISTERED = "pre_registered";
+export const CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER = "decentralized_identifier";
+export const CLIENT_ID_PREFIX_X509_SAN_DNS = "x509_san_dns";
+
+/**
+ * client_id prefixes whose OpenID4VP requests are signed (sent by request_uri).
+ * TODO: import these and isSignedRequestScheme from the SDK once it exports them.
+ */
+export const SIGNED_CLIENT_ID_PREFIXES = [
+  CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER,
+  CLIENT_ID_PREFIX_X509_SAN_DNS,
+] as const;
 
 export const isSignedRequestScheme = (clientId?: string): boolean =>
   typeof clientId === "string" &&
@@ -357,16 +372,14 @@ export const getVpClientId = (isSingleVc: boolean, clientIdPrefix?: string): str
   if (!isSingleVc) {
     return globalThis._env_.CLIENT_ID_DID;
   }
-  if (clientIdPrefix === "pre_registered") {
+  if (clientIdPrefix === CLIENT_ID_PREFIX_PRE_REGISTERED) {
     return globalThis._env_.CLIENT_ID;
   }
-  if (clientIdPrefix === "x509_san_dns") {
+  if (clientIdPrefix === CLIENT_ID_PREFIX_X509_SAN_DNS) {
     return globalThis._env_.CLIENT_ID_X509;
   }
   return globalThis._env_.CLIENT_ID_DID;
 };
-
-export type ResponseMode = "direct_post" | "direct_post.jwt" | "dc_api";
 
 /**
  * OpenID4VP response_mode to pass to the SDK, checked in this order:
@@ -390,7 +403,7 @@ export const getResponseMode = (
       return "direct_post.jwt";
     }
     console.info(
-      `ENABLE_DIRECT_POST_JWT is true, but client_id "${clientId}" is not signed (pre_registered); using direct_post.`
+      `ENABLE_DIRECT_POST_JWT is true, but client_id "${clientId}" is not a signed client_id (${SIGNED_CLIENT_ID_PREFIXES.join(" / ")}); using direct_post.`
     );
   }
   return "direct_post";

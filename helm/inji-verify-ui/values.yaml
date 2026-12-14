@@ -254,6 +254,8 @@ extraEnvVars:
     value: "x509_san_dns:test.example.com"
   ## "true" requests an encrypted wallet response (OpenID4VP response_mode=direct_post.jwt)
   ## for signed client_ids. Needs the verify-service response encryption wrapping key.
+  ## Requires a verify-service version with the direct_post.jwt submission endpoint
+  ## (inji-verify#2531). Keep "false" until then.
   - name: ENABLE_DIRECT_POST_JWT
     value: "false"
 

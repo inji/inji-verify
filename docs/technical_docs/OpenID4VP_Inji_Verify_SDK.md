@@ -268,7 +268,7 @@ import { OpenID4VPVerification } from "@injistack/react-inji-verify-sdk";
 - **Open Wallet with DC API** runs on any supported browser (desktop or mobile) when `isDcApiSupported(clientId)` is true — it is not mobile-only.
 - If DC API is not used or not supported, desktop same-device fallback requires `webWalletBaseUrl` (**Open Web Wallet**). Without it, the flow returns `MISSING_WEB_WALLET_BASE_URL`.
 - If `responseMode="dc_api"` but the browser/`clientId` does not support DC API, the SDK **silently falls back** to the deep-link / native-wallet path (no `DC_API_NOT_SUPPORTED` error); on desktop that fallback still needs `webWalletBaseUrl`.
-- **Planned (Verify UI integration PR, after this SDK version is published):** Verify UI works out `responseMode` and passes it to the SDK: `dc_api` for same-device when `ENABLE_DC_API=true` and no web wallet is selected; otherwise `direct_post.jwt` when `ENABLE_DIRECT_POST_JWT=true` and the `clientId` is signed; otherwise `direct_post`. The DC API fallback for unsupported browsers stays in the SDK.
+- Verify UI works out `responseMode` and passes it to the SDK: `dc_api` for same-device when `ENABLE_DC_API=true` and no web wallet is selected; otherwise `direct_post.jwt` when `ENABLE_DIRECT_POST_JWT=true` and the `clientId` is signed; otherwise `direct_post`. The DC API fallback for unsupported browsers stays in the SDK. `direct_post.jwt` also needs a verify-service version with the `direct_post.jwt` submission endpoint ([inji-verify#2531](https://github.com/inji/inji-verify/issues/2531)); keep `ENABLE_DIRECT_POST_JWT=false` until then.
 
 #### How DC API relates to QR codes
 
