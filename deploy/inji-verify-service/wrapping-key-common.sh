@@ -66,7 +66,7 @@ function report_deployment_not_found() {
 # auditing. printf is a shell builtin, so it does not start a process with the key in its arguments.
 function secret_manifest_from_key() {
   local encoded
-  encoded=$(printf '%s' "$WRAPPING_KEY" | openssl base64 -A) || { echo "ERROR: cannot encode the wrapping key"; exit 1; }
+  encoded=$(printf '%s' "$WRAPPING_KEY" | openssl base64 -A) || { echo "ERROR: cannot encode the wrapping key" >&2; exit 1; }
   printf 'apiVersion: v1\nkind: Secret\ntype: Opaque\nmetadata:\n  name: %s\n  namespace: %s\ndata:\n  %s: %s\n' \
     "$SECRET_NAME" "$NS" "$SECRET_KEY" "$encoded"
 }
