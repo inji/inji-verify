@@ -79,8 +79,6 @@ public enum ErrorCode {
     BOTH_VP_TOKEN_AND_ERROR_NOT_ALLOWED("invalid_request", "Both vp_token and error cannot be provided together."),
     ERROR_DESCRIPTION_VP_TOKEN_CONFLICT("invalid_request", "If error_description is provided, vp_token must be null."),
     ERROR_DESCRIPTION_ERROR_REQUIRED("invalid_request", "If error_description is provided, error must also be provided."),
-    ERROR_TOO_LONG("invalid_request", "error must not exceed 100 characters."),
-    ERROR_DESCRIPTION_TOO_LONG("invalid_request", "error_description must not exceed 200 characters."),
     VP_TOKEN_REQUIRED("invalid_request", "invalid_vp_token: vp_token is required and cannot be empty or 'null'"),
     DUPLICATE_QUERY_IDS_NOT_ALLOWED("invalid_request", "invalid_vp_token: duplicate query ids are not allowed"),
     VP_TOKEN_MUST_HAVE_KEY_VALUE_PAIR("invalid_request", "invalid_vp_token: must contain at least one key-value pair"),

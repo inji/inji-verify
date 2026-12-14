@@ -29,7 +29,7 @@ import io.inji.verify.dto.result.VPVerificationResultDto;
 import io.inji.verify.dto.result.VerificationRequestDto;
 import io.inji.verify.repository.AuthorizationRequestCreateResponseRepository;
 import io.inji.verify.services.VCSubmissionService;
-import io.inji.verify.utils.DirectPostJwtResponseDecoder;
+import io.inji.verify.utils.EncryptedResponseDecoder;
 import io.mosip.pixelpass.PixelPass;
 import io.mosip.vercred.vcverifier.data.*;
 import io.inji.verify.repository.VPSubmissionRepository;
@@ -106,21 +106,19 @@ public class VerifiablePresentationSubmissionServiceImplTest {
     private VCSubmissionService vcSubmissionService;
 
     @Mock
-    private DirectPostJwtResponseDecoder directPostJwtResponseDecoder;
+    private EncryptedResponseDecoder encryptedResponseDecoder;
 
     private final io.inji.verify.validator.DcqlValidator dcqlValidator = new io.inji.verify.validator.DcqlValidator();
 
     @BeforeEach
     public void setUp() {
         MockitoAnnotations.openMocks(this);
-        verifiablePresentationSubmissionService = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier, presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass, authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator, vcSubmissionService, directPostJwtResponseDecoder, mock(PrivateKeyWrapper.class));
+        verifiablePresentationSubmissionService = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier, presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass, authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator, vcSubmissionService, encryptedResponseDecoder, mock(PrivateKeyWrapper.class));
     }
 
-    /** What the JPA layer throws for a request_id primary-key conflict (SQLSTATE 23505). */
+    /** What the JPA layer throws for a primary-key conflict; the service decides via existsById, not the cause. */
     private static DataIntegrityViolationException primaryKeyConflict(String message) {
-        return new DataIntegrityViolationException(message,
-                new org.hibernate.exception.ConstraintViolationException(message,
-                        new java.sql.SQLException(message, "23505"), "pk_vp_submission_request_id"));
+        return new DataIntegrityViolationException(message);
     }
 
     private static VPSubmission vpSubmission(
@@ -2817,37 +2815,6 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             assertEquals(ErrorCode.ERROR_DESCRIPTION_ERROR_REQUIRED, ex.getErrorCode());
         }
 
-        @Test
-        void submitVerifiablePresentation_errorTooLong_throws() {
-            String error = "e".repeat(Constants.MAX_ERROR_LENGTH + 1);
-            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, error, null, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
-            assertEquals(ErrorCode.ERROR_TOO_LONG, ex.getErrorCode());
-        }
-
-        @Test
-        void submitVerifiablePresentation_errorDescriptionTooLong_throws() {
-            String description = "d".repeat(Constants.MAX_ERROR_DESCRIPTION_LENGTH + 1);
-            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, "access_denied", description, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
-            assertEquals(ErrorCode.ERROR_DESCRIPTION_TOO_LONG, ex.getErrorCode());
-            verifyNoInteractions(vpSubmissionRepository);
-        }
-
-        @Test
-        void submitVerifiablePresentation_errorAndDescriptionAtLimit_passLengthValidation() {
-            String error = "e".repeat(Constants.MAX_ERROR_LENGTH);
-            String description = "d".repeat(Constants.MAX_ERROR_DESCRIPTION_LENGTH);
-            // Passes length validation, so it proceeds to state validation (no matching request here).
-            when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE)).thenReturn(null);
-            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                            null, STATE, error, description, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty()));
-            assertEquals(ErrorCode.NO_MATCHING_VP_REQUEST, ex.getErrorCode());
-        }
-
         // ---- validateState ----
 
         @Test
@@ -3269,13 +3236,13 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void should_decodeSubmitAndClearPrivateKey_when_responseIsEncrypted() {
             AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
             stubActiveRequest(request);
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
 
             Map<String, Object> result = verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null);
 
             assertTrue(result.isEmpty());
-            verify(directPostJwtResponseDecoder).decode(eq(JWE), any());
+            verify(encryptedResponseDecoder).decode(eq(JWE), any());
             verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
             verify(authorizationRequestCreateResponseRepository).clearResponseEncryptionPrivateKey(STATE);
         }
@@ -3286,7 +3253,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             payload.put("state", STATE);
             payload.put("vp_token", Map.of("cred1", List.of(Map.of("type", "VP"))));
             payload.put("error", " ");
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService
@@ -3300,7 +3267,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void should_useStateFromPayloadNotParameter_when_responseIsEncrypted() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
 
             verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, "ignored-state", "ignored", "ignored");
@@ -3323,7 +3290,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             Map<String, Object> payload = new HashMap<>();
             payload.put("state", STATE);
             payload.put("vp_token", "{\"unknown_id\":[{\"type\":\"VerifiablePresentation\"}]}");
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService
@@ -3337,8 +3304,9 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void should_keepPrivateKey_when_saveFails() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
             when(vpSubmissionRepository.save(any())).thenThrow(primaryKeyConflict("dup"));
+            when(vpSubmissionRepository.existsById(STATE)).thenReturn(true);
 
             assertThrows(VPAlreadySubmittedException.class, () -> verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
@@ -3347,64 +3315,26 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void should_notReportAlreadySubmitted_when_saveFailsForAnotherIntegrityReason() {
+        void should_notReportAlreadySubmitted_when_saveFailsAndNoRowExists() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
-            // e.g. value too long (SQLSTATE 22001), even though a row now exists from another submission
-            DataIntegrityViolationException tooLong = new DataIntegrityViolationException("too long",
-                    new org.hibernate.exception.ConstraintViolationException("too long",
-                            new java.sql.SQLException("too long", "22001"), null));
-            when(vpSubmissionRepository.save(any())).thenThrow(tooLong);
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            // e.g. value too long, or a response_code clash with another request: no row for this state
+            when(vpSubmissionRepository.save(any())).thenThrow(new DataIntegrityViolationException("too long"));
+            when(vpSubmissionRepository.existsById(STATE)).thenReturn(false);
+
+            assertThrows(DataIntegrityViolationException.class, () -> verifiablePresentationSubmissionService
+                    .submitEncryptedVerifiablePresentation(JWE, null, null, null));
+            verify(authorizationRequestCreateResponseRepository, never()).clearResponseEncryptionPrivateKey(STATE);
+        }
+
+        @Test
+        void should_reportAlreadySubmitted_when_saveFailsAndRowExists_whateverTheCause() {
+            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            when(vpSubmissionRepository.save(any())).thenThrow(new DataIntegrityViolationException("no cause"));
             when(vpSubmissionRepository.existsById(STATE)).thenReturn(true);
 
-            assertThrows(DataIntegrityViolationException.class, () -> verifiablePresentationSubmissionService
-                    .submitEncryptedVerifiablePresentation(JWE, null, null, null));
-        }
-
-        private DataIntegrityViolationException violation(String sqlState, String constraint) {
-            return new DataIntegrityViolationException("x", new org.hibernate.exception.ConstraintViolationException(
-                    "x", new java.sql.SQLException("x", sqlState), constraint));
-        }
-
-        @Test
-        void should_recognisePrimaryKeyConflict_onlyByPrimaryKeyConstraintName() {
-            assertTrue(VerifiablePresentationSubmissionServiceImpl
-                    .isRequestIdPrimaryKeyConflict(violation("23505", "pk_vp_submission_request_id")));
-            assertTrue(VerifiablePresentationSubmissionServiceImpl
-                    .isRequestIdPrimaryKeyConflict(violation("23505", "PK_VP_SUBMISSION_REQUEST_ID")));
-
-            assertFalse(VerifiablePresentationSubmissionServiceImpl
-                    .isRequestIdPrimaryKeyConflict(violation("23505", null)));
-            assertFalse(VerifiablePresentationSubmissionServiceImpl
-                    .isRequestIdPrimaryKeyConflict(violation("23505", "uq_vp_submission_response_code")));
-            assertFalse(VerifiablePresentationSubmissionServiceImpl
-                    .isRequestIdPrimaryKeyConflict(violation("23505", "some_other_constraint")));
-            assertFalse(VerifiablePresentationSubmissionServiceImpl
-                    .isRequestIdPrimaryKeyConflict(violation("22001", "pk_vp_submission_request_id")));
-            assertFalse(VerifiablePresentationSubmissionServiceImpl
-                    .isRequestIdPrimaryKeyConflict(new DataIntegrityViolationException("no cause")));
-        }
-
-        @Test
-        void should_notReportAlreadySubmitted_when_uniqueViolationHasNoConstraintName() {
-            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
-            when(vpSubmissionRepository.save(any())).thenThrow(violation("23505", null));
-
-            assertThrows(DataIntegrityViolationException.class, () -> verifiablePresentationSubmissionService
-                    .submitEncryptedVerifiablePresentation(JWE, null, null, null));
-        }
-
-        @Test
-        void should_notReportAlreadySubmitted_when_responseCodeUniqueConstraintFails() {
-            stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
-            DataIntegrityViolationException codeClash = new DataIntegrityViolationException("clash",
-                    new org.hibernate.exception.ConstraintViolationException("clash",
-                            new java.sql.SQLException("clash", "23505"), "uq_vp_submission_response_code"));
-            when(vpSubmissionRepository.save(any())).thenThrow(codeClash);
-
-            assertThrows(DataIntegrityViolationException.class, () -> verifiablePresentationSubmissionService
+            assertThrows(VPAlreadySubmittedException.class, () -> verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
         }
 
@@ -3412,7 +3342,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         void should_swallowException_when_dataAccessFailsWhileClearingKey() {
             AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
             stubActiveRequest(request);
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
             when(authorizationRequestCreateResponseRepository.clearResponseEncryptionPrivateKey(any()))
                     .thenThrow(new DataIntegrityViolationException("db down"));
 
@@ -3426,7 +3356,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void should_propagateAndKeepPrivateKey_when_submissionIsRejected() {
             // decoded payload carries neither vp_token nor error -> rejected before anything is persisted
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(new HashMap<>(Map.of("state", STATE)));
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(new HashMap<>(Map.of("state", STATE)));
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService
@@ -3438,10 +3368,10 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
         @Test
         void should_propagateWithoutSubmitting_when_decoderFails() {
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any()))
-                    .thenThrow(new InvalidDirectPostJwtResponseException("bad jwe"));
+            when(encryptedResponseDecoder.decode(eq(JWE), any()))
+                    .thenThrow(new InvalidEncryptedJwtResponseException("bad jwe"));
 
-            assertThrows(InvalidDirectPostJwtResponseException.class, () -> verifiablePresentationSubmissionService
+            assertThrows(InvalidEncryptedJwtResponseException.class, () -> verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
 
             verify(authorizationRequestCreateResponseRepository, never()).findById(any());
@@ -3454,7 +3384,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void should_throwModeMismatch_when_encryptedResponseStoredModeIsDirectPost() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST));
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService
@@ -3475,7 +3405,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     .submitEncryptedVerifiablePresentation(null, STATE, "access_denied", "user cancelled");
 
             assertTrue(result.isEmpty());
-            verify(directPostJwtResponseDecoder, never()).decode(any(), any());
+            verify(encryptedResponseDecoder, never()).decode(any(), any());
             verify(authorizationRequestCreateResponseRepository).clearResponseEncryptionPrivateKey(STATE);
             verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
         }
@@ -3487,7 +3417,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation("", STATE, "access_denied", null);
 
-            verify(directPostJwtResponseDecoder, never()).decode(any(), any());
+            verify(encryptedResponseDecoder, never()).decode(any(), any());
         }
 
         @Test
@@ -3632,7 +3562,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             Map<String, Object> payload = new HashMap<>();
             payload.put("state", STATE);
             payload.put("error", "access_denied");
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
 
             assertModeMismatchAndNothingPersisted(() -> verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
@@ -3645,7 +3575,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             Map<String, Object> payload = new HashMap<>();
             payload.put("state", STATE);
             payload.put("error", "access_denied");
-            when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
+            when(encryptedResponseDecoder.decode(eq(JWE), any())).thenReturn(payload);
 
             assertTrue(verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null).isEmpty());
@@ -3694,7 +3624,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             return new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier,
                     presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass,
                     authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator,
-                    vcSubmissionService, new DirectPostJwtResponseDecoder(List.of("A128GCM", "A256GCM")), w);
+                    vcSubmissionService, new EncryptedResponseDecoder(List.of("A128GCM", "A256GCM")), w);
         }
 
         private void givenRequest(String clientId, String mode, long expiresAt, String wrappedKey) {
@@ -3802,7 +3732,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         private void givenStoredRequest(CredentialQueryDto query) throws Exception {
             verifierKey = new ECKeyGenerator(Curve.P_256).keyID(KID).generate();
             PrivateKeyWrapper wrapper = new PrivateKeyWrapper(WRAPPING_KEY);
-            DirectPostJwtResponseDecoder realDecoder = new DirectPostJwtResponseDecoder(
+            EncryptedResponseDecoder realDecoder = new EncryptedResponseDecoder(
                     List.of("A128GCM", "A256GCM"));
 
             AuthorizationRequestResponseDto details = new AuthorizationRequestResponseDto(
@@ -3930,9 +3860,9 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             vc.put("credentialSubject", Map.of("name", "Alice"));
             String jwe = walletEncrypt("vc1", vc);
 
-            InvalidDirectPostJwtResponseException ex = assertThrows(InvalidDirectPostJwtResponseException.class,
+            InvalidEncryptedJwtResponseException ex = assertThrows(InvalidEncryptedJwtResponseException.class,
                     () -> service.submitEncryptedVerifiablePresentation(tamper(jwe, part), null, null, null));
-            assertEquals(InvalidDirectPostJwtResponseException.class, ex.getClass());
+            assertEquals(InvalidEncryptedJwtResponseException.class, ex.getClass());
             verify(vpSubmissionRepository, never()).save(any());
             verify(authorizationRequestCreateResponseRepository, never()).clearResponseEncryptionPrivateKey(any());
             verify(verifiablePresentationRequestService, never()).invokeVpRequestStatusListener(any());
@@ -4049,7 +3979,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             service = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier,
                     presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass,
                     authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator,
-                    vcSubmissionService, new DirectPostJwtResponseDecoder(
+                    vcSubmissionService, new EncryptedResponseDecoder(
                             List.of("A128GCM", "A256GCM")), wrapper);
             ReflectionTestUtils.setField(service, "kbJwtMaxAgeSeconds", 600L);
             store(STATE_PLAIN, TX_PLAIN, Constants.RESPONSE_MODE_DIRECT_POST, query, null, null);
@@ -4192,12 +4122,13 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                 }
                 return submission;
             });
+            when(vpSubmissionRepository.existsById(any())).thenAnswer(inv -> table.containsKey(inv.<String>getArgument(0)));
             verifierKey = new ECKeyGenerator(Curve.P_256).generate();
             wrapper = new PrivateKeyWrapper(WRAPPING_KEY);
             service = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier,
                     presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass,
                     authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(),
-                    dcqlValidator, vcSubmissionService, new DirectPostJwtResponseDecoder(List.of("A128GCM", "A256GCM")),
+                    dcqlValidator, vcSubmissionService, new EncryptedResponseDecoder(List.of("A128GCM", "A256GCM")),
                     wrapper);
         }
 
@@ -4371,7 +4302,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     verifiablePresentationRequestService, vcVerificationService, pixelPass,
                     authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(),
                     dcqlValidator, vcSubmissionService,
-                    new DirectPostJwtResponseDecoder(List.of("A128GCM", "A256GCM")), wrapper);
+                    new EncryptedResponseDecoder(List.of("A128GCM", "A256GCM")), wrapper);
             return new Pod(keyService, service);
         }
 
@@ -4444,7 +4375,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             byte[] tag = com.nimbusds.jose.util.Base64URL.from(parts[4]).decode();
             tag[0] ^= 0x01;
             parts[4] = com.nimbusds.jose.util.Base64URL.encode(tag).toString();
-            assertThrows(InvalidDirectPostJwtResponseException.class,
+            assertThrows(InvalidEncryptedJwtResponseException.class,
                     () -> podA.service().submitEncryptedVerifiablePresentation(String.join(".", parts), null, null, null));
             assertRequestUntouched();
 
@@ -4522,6 +4453,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                 }
                 return submission;
             });
+            when(vpSubmissionRepository.existsById(any())).thenAnswer(inv -> table.containsKey(inv.<String>getArgument(0)));
             when(verifiablePresentationRequestService.getCurrentRequestStatus(STATE)).thenAnswer(invocation ->
                     new VPRequestStatusDto(table.containsKey(STATE) ? VPRequestStatus.VP_SUBMITTED : VPRequestStatus.ACTIVE));
             when(authorizationRequestCreateResponseRepository.clearResponseEncryptionPrivateKey(STATE))
@@ -4547,7 +4479,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             service = new VerifiablePresentationSubmissionServiceImpl(vpSubmissionRepository, credentialsVerifier,
                     presentationVerifier, verifiablePresentationRequestService, vcVerificationService, pixelPass,
                     authorizationRequestCreateResponseRepository, gson, validator, new ObjectMapper(), dcqlValidator,
-                    vcSubmissionService, new DirectPostJwtResponseDecoder(List.of("A128GCM", "A256GCM")), wrapper);
+                    vcSubmissionService, new EncryptedResponseDecoder(List.of("A128GCM", "A256GCM")), wrapper);
             ReflectionTestUtils.setField(service, "kbJwtMaxAgeSeconds", 600L);
             assertNotNull(row.getResponseEncryptionPrivateKey(), "precondition: the key is stored");
         }

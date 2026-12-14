@@ -6,7 +6,7 @@ import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.InvalidVpTokenException;
 import io.inji.verify.exception.RedirectUriGenerationException;
 import io.inji.verify.exception.VPAlreadySubmittedException;
-import io.inji.verify.exception.InvalidDirectPostJwtResponseException;
+import io.inji.verify.exception.InvalidEncryptedJwtResponseException;
 import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
@@ -165,7 +165,7 @@ public class VPSubmissionController {
             return ResponseEntity.status(HttpStatus.OK).body(result);
         } catch (VPRequestValidationException | VPAlreadySubmittedException | InvalidVpTokenException
                  | RedirectUriGenerationException | DirectPostJwtKeyException
-                 | ResponseEncryptionKeyUnavailableException | InvalidDirectPostJwtResponseException e) {
+                 | ResponseEncryptionKeyUnavailableException | InvalidEncryptedJwtResponseException e) {
             return toErrorResponse(e, state);
         }
     }
@@ -231,12 +231,12 @@ public class VPSubmissionController {
         if (e instanceof UnsupportedResponseEncryptionException) {
             return badRequest(ErrorCode.UNSUPPORTED_RESPONSE_ENCRYPTION, null);
         }
-        if (e instanceof InvalidDirectPostJwtResponseException) {
+        if (e instanceof InvalidEncryptedJwtResponseException) {
             // Already logged (requestId, kid, alg, enc, outcome) by the decoder.
             return badRequest(ErrorCode.INVALID_ENCRYPTED_RESPONSE, null);
         }
         if (e instanceof VPRequestValidationException ex) {
-            log.error("VP submission validation error: {}", ex.getMessage());
+            log.warn("VP submission validation error: {}", ex.getMessage());
             return badRequest(ex.getErrorCode(), ex.getMessage());
         }
         if (e instanceof VPAlreadySubmittedException ex) {

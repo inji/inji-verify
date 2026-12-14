@@ -3,7 +3,7 @@ package io.inji.verify.controller;
 import io.inji.verify.dto.core.ErrorDto;
 import io.inji.verify.dto.submission.DcApiVpSubmissionRequestDto;
 import io.inji.verify.enums.ErrorCode;
-import io.inji.verify.exception.InvalidDirectPostJwtResponseException;
+import io.inji.verify.exception.InvalidEncryptedJwtResponseException;
 import io.inji.verify.exception.InvalidVpTokenException;
 import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.exception.DirectPostJwtKeyException;
@@ -410,7 +410,7 @@ class VPSubmissionControllerTest {
     }
 
     // NOTE: the next three are expected to FAIL until submitDirectPostJwt's catch clause also lists
-    // InvalidDirectPostJwtResponseException (and its subclasses); today they escape the controller.
+    // InvalidEncryptedJwtResponseException (and its subclasses); today they escape the controller.
 
     @Test
     void jwt_shouldReturnBadRequest_whenSignedResponseNotAllowed() {
@@ -441,9 +441,9 @@ class VPSubmissionControllerTest {
     }
 
     @Test
-    void jwt_shouldReturnBadRequest_whenInvalidDirectPostJwtResponse() {
+    void jwt_shouldReturnBadRequest_whenInvalidEncryptedJwtResponse() {
         stubParams("response", JWE_RESPONSE);
-        stubEncryptedServiceThrows(new InvalidDirectPostJwtResponseException("decryption failed"));
+        stubEncryptedServiceThrows(new InvalidEncryptedJwtResponseException("decryption failed"));
 
         ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 

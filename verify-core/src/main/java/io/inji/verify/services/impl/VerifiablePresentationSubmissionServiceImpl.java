@@ -55,7 +55,7 @@ import io.inji.verify.repository.VPSubmissionRepository;
 import io.inji.verify.services.VCSubmissionService;
 import io.inji.verify.services.VerifiablePresentationSubmissionService;
 import io.inji.verify.shared.Constants;
-import io.inji.verify.utils.DirectPostJwtResponseDecoder;
+import io.inji.verify.utils.EncryptedResponseDecoder;
 import io.inji.verify.utils.OriginAudienceResolver;
 import io.inji.verify.utils.Utils;
 
@@ -116,10 +116,10 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
     final ObjectMapper objectMapper;
     final DcqlValidator dcqlValidator;
     final VCSubmissionService vcSubmissionService;
-    final DirectPostJwtResponseDecoder directPostJwtResponseDecoder;
+    final EncryptedResponseDecoder encryptedResponseDecoder;
     final PrivateKeyWrapper privateKeyWrapper;
 
-    public VerifiablePresentationSubmissionServiceImpl(VPSubmissionRepository vpSubmissionRepository, CredentialsVerifier credentialsVerifier, PresentationVerifier presentationVerifier, VerifiablePresentationRequestServiceImpl verifiablePresentationRequestService, VCVerificationServiceImpl vcVerificationService, PixelPass pixelPass, AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository, Gson gson, Validator validator, ObjectMapper objectMapper, DcqlValidator dcqlValidator, VCSubmissionService vcSubmissionService, DirectPostJwtResponseDecoder directPostJwtResponseDecoder, PrivateKeyWrapper privateKeyWrapper) {
+    public VerifiablePresentationSubmissionServiceImpl(VPSubmissionRepository vpSubmissionRepository, CredentialsVerifier credentialsVerifier, PresentationVerifier presentationVerifier, VerifiablePresentationRequestServiceImpl verifiablePresentationRequestService, VCVerificationServiceImpl vcVerificationService, PixelPass pixelPass, AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository, Gson gson, Validator validator, ObjectMapper objectMapper, DcqlValidator dcqlValidator, VCSubmissionService vcSubmissionService, EncryptedResponseDecoder encryptedResponseDecoder, PrivateKeyWrapper privateKeyWrapper) {
         this.privateKeyWrapper = privateKeyWrapper;
         this.vpSubmissionRepository = vpSubmissionRepository;
         this.credentialsVerifier = credentialsVerifier;
@@ -133,7 +133,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         this.objectMapper = objectMapper;
         this.dcqlValidator = dcqlValidator;
         this.vcSubmissionService = vcSubmissionService;
-        this.directPostJwtResponseDecoder = directPostJwtResponseDecoder;
+        this.encryptedResponseDecoder = encryptedResponseDecoder;
     }
 
     /**
@@ -219,7 +219,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             try {
                 validateVpTokenAgainstDcql(vpToken, authRequestCreateResponse);
             } catch (VPRequestValidationException ex) {
-                if (saveRejectedSubmission(state, vpToken, ex)) {
+                if (saveRejectedSubmission(state, vpToken, ex, authDetails)) {
                     verifiablePresentationRequestService.invokeVpRequestStatusListener(state);
                 }
                 throw ex;
@@ -237,7 +237,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             try {
                 validateAudienceAndNonce(dcqlTokensDto, authDetails, isResponseModeDcApi, originAudience);
             } catch (VPRequestValidationException ex) {
-                if (saveRejectedSubmission(state, vpToken, ex)) {
+                if (saveRejectedSubmission(state, vpToken, ex, authDetails)) {
                     verifiablePresentationRequestService.invokeVpRequestStatusListener(state);
                 }
                 throw ex;
@@ -280,7 +280,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             return submitVerifiablePresentation(
                     null, state, error, errorDescription, Constants.RESPONSE_MODE_DIRECT_POST_JWT, Optional.empty());
         }
-        Map<String, Object> payload = directPostJwtResponseDecoder.decode(response, this::resolveDecryptionKey);
+        Map<String, Object> payload = encryptedResponseDecoder.decode(response, this::resolveDecryptionKey);
 
         // Reject before the shared validator: it uses hasText(), so a blank error would slip through
         // alongside a vp_token and later be read back as a wallet error.
@@ -307,18 +307,28 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
      * @throws DirectPostJwtKeyException RESPONSE_ENCRYPTION_NOT_CONFIGURED if the wrapping key is not configured (500)
      * @throws ResponseEncryptionKeyUnavailableException if the stored key cannot be unwrapped (500)
      */
-    private DirectPostJwtResponseDecoder.DecryptionKey resolveDecryptionKey(String kid) {
+    private EncryptedResponseDecoder.DecryptionKey resolveDecryptionKey(String kid) {
         AuthorizationRequestCreateResponse request = authorizationRequestCreateResponseRepository
                 .findByResponseEncryptionKid(kid)
-                .orElseThrow(() -> new VPRequestValidationException(ErrorCode.NO_MATCHING_VP_REQUEST));
+                .orElseThrow(() -> {
+                    log.warn("direct_post.jwt response refused: kid={}, outcome=no_matching_vp_request",
+                            EncryptedResponseDecoder.safe(kid));
+                    return new VPRequestValidationException(ErrorCode.NO_MATCHING_VP_REQUEST);
+                });
         if (!Constants.RESPONSE_MODE_DIRECT_POST_JWT.equals(request.getAuthorizationDetails().getResponseMode())) {
+            log.warn("direct_post.jwt response refused: requestId={}, kid={}, outcome=response_mode_mismatch",
+                    EncryptedResponseDecoder.safe(request.getRequestId()), EncryptedResponseDecoder.safe(kid));
             throw new VPRequestValidationException(ErrorCode.RESPONSE_MODE_MISMATCH);
         }
         if (request.getExpiresAt() < Instant.now().toEpochMilli()) {
+            log.warn("direct_post.jwt response refused: requestId={}, kid={}, outcome=vp_request_expired",
+                    EncryptedResponseDecoder.safe(request.getRequestId()), EncryptedResponseDecoder.safe(kid));
             throw new VPRequestValidationException(ErrorCode.VP_REQUEST_EXPIRED);
         }
         String wrappedKey = request.getResponseEncryptionPrivateKey();
         if (wrappedKey == null) {
+            log.warn("direct_post.jwt response refused: requestId={}, kid={}, outcome=vp_already_submitted",
+                    EncryptedResponseDecoder.safe(request.getRequestId()), EncryptedResponseDecoder.safe(kid));
             throw new VPRequestValidationException(ErrorCode.VP_ALREADY_SUBMITTED);
         }
 
@@ -340,7 +350,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             log.error("Operational fault: unwrapped response encryption key is empty");
             throw new ResponseEncryptionKeyUnavailableException(null);
         }
-        return new DirectPostJwtResponseDecoder.DecryptionKey(privateJwk, request.getRequestId());
+        return new EncryptedResponseDecoder.DecryptionKey(privateJwk, request.getRequestId());
     }
 
     /**
@@ -374,13 +384,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         }
         if (StringUtils.hasText(errorDescription) && !StringUtils.hasText(error)) {
             throw new VPRequestValidationException(ErrorCode.ERROR_DESCRIPTION_ERROR_REQUIRED);
-        }
-        // Must match the vp_submission column sizes (error: 100, error_description: 200).
-        if (error != null && error.length() > Constants.MAX_ERROR_LENGTH) {
-            throw new VPRequestValidationException(ErrorCode.ERROR_TOO_LONG);
-        }
-        if (errorDescription != null && errorDescription.length() > Constants.MAX_ERROR_DESCRIPTION_LENGTH) {
-            throw new VPRequestValidationException(ErrorCode.ERROR_DESCRIPTION_TOO_LONG);
         }
     }
 
@@ -934,11 +937,15 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
 
 		try {
 			vpSubmissionRepository.save(vpSubmission);
-            clearResponseEncryptionKey(state);
+            if (isDirectPostJwt(authRequest)) {
+                clearResponseEncryptionKey(state);
+            }
 		} catch (DataIntegrityViolationException e) {
-			// Only a request_id primary-key conflict means "already submitted"; any other
-			// integrity failure (e.g. a value too long for its column) is not a duplicate.
-			if (isRequestIdPrimaryKeyConflict(e)) {
+			// A row for this request means it was already submitted; any other integrity failure
+			// (e.g. a value too long for its column) is not a duplicate. Independent of constraint names,
+			// so it works on any database. The conflicting row is already committed and this method is
+			// not transactional, so the read runs in a fresh transaction.
+			if (vpSubmissionRepository.existsById(state)) {
 				throw new VPAlreadySubmittedException("VP already submitted for request_id: " + state, e);
 			}
 			throw e;
@@ -947,20 +954,9 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
 
 	}
 
-    /**
-     * True only when the failed statement was a unique violation (SQLSTATE 23505) on the request_id
-     * primary key, identified by its constraint name. A missing or any other constraint name (including
-     * uq_vp_submission_response_code) is not reported as a duplicate request. Decided from the failed
-     * statement itself, not from a follow-up read, so a concurrent commit cannot change the answer.
-     */
-    static boolean isRequestIdPrimaryKeyConflict(DataIntegrityViolationException e) {
-        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
-            if (t instanceof org.hibernate.exception.ConstraintViolationException cve) {
-                return Constants.SQL_STATE_UNIQUE_VIOLATION.equals(cve.getSQLState())
-                        && Constants.VP_SUBMISSION_PK_CONSTRAINT_NAME.equalsIgnoreCase(cve.getConstraintName());
-            }
-        }
-        return false;
+    /** Only direct_post.jwt requests carry a one-time private key to clear. */
+    private static boolean isDirectPostJwt(AuthorizationRequestResponseDto authDetails) {
+        return authDetails != null && Constants.RESPONSE_MODE_DIRECT_POST_JWT.equals(authDetails.getResponseMode());
     }
 
     /** Best-effort targeted UPDATE; a failure is logged and never masks the submission outcome. */
@@ -980,16 +976,13 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
      * @return true if a submission row now exists for the state (stored here, or already present from a
      *         concurrent submit); false if the rejection could not be stored
      */
-    private boolean saveRejectedSubmission(String state, String vpToken, RuntimeException ex) {
+    private boolean saveRejectedSubmission(String state, String vpToken, RuntimeException ex,
+                                           AuthorizationRequestResponseDto authDetails) {
         String errorCode = ex instanceof VPRequestValidationException vpEx
                 ? vpEx.getErrorCode().name()
                 : ErrorCode.INVALID_VP_TOKEN.name();
-        String message = ex.getMessage();
-        if (message != null && message.length() > Constants.MAX_ERROR_DESCRIPTION_LENGTH) {
-            message = message.substring(0, Constants.MAX_ERROR_DESCRIPTION_LENGTH);
-        }
         try {
-            submitVpToken(null, vpToken, state, errorCode, message, null, null);
+            submitVpToken(authDetails, vpToken, state, errorCode, ex.getMessage(), null, null);
             return true;
         } catch (VPAlreadySubmittedException e) {
             // a row already exists for this request

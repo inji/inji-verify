@@ -15,7 +15,7 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWK;
 
 import io.inji.verify.enums.ErrorCode;
-import io.inji.verify.exception.InvalidDirectPostJwtResponseException;
+import io.inji.verify.exception.InvalidEncryptedJwtResponseException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
 import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.VPRequestValidationException;
@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-public class DirectPostJwtResponseDecoder {
+public class EncryptedResponseDecoder {
 
     private static final int MAX_KID_LENGTH = 64;
 
@@ -64,7 +64,7 @@ public class DirectPostJwtResponseDecoder {
 
     private final Set<EncryptionMethod> allowedEnc;
 
-    public DirectPostJwtResponseDecoder(
+    public EncryptedResponseDecoder(
             @Value("${inji.verify.response-encryption.enc-values:A128GCM,A256GCM}") List<String> encValues) {
         this.allowedEnc = encValues.stream()
                 .map(String::trim)
@@ -79,12 +79,12 @@ public class DirectPostJwtResponseDecoder {
      *                    returns the key and expected state, or throws if none can be provided
      * @return the decrypted payload as a claims map
      * @throws SignedResponseNotAllowedException if the response is signed (JWS, or signed then encrypted)
-     * @throws InvalidDirectPostJwtResponseException for any other unacceptable response
+     * @throws InvalidEncryptedJwtResponseException for any other unacceptable response
      * @throws RuntimeException anything thrown by {@code keyResolver} is propagated unchanged
      */
     public Map<String, Object> decode(String response, Function<String, DecryptionKey> keyResolver) {
         if (response == null || response.isBlank()) {
-            throw new InvalidDirectPostJwtResponseException("response is empty");
+            throw new InvalidEncryptedJwtResponseException("response is empty");
         }
         JWEObject jwe = parseJWE(response);
 
@@ -100,10 +100,10 @@ public class DirectPostJwtResponseDecoder {
             plaintext = jwe.getPayload().toString();
         } catch (JOSEException | ParseException e) {
             // Class name only: never the message, and never any response content.
-            log.warn("direct_post.jwt response refused: requestId={}, kid={}, alg={}, enc={}, outcome=decryption_failed ({})",
+            log.warn("Encrypted response refused: requestId={}, kid={}, alg={}, enc={}, outcome=decryption_failed ({})",
                     safe(key.expectedState()), safe(header.getKeyID()), header.getAlgorithm(),
                     header.getEncryptionMethod(), e.getClass().getSimpleName());
-            throw new InvalidDirectPostJwtResponseException("response decryption failed", e);
+            throw new InvalidEncryptedJwtResponseException("response decryption failed", e);
         }
 
         // A signed-then-encrypted response decrypts to a compact JWS rather than a JSON object.
@@ -112,12 +112,12 @@ public class DirectPostJwtResponseDecoder {
         }
         Map<String, Object> payload = parseJsonObject(plaintext);
         if (payload.isEmpty()) {
-            throw new InvalidDirectPostJwtResponseException("decrypted response payload is empty");
+            throw new InvalidEncryptedJwtResponseException("decrypted response payload is empty");
         }
 
         verifyPayload(payload, key.expectedState());
 
-        log.info("direct_post.jwt response decrypted: requestId={}, kid={}, alg={}, enc={}, outcome=accepted",
+        log.info("Encrypted response decrypted: requestId={}, kid={}, alg={}, enc={}, outcome=accepted",
                 safe(key.expectedState()), safe(header.getKeyID()), header.getAlgorithm(), header.getEncryptionMethod());
         return payload;
     }
@@ -129,9 +129,9 @@ public class DirectPostJwtResponseDecoder {
      * @param response compact JWE string
      * @return the parsed, not yet decrypted JWE
      * @throws SignedResponseNotAllowedException if the value has 3 parts (a bare JWS)
-     * @throws InvalidDirectPostJwtResponseException if it is not a valid 5-part compact JWE
+     * @throws InvalidEncryptedJwtResponseException if it is not a valid 5-part compact JWE
      */
-    private static JWEObject parseJWE(String response) throws SignedResponseNotAllowedException, InvalidDirectPostJwtResponseException {
+    private static JWEObject parseJWE(String response) throws SignedResponseNotAllowedException, InvalidEncryptedJwtResponseException {
         String compact = response.trim();
         int separators = 0;
         for (int i = 0; i < compact.length() && separators <= 4; i++) {
@@ -143,14 +143,14 @@ public class DirectPostJwtResponseDecoder {
             throw signedResponse("bare JWS");
         }
         if (separators != 4) {
-            throw new InvalidDirectPostJwtResponseException("response is not a compact JWE");
+            throw new InvalidEncryptedJwtResponseException("response is not a compact JWE");
         }
 
         try {
             return JWEObject.parse(compact);
         } catch (ParseException | IllegalArgumentException e) {
             // Nimbus throws IllegalArgumentException for some malformed headers (e.g. an epk carrying "d")
-            throw new InvalidDirectPostJwtResponseException("response is not a valid JWE", e);
+            throw new InvalidEncryptedJwtResponseException("response is not a valid JWE", e);
         }
     }
 
@@ -206,26 +206,26 @@ public class DirectPostJwtResponseDecoder {
      * @param payload       the decrypted payload claims
      * @param expectedState the state supplied by the key resolver
      * @throws VPRequestValidationException       STATE_MISMATCH if state is missing or differs
-     * @throws InvalidDirectPostJwtResponseException  INVALID_ENCRYPTED_RESPONSE if neither vp_token nor error
+     * @throws InvalidEncryptedJwtResponseException  INVALID_ENCRYPTED_RESPONSE if neither vp_token nor error
      *                                            is present, or vp_token / error have the wrong type
      */
     private static void verifyPayload(Map<String, Object> payload, String expectedState) {
         Object state = payload.get("state");
         if (!(state instanceof String stateValue) || !stateValue.equals(expectedState)) {
-            log.warn("Refused direct_post.jwt response: state missing or does not match the VP request");
+            log.warn("Refused encrypted response: state missing or does not match the VP request");
             throw new VPRequestValidationException(ErrorCode.STATE_MISMATCH);
         }
 
         boolean hasVpToken = payload.get("vp_token") != null;
         boolean hasError = payload.get("error") != null;
         if (!hasVpToken && !hasError) {
-            log.warn("Refused direct_post.jwt response: payload has neither vp_token nor error");
-            throw new InvalidDirectPostJwtResponseException("payload has neither vp_token nor error");
+            log.warn("Refused encrypted response: payload has neither vp_token nor error");
+            throw new InvalidEncryptedJwtResponseException("payload has neither vp_token nor error");
         }
 
         if (hasVpToken && !(payload.get("vp_token") instanceof Map)) {
-            log.warn("Refused direct_post.jwt response: vp_token is not a JSON object");
-            throw new InvalidDirectPostJwtResponseException("vp_token is not a JSON object");
+            log.warn("Refused encrypted response: vp_token is not a JSON object");
+            throw new InvalidEncryptedJwtResponseException("vp_token is not a JSON object");
         }
 
         // error / error_description are a Wallet error (handled downstream), not a decryption failure.
@@ -233,19 +233,20 @@ public class DirectPostJwtResponseDecoder {
         Object errorDescription = payload.get("error_description");
         if ((hasError && !(payload.get("error") instanceof String))
                 || (errorDescription != null && !(errorDescription instanceof String))) {
-            log.warn("Refused direct_post.jwt response: error / error_description are not strings");
-            throw new InvalidDirectPostJwtResponseException("error / error_description must be strings");
+            log.warn("Refused encrypted response: error / error_description are not strings");
+            throw new InvalidEncryptedJwtResponseException("error / error_description must be strings");
         }
     }
 
     /** Wallet-controlled values (kid) go into logs: drop control characters so they cannot forge log lines. */
-    private static String safe(String value) {
+    /** Replaces control characters so untrusted values (e.g. the JWE kid) cannot forge log lines. */
+    public static String safe(String value) {
         return value == null ? null : value.replaceAll("[\\p{Cntrl}]", "_");
     }
 
     /** Logs which header parameter was refused (never its value or the response content). */
     private static UnsupportedResponseEncryptionException unsupported(String param) {
-        log.warn("Refused direct_post.jwt response: JWE header parameter not allowed ({})", param);
+        log.warn("Refused encrypted response: JWE header parameter not allowed ({})", param);
         return new UnsupportedResponseEncryptionException("JWE header not allowed: " + param);
     }
 
@@ -258,13 +259,13 @@ public class DirectPostJwtResponseDecoder {
         try {
             Map<String, Object> parsed = STRICT_MAPPER.readValue(plaintext, new TypeReference<Map<String, Object>>() {});
             if (parsed == null) {
-                throw new InvalidDirectPostJwtResponseException("response payload is not a JSON object");
+                throw new InvalidEncryptedJwtResponseException("response payload is not a JSON object");
             }
             return parsed;
         } catch (IOException e) {
             // Never log the exception message: it can echo payload content.
-            log.warn("Refused direct_post.jwt response: payload is not a valid JSON object without duplicate members");
-            throw new InvalidDirectPostJwtResponseException("response payload is not a valid JSON object", e);
+            log.warn("Refused encrypted response: payload is not a valid JSON object without duplicate members");
+            throw new InvalidEncryptedJwtResponseException("response payload is not a valid JSON object", e);
         }
     }
 
@@ -275,7 +276,7 @@ public class DirectPostJwtResponseDecoder {
 
     /** Logs the event (never the response content) so the Wallet's behaviour can be raised with its vendor. */
     private static SignedResponseNotAllowedException signedResponse(String kind) {
-        log.warn("Refused direct_post.jwt response: signed responses are not allowed ({})", kind);
+        log.warn("Refused encrypted response: signed responses are not allowed ({})", kind);
         return new SignedResponseNotAllowedException("Signed responses are not allowed");
     }
 }
