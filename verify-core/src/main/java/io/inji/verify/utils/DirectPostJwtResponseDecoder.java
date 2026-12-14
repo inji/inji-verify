@@ -2,6 +2,7 @@ package io.inji.verify.utils;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
@@ -49,7 +50,9 @@ public class DirectPostJwtResponseDecoder {
     private static final int MAX_KID_LENGTH = 64;
 
     private static final ObjectMapper STRICT_MAPPER = new ObjectMapper()
-            .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+            .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
     /**
      * What the caller resolves for a given JWE {@code kid}.
@@ -130,11 +133,16 @@ public class DirectPostJwtResponseDecoder {
      */
     private static JWEObject parseJWE(String response) throws SignedResponseNotAllowedException, InvalidDirectPostJwtResponseException {
         String compact = response.trim();
-        int parts = compact.split("\\.", -1).length;
-        if (parts == 3) {
+        int separators = 0;
+        for (int i = 0; i < compact.length() && separators <= 4; i++) {
+            if (compact.charAt(i) == '.') {
+                separators++;
+            }
+        }
+        if (separators == 2) {
             throw signedResponse("bare JWS");
         }
-        if (parts != 5) {
+        if (separators != 4) {
             throw new InvalidDirectPostJwtResponseException("response is not a compact JWE");
         }
 

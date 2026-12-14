@@ -103,7 +103,7 @@ class DirectPostJwtResponseDecoderTest {
     // ---- constructor ----
 
     @Test
-    void constructorIgnoresBlankEncValuesAndTrimsOthers() throws Exception {
+    void should_ignoreBlankEncValuesAndTrimOthers_when_constructed() throws Exception {
         DirectPostJwtResponseDecoder d = new DirectPostJwtResponseDecoder(
                 List.of(" A256GCM ", " ", ""));
 
@@ -121,26 +121,26 @@ class DirectPostJwtResponseDecoderTest {
     @Nested
     class InputShape {
         @Test
-        void rejectsNullBlankAndEmpty() {
+        void should_rejectResponse_when_nullBlankOrEmpty() {
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode(null));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode(""));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode("   "));
         }
 
         @Test
-        void rejectsBareJwsAsSignedResponse() {
+        void should_rejectResponse_when_bareJwsIsGivenAsSignedResponse() {
             assertThrows(SignedResponseNotAllowedException.class, () -> decode("aaa.bbb.ccc"));
         }
 
         @Test
-        void rejectsWrongNumberOfParts() {
+        void should_rejectResponse_when_numberOfPartsIsWrong() {
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode("a.b"));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode("a.b.c.d"));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode("a.b.c.d.e.f"));
         }
 
         @Test
-        void rejectsFivePartsThatAreNotAValidJwe() {
+        void should_rejectResponse_when_fivePartsAreNotValidJwe() {
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode("a.b.c.d.e"));
         }
     }
@@ -154,12 +154,12 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void acceptsValidHeader() throws Exception {
+        void should_acceptResponse_when_headerIsValid() throws Exception {
             assertEquals(REQUEST_ID, decode(encryptJson(validClaims())).get("state"));
         }
 
         @Test
-        void rejectsCtyJwtAsSigned() throws Exception {
+        void should_rejectResponse_when_ctyIsJwt() throws Exception {
             String upper = responseWithHeader(Map.of("cty", "JWT"));
             String lower = responseWithHeader(Map.of("cty", "jwt"));
             assertThrows(SignedResponseNotAllowedException.class, () -> decode(upper));
@@ -167,24 +167,24 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsNonEcdhEsAlg() throws Exception {
+        void should_rejectResponse_when_algIsNotEcdhEs() throws Exception {
             assertUnsupported(responseWithHeader(Map.of("alg", "ECDH-ES+A128KW")));
         }
 
         @Test
-        void rejectsDisallowedEnc() throws Exception {
+        void should_rejectResponse_when_encIsDisallowed() throws Exception {
             assertUnsupported(responseWithHeader(Map.of("enc", "A192GCM")));
         }
 
         @Test
-        void rejectsMissingEmptyAndOverlongKid() throws Exception {
+        void should_rejectResponse_when_kidIsMissingEmptyOrOverlong() throws Exception {
             assertUnsupported(responseWithHeader(Map.of(), "kid"));
             assertUnsupported(responseWithHeader(Map.of("kid", "")));
             assertUnsupported(responseWithHeader(Map.of("kid", "k".repeat(65))));
         }
 
         @Test
-        void acceptsKidOfMaximumLength() throws Exception {
+        void should_acceptResponse_when_kidHasMaximumLength() throws Exception {
             String longKid = "k".repeat(64);
             String response = encrypt(headerBuilder(longKid, EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), verifierKey);
@@ -193,23 +193,23 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsMissingEpk() throws Exception {
+        void should_rejectResponse_when_epkIsMissing() throws Exception {
             assertUnsupported(responseWithHeader(Map.of(), "epk"));
         }
 
         @Test
-        void rejectsEpkOnOtherCurve() throws Exception {
+        void should_rejectResponse_when_epkIsOnOtherCurve() throws Exception {
             ECKey p384 = new ECKeyGenerator(Curve.P_384).generate();
             assertUnsupported(responseWithHeader(Map.of("epk", p384.toPublicJWK().toJSONObject())));
         }
 
         @Test
-        void rejectsZip() throws Exception {
+        void should_rejectResponse_when_zipIsPresent() throws Exception {
             assertUnsupported(responseWithHeader(Map.of("zip", "DEF")));
         }
 
         @Test
-        void rejectsCrit() throws Exception {
+        void should_rejectResponse_when_critIsPresent() throws Exception {
             assertUnsupported(responseWithHeader(Map.of("crit", List.of("exp"), "exp", 1)));
         }
     }
@@ -235,7 +235,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void success_logsRequestIdKidAlgEncAndOutcome() throws Exception {
+        void should_logRequestIdKidAlgEncAndOutcome_when_decodeSucceeds() throws Exception {
             decode(encryptJson(validClaims()));
 
             String msg = appender.list.get(appender.list.size() - 1).getFormattedMessage();
@@ -248,7 +248,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void decryptionFailure_isLoggedWithoutContent() throws Exception {
+        void should_logWithoutContent_when_decryptionFails() throws Exception {
             ECKey otherKey = new ECKeyGenerator(Curve.P_256).keyID(KID).generate();
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), otherKey);
@@ -264,7 +264,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void kidControlCharactersAreNeutralisedInLogs() throws Exception {
+        void should_neutraliseControlCharactersInLogs_when_kidContainsThem() throws Exception {
             ECKey key = new ECKeyGenerator(Curve.P_256).keyID("k\nforged").generate();
             String response = encrypt(headerBuilder("k\nforged", EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), key);
@@ -281,7 +281,7 @@ class DirectPostJwtResponseDecoderTest {
     @Nested
     class KeyResolver {
         @Test
-        void resolverReceivesKidFromHeader() throws Exception {
+        void should_passKidFromHeaderToResolver_when_decoding() throws Exception {
             java.util.concurrent.atomic.AtomicReference<String> seen = new java.util.concurrent.atomic.AtomicReference<>();
             decoder.decode(encryptJson(validClaims()), kid -> {
                 seen.set(kid);
@@ -291,7 +291,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void resolverNotCalledWhenHeaderRejected() throws Exception {
+        void should_notCallResolver_when_headerIsRejected() throws Exception {
             assertThrows(UnsupportedResponseEncryptionException.class,
                     () -> decode(responseWithHeader(Map.of("alg", "ECDH-ES+A128KW"))));
             assertThrows(SignedResponseNotAllowedException.class, () -> decode("aaa.bbb.ccc"));
@@ -299,7 +299,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void resolverExceptionPropagatesUnchanged() throws Exception {
+        void should_propagateResolverExceptionUnchanged_when_resolverFails() throws Exception {
             String response = encryptJson(validClaims());
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> decoder.decode(response, kid -> { throw new VPRequestValidationException(ErrorCode.NO_MATCHING_VP_REQUEST); }));
@@ -307,7 +307,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void expectedStateComesFromResolver() throws Exception {
+        void should_takeExpectedStateFromResolver_when_decoding() throws Exception {
             String response = encryptJson(validClaims());
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> decoder.decode(response, kid ->
@@ -321,7 +321,7 @@ class DirectPostJwtResponseDecoderTest {
     @Nested
     class DecryptionAndPayload {
         @Test
-        void decryptsValidVpTokenResponse() throws Exception {
+        void should_decryptResponse_when_vpTokenResponseIsValid() throws Exception {
             Map<String, Object> result = decode(encryptJson(validClaims()));
 
             assertEquals(REQUEST_ID, result.get("state"));
@@ -329,14 +329,14 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void trimsSurroundingWhitespaceOfResponse() throws Exception {
+        void should_trimWhitespace_when_responseIsSurroundedByWhitespace() throws Exception {
             Map<String, Object> result = decode("  " + encryptJson(validClaims()) + "\n");
 
             assertEquals(REQUEST_ID, result.get("state"));
         }
 
         @Test
-        void acceptsWalletErrorResponse() throws Exception {
+        void should_acceptResponse_when_walletErrorResponseIsGiven() throws Exception {
             Map<String, Object> claims = new LinkedHashMap<>();
             claims.put("state", REQUEST_ID);
             claims.put("error", "access_denied");
@@ -348,7 +348,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void decryptsJweWithRealisticApuAndApv() throws Exception {
+        void should_decryptJwe_when_apuAndApvAreRealistic() throws Exception {
             // apu: random non-UTF-8 bytes (e.g. a wallet nonce); apv: a UTF-8 verifier nonce
             byte[] apuBytes = new byte[16];
             new java.security.SecureRandom().nextBytes(apuBytes);
@@ -373,7 +373,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void failsDecryptionWithDifferentPrivateKey() throws Exception {
+        void should_failDecryption_when_privateKeyIsDifferent() throws Exception {
             ECKey otherKey = new ECKeyGenerator(Curve.P_256).keyID(KID).generate();
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), otherKey);
@@ -382,7 +382,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsJweWrappingAJws() throws Exception {
+        void should_rejectResponse_when_jweWrapsAJws() throws Exception {
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload("aaaa.bbbb.cccc"), verifierKey);
 
@@ -390,7 +390,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsPayloadThatIsNotJsonObject() throws Exception {
+        void should_rejectResponse_when_payloadIsNotJsonObject() throws Exception {
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload("just some text"), verifierKey);
 
@@ -398,13 +398,13 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsEmptyJsonObject() throws Exception {
+        void should_rejectResponse_when_jsonObjectIsEmpty() throws Exception {
             assertThrows(InvalidDirectPostJwtResponseException.class,
                     () -> decode(encryptJson(new LinkedHashMap<>())));
         }
 
         @Test
-        void rejectsStateMismatch() throws Exception {
+        void should_rejectResponse_when_stateMismatches() throws Exception {
             Map<String, Object> claims = validClaims();
             claims.put("state", "someone-else");
 
@@ -431,7 +431,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsMissingState() throws Exception {
+        void should_rejectResponse_when_stateIsMissing() throws Exception {
             String response = encryptJson(claims("vp_token", Map.of("a", 1)));
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> decode(response));
@@ -439,19 +439,19 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsNonStringState() throws Exception {
+        void should_rejectResponse_when_stateIsNotString() throws Exception {
             String response = encryptJson(claims("state", 42, "vp_token", Map.of("a", 1)));
             assertThrows(VPRequestValidationException.class, () -> decode(response));
         }
 
         @Test
-        void rejectsNeitherVpTokenNorError() throws Exception {
+        void should_rejectResponse_when_neitherVpTokenNorErrorIsPresent() throws Exception {
             String response = encryptJson(claims("state", REQUEST_ID, "other", "x"));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode(response));
         }
 
         @Test
-        void rejectsVpTokenThatIsNotAnObject() throws Exception {
+        void should_rejectResponse_when_vpTokenIsNotAnObject() throws Exception {
             String stringToken = encryptJson(claims("state", REQUEST_ID, "vp_token", "string"));
             String listToken = encryptJson(claims("state", REQUEST_ID, "vp_token", List.of("a")));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode(stringToken));
@@ -459,20 +459,20 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void rejectsNonStringError() throws Exception {
+        void should_rejectResponse_when_errorIsNotString() throws Exception {
             String response = encryptJson(claims("state", REQUEST_ID, "error", 1));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode(response));
         }
 
         @Test
-        void rejectsNonStringErrorDescription() throws Exception {
+        void should_rejectResponse_when_errorDescriptionIsNotString() throws Exception {
             String response = encryptJson(
                     claims("state", REQUEST_ID, "error", "access_denied", "error_description", 5));
             assertThrows(InvalidDirectPostJwtResponseException.class, () -> decode(response));
         }
 
         @Test
-        void acceptsErrorWithoutDescription() throws Exception {
+        void should_acceptResponse_when_errorHasNoDescription() throws Exception {
             Map<String, Object> result = decodeClaims(claims("state", REQUEST_ID, "error", "access_denied"));
             assertEquals("access_denied", result.get("error"));
         }
@@ -530,17 +530,17 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void untamperedJweDecodes() {
+        void should_decode_when_jweIsUntampered() {
             assertEquals(REQUEST_ID, decode(valid).get("state"));
         }
 
         @Test
-        void tamperedHeader_extraMember_isRejected() throws Exception {
+        void should_rejectResponse_when_headerHasExtraMember() throws Exception {
             assertRejectedAsInvalidEncryptedResponse(withHeader(h -> h.put("x-tamper", "1")));
         }
 
         @Test
-        void tamperedHeader_sameContentDifferentEncoding_isRejected() throws Exception {
+        void should_rejectResponse_when_headerHasSameContentDifferentEncoding() throws Exception {
             // trailing whitespace is still the same JSON, but the encoded header is the AAD
             String json = Base64URL.from(parts()[0]).decodeToString() + " ";
             String reencoded = withPart(0, Base64URL.encode(json.getBytes(StandardCharsets.UTF_8)).toString());
@@ -548,24 +548,24 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void tamperedHeader_epkReplacedByAnotherKey_isRejected() throws Exception {
+        void should_rejectResponse_when_epkIsReplacedByAnotherKey() throws Exception {
             ECKey other = new ECKeyGenerator(Curve.P_256).generate();
             assertRejectedAsInvalidEncryptedResponse(
                     withHeader(h -> h.put("epk", other.toPublicJWK().toJSONObject())));
         }
 
         @Test
-        void tamperedIv_isRejected() {
+        void should_rejectResponse_when_ivIsTampered() {
             assertRejectedAsInvalidEncryptedResponse(withPart(2, flipFirstByte(parts()[2])));
         }
 
         @Test
-        void tamperedCiphertext_isRejected() {
+        void should_rejectResponse_when_ciphertextIsTampered() {
             assertRejectedAsInvalidEncryptedResponse(withPart(3, flipFirstByte(parts()[3])));
         }
 
         @Test
-        void tamperedTag_isRejected() {
+        void should_rejectResponse_when_tagIsTampered() {
             assertRejectedAsInvalidEncryptedResponse(withPart(4, flipFirstByte(parts()[4])));
         }
     }
@@ -601,7 +601,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void payloadWithoutDuplicates_decodes() throws Exception {
+        void should_decode_when_payloadHasNoDuplicates() throws Exception {
             Map<String, Object> result = decode(encryptRaw("{\"state\":\"" + REQUEST_ID + "\"," + VP_TOKEN + "}"));
 
             assertEquals(REQUEST_ID, result.get("state"));
@@ -609,21 +609,21 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void duplicateTopLevelState_isRefused() throws Exception {
+        void should_refuseResponse_when_topLevelStateIsDuplicated() throws Exception {
             assertDuplicateRefused(
                     "{\"state\":\"" + REQUEST_ID + "\"," + VP_TOKEN + "}",
                     "{\"state\":\"wrong\",\"state\":\"" + REQUEST_ID + "\"," + VP_TOKEN + "}");
         }
 
         @Test
-        void duplicateQueryIdInsideVpToken_isRefused() throws Exception {
+        void should_refuseResponse_when_queryIdInsideVpTokenIsDuplicated() throws Exception {
             assertDuplicateRefused(
                     "{\"state\":\"" + REQUEST_ID + "\",\"vp_token\":{\"query1\":[\"a\"],\"query2\":[\"b\"]}}",
                     "{\"state\":\"" + REQUEST_ID + "\",\"vp_token\":{\"query1\":[\"a\"],\"query1\":[\"b\"]}}");
         }
 
         @Test
-        void duplicateFieldInsideCredentialObjectInArray_isRefused() throws Exception {
+        void should_refuseResponse_when_fieldInsideCredentialObjectInArrayIsDuplicated() throws Exception {
             String subject = "\"credentialSubject\":{\"name\":\"";
             assertDuplicateRefused(
                     "{\"state\":\"" + REQUEST_ID + "\",\"vp_token\":{\"query1\":[{\"type\":\"VerifiableCredential\","
@@ -633,7 +633,7 @@ class DirectPostJwtResponseDecoderTest {
         }
 
         @Test
-        void duplicateMemberWrittenWithUnicodeEscape_isRefused() throws Exception {
+        void should_refuseResponse_when_duplicateMemberUsesUnicodeEscape() throws Exception {
             // "\u0073tate" is the member name "state"
             assertDuplicateRefused(
                     "{\"state\":\"" + REQUEST_ID + "\"," + VP_TOKEN + "}",

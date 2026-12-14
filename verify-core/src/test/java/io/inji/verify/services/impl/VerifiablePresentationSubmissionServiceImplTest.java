@@ -3164,7 +3164,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void fourArgConstructor_leavesEncryptionFieldsNull() {
+        void should_leaveEncryptionFieldsNull_when_fourArgConstructorIsUsed() {
             AuthorizationRequestCreateResponse model =
                     new AuthorizationRequestCreateResponse("req", "tx", details(), 123L);
 
@@ -3176,7 +3176,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void allArgsConstructor_setsEncryptionFields() {
+        void should_setEncryptionFields_when_allArgsConstructorIsUsed() {
             AuthorizationRequestCreateResponse model =
                     new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
 
@@ -3185,7 +3185,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void setResponseEncryptionPrivateKey_updatesAndClearsKey() {
+        void should_updateAndClearKey_when_setResponseEncryptionPrivateKeyIsCalled() {
             AuthorizationRequestCreateResponse model =
                     new AuthorizationRequestCreateResponse("req", "tx", details(), 123L, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
 
@@ -3228,7 +3228,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedResponse_isDecodedSubmittedAndPrivateKeyCleared() {
+        void should_decodeSubmitAndClearPrivateKey_when_responseIsEncrypted() {
             AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
             stubActiveRequest(request);
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
@@ -3243,7 +3243,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedResponse_usesStateFromPayloadNotFromParameter() {
+        void should_useStateFromPayloadNotParameter_when_responseIsEncrypted() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
 
@@ -3255,7 +3255,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedResponse_dcqlRejection_stillClearsPrivateKey() {
+        void should_clearPrivateKey_when_encryptedResponseFailsDcqlValidation() {
             // DCQL-rejected submission is persisted and re-thrown; the key must still be cleared
             AuthorizationRequestResponseDto details = new AuthorizationRequestResponseDto(
                     "https://verifier.example.com",
@@ -3280,7 +3280,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedResponse_alreadySubmitted_stillClearsPrivateKey() {
+        void should_keepPrivateKey_when_saveFails() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
             when(vpSubmissionRepository.save(any())).thenThrow(new DataIntegrityViolationException("dup"));
@@ -3288,11 +3288,11 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             assertThrows(VPAlreadySubmittedException.class, () -> verifiablePresentationSubmissionService
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
 
-            verify(authorizationRequestCreateResponseRepository).clearResponseEncryptionPrivateKey(STATE);
+            verify(authorizationRequestCreateResponseRepository, never()).clearResponseEncryptionPrivateKey(STATE);
         }
 
         @Test
-        void encryptedResponse_dataAccessFailureWhileClearingKey_isSwallowed() {
+        void should_swallowException_when_dataAccessFailsWhileClearingKey() {
             AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
             stubActiveRequest(request);
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
@@ -3307,7 +3307,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedResponse_submissionRejected_propagatesAndKeepsPrivateKey() {
+        void should_propagateAndKeepPrivateKey_when_submissionIsRejected() {
             // decoded payload carries neither vp_token nor error -> rejected before anything is persisted
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(new HashMap<>(Map.of("state", STATE)));
 
@@ -3320,7 +3320,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedResponse_decoderFailure_propagatesWithoutSubmitting() {
+        void should_propagateWithoutSubmitting_when_decoderFails() {
             when(directPostJwtResponseDecoder.decode(eq(JWE), any()))
                     .thenThrow(new InvalidDirectPostJwtResponseException("bad jwe"));
 
@@ -3328,12 +3328,14 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                     .submitEncryptedVerifiablePresentation(JWE, null, null, null));
 
             verify(authorizationRequestCreateResponseRepository, never()).findById(any());
-            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+            verify(vpSubmissionRepository, never()).save(any(VPSubmission.class));
+            verify(authorizationRequestCreateResponseRepository, never())
+                    .clearResponseEncryptionPrivateKey(anyString());
             verify(verifiablePresentationRequestService, never()).invokeVpRequestStatusListener(any());
         }
 
         @Test
-        void encryptedResponse_storedModeIsDirectPost_throwsModeMismatch() {
+        void should_throwModeMismatch_when_encryptedResponseStoredModeIsDirectPost() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST));
             when(directPostJwtResponseDecoder.decode(eq(JWE), any())).thenReturn(errorPayload());
 
@@ -3342,11 +3344,13 @@ public class VerifiablePresentationSubmissionServiceImplTest {
                             .submitEncryptedVerifiablePresentation(JWE, null, null, null));
 
             assertEquals(ErrorCode.RESPONSE_MODE_MISMATCH, ex.getErrorCode());
-            verify(authorizationRequestCreateResponseRepository, never()).save(any());
+            verify(vpSubmissionRepository, never()).save(any(VPSubmission.class));
+            verify(authorizationRequestCreateResponseRepository, never())
+                     .clearResponseEncryptionPrivateKey(anyString());
         }
 
         @Test
-        void noResponseParam_fallsBackToPlainParams_withoutDecoding_butClearsKey() {
+        void should_fallBackToPlainParamsAndClearKey_when_noResponseParam() {
             AuthorizationRequestCreateResponse request = jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
             stubActiveRequest(request);
 
@@ -3360,7 +3364,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void emptyResponseParam_isTreatedAsAbsent() {
+        void should_treatAsAbsent_when_responseParamIsEmpty() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
 
             verifiablePresentationSubmissionService
@@ -3370,7 +3374,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void noResponseParam_andNoOtherParams_throwsEitherVpTokenOrErrorRequired() {
+        void should_throwEitherVpTokenOrErrorRequired_when_noResponseParamAndNoOtherParams() {
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
                     () -> verifiablePresentationSubmissionService
                             .submitEncryptedVerifiablePresentation(null, null, null, null));
@@ -3433,7 +3437,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- direct_post endpoint ----
 
         @Test
-        void directPost_storedDirectPost_isAccepted() {
+        void should_accept_when_storedModeIsDirectPostForDirectPost() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST);
 
             assertTrue(submitDirectPost(Optional.empty()).isEmpty());
@@ -3443,7 +3447,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void dcApi_storedDcApi_isAccepted() {
+        void should_accept_when_storedModeIsDcApiForDcApi() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
 
             assertTrue(submitDcApi(Optional.of(DC_API_ORIGIN)).isEmpty());
@@ -3453,7 +3457,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void modeIsCheckedBeforeVpTokenStructure_directPostOnDcApiRequest() {
+        void should_checkModeBeforeVpTokenStructure_when_directPostUsedOnDcApiRequest() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
 
             // "null" would fail the structure check; the mode mismatch must win.
@@ -3462,7 +3466,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void modeIsCheckedBeforeVpTokenStructure_dcApiOnDirectPostRequest() {
+        void should_checkModeBeforeVpTokenStructure_when_dcApiUsedOnDirectPostRequest() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST);
 
             assertModeMismatchAndNothingPersisted(() -> verifiablePresentationSubmissionService.submitVerifiablePresentation(
@@ -3470,7 +3474,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void directPost_storedDirectPostJwt_isRejected() {
+        void should_reject_when_directPostStoredModeIsDirectPostJwt() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
 
             assertModeMismatchAndNothingPersisted(() -> submitDirectPost(Optional.empty()));
@@ -3479,7 +3483,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- direct_post.jwt endpoint (plain params fallback, no encrypted response) ----
 
         @Test
-        void directPostJwt_storedDirectPostJwt_isAccepted() {
+        void should_accept_when_directPostJwtStoredModeIsDirectPostJwt() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
 
             assertTrue(submitDirectPostJwtPlain().isEmpty());
@@ -3489,14 +3493,14 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void directPostJwt_storedDirectPost_isRejected() {
+        void should_reject_when_directPostJwtStoredModeIsDirectPost() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST);
 
             assertModeMismatchAndNothingPersisted(() -> submitDirectPostJwtPlain());
         }
 
         @Test
-        void directPostJwt_storedDcApi_isRejected() {
+        void should_reject_when_directPostJwtStoredModeIsDcApi() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
 
             // the incoming mode must equal the stored mode exactly
@@ -3506,7 +3510,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- direct_post.jwt endpoint with an encrypted response (decoded payload) ----
 
         @Test
-        void directPostJwt_encryptedResponse_storedDcApi_isRejected() {
+        void should_reject_when_encryptedDirectPostJwtStoredModeIsDcApi() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
             Map<String, Object> payload = new HashMap<>();
             payload.put("state", STATE);
@@ -3519,7 +3523,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void directPostJwt_encryptedResponse_storedDirectPostJwt_isAccepted() {
+        void should_accept_when_encryptedDirectPostJwtStoredModeIsDirectPostJwt() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
             Map<String, Object> payload = new HashMap<>();
             payload.put("state", STATE);
@@ -3596,31 +3600,31 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         private long future() { return Instant.now().toEpochMilli() + 60_000; }
 
         @Test
-        void unknownKid_throwsNoMatchingRequest() {
+        void should_throwNoMatchingRequest_when_kidIsUnknown() {
             when(authorizationRequestCreateResponseRepository.findByResponseEncryptionKid(KID)).thenReturn(Optional.empty());
             assertEquals(ErrorCode.NO_MATCHING_VP_REQUEST, errorCode());
         }
 
         @Test
-        void nonDirectPostJwtMode_throwsResponseModeMismatch() {
+        void should_throwResponseModeMismatch_when_modeIsNotDirectPostJwt() {
             givenRequest(SIGNED_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST, future(), "wrapped");
             assertEquals(ErrorCode.RESPONSE_MODE_MISMATCH, errorCode());
         }
 
         @Test
-        void expiredRequest_throwsVpRequestExpired() {
+        void should_throwVpRequestExpired_when_requestIsExpired() {
             givenRequest(SIGNED_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT, Instant.now().toEpochMilli() - 1_000, "wrapped");
             assertEquals(ErrorCode.VP_REQUEST_EXPIRED, errorCode());
         }
 
         @Test
-        void privateKeyAlreadyCleared_throwsVpAlreadySubmitted() {
+        void should_throwVpAlreadySubmitted_when_privateKeyAlreadyCleared() {
             givenRequest(SIGNED_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT, future(), null);
             assertEquals(ErrorCode.VP_ALREADY_SUBMITTED, errorCode());
         }
 
         @Test
-        void wrappingKeyNotConfigured_throwsNotConfigured() {
+        void should_throwNotConfigured_when_wrappingKeyNotConfigured() {
             givenRequest(SIGNED_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT, future(), "wrapped");
             service = serviceWith(new PrivateKeyWrapper(""));
             DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class, this::submit);
@@ -3628,27 +3632,27 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void corruptedStoredKey_throwsKeyUnavailable() {
+        void should_throwKeyUnavailable_when_storedKeyIsCorrupted() {
             givenRequest(SIGNED_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT, future(),
                     Base64.getEncoder().encodeToString(new byte[40]));
             assertThrows(ResponseEncryptionKeyUnavailableException.class, this::submit);
         }
 
         @Test
-        void tooShortStoredKey_throwsKeyUnavailable() {
+        void should_throwKeyUnavailable_when_storedKeyIsTooShort() {
             givenRequest(SIGNED_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT, future(), "AAAA");
             assertThrows(ResponseEncryptionKeyUnavailableException.class, this::submit);
         }
 
         @Test
-        void keyWrappedForDifferentKid_throwsKeyUnavailable() throws Exception {
+        void should_throwKeyUnavailable_when_keyWrappedForDifferentKid() throws Exception {
             givenRequest(SIGNED_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT, future(),
                     wrapper.wrap(verifierKey.toJSONString(), "other-kid"));
             assertThrows(ResponseEncryptionKeyUnavailableException.class, this::submit);
         }
 
         @Test
-        void blankUnwrappedKey_throwsKeyUnavailable() throws Exception {
+        void should_throwKeyUnavailable_when_unwrappedKeyIsBlank() throws Exception {
             PrivateKeyWrapper mockWrapper = mock(PrivateKeyWrapper.class);
             when(mockWrapper.isConfigured()).thenReturn(true);
             when(mockWrapper.unwrap(any(), any())).thenReturn("  ");
@@ -3747,7 +3751,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedLdpVc_endToEnd_isValid() throws Exception {
+        void should_beValid_when_encryptedLdpVcIsSubmittedEndToEnd() throws Exception {
             givenStoredRequest(new CredentialQueryDto("vc1", "ldp_vc",
                     new CredentialMetaDto(null, null), false, false, null, null));
             Map<String, Object> vc = new LinkedHashMap<>();
@@ -3765,7 +3769,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void encryptedSdJwt_endToEnd_isValid() throws Exception {
+        void should_beValid_when_encryptedSdJwtIsSubmittedEndToEnd() throws Exception {
             givenStoredRequest(new CredentialQueryDto("sd1", "dc+sd-jwt",
                     new CredentialMetaDto(List.of("e2e-vct"), null), true, false, null, null));
             long now = System.currentTimeMillis() / 1000;
@@ -3823,22 +3827,22 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void tamperedHeader_isRefusedAndWalletCanRetry() throws Exception {
+        void should_refuseAndAllowWalletRetry_when_headerIsTampered() throws Exception {
             assertTamperRefusedAndRetryAccepted(0);
         }
 
         @Test
-        void tamperedIv_isRefusedAndWalletCanRetry() throws Exception {
+        void should_refuseAndAllowWalletRetry_when_ivIsTampered() throws Exception {
             assertTamperRefusedAndRetryAccepted(2);
         }
 
         @Test
-        void tamperedCiphertext_isRefusedAndWalletCanRetry() throws Exception {
+        void should_refuseAndAllowWalletRetry_when_ciphertextIsTampered() throws Exception {
             assertTamperRefusedAndRetryAccepted(3);
         }
 
         @Test
-        void tamperedTag_isRefusedAndWalletCanRetry() throws Exception {
+        void should_refuseAndAllowWalletRetry_when_tagIsTampered() throws Exception {
             assertTamperRefusedAndRetryAccepted(4);
         }
     }
@@ -4013,22 +4017,22 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void ldpVc_sameResultViaBothEndpoints() throws Exception {
+        void should_returnSameResultViaBothEndpoints_when_credentialIsLdpVc() throws Exception {
             assertParity(ldpQuery(), ldpVc(), false, false);
         }
 
         @Test
-        void sdJwt_sameResultViaBothEndpoints() throws Exception {
+        void should_returnSameResultViaBothEndpoints_when_credentialIsSdJwt() throws Exception {
             assertParity(sdJwtQuery(), sdJwt(), true, false);
         }
 
         @Test
-        void ldpVc_rejectedCredential_sameFailureViaBothEndpoints() throws Exception {
+        void should_returnSameFailureViaBothEndpoints_when_ldpVcIsRejected() throws Exception {
             assertParity(ldpQuery(), ldpVc(), false, true);
         }
 
         @Test
-        void sdJwt_rejectedCredential_sameFailureViaBothEndpoints() throws Exception {
+        void should_returnSameFailureViaBothEndpoints_when_sdJwtIsRejected() throws Exception {
             assertParity(sdJwtQuery(), sdJwt(), true, true);
         }
     }
@@ -4165,7 +4169,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- direct_post ----
 
         @Test
-        void directPost_secondSubmissionAfterStaleRead_isRejectedAndFirstIsKept() throws Exception {
+        void should_rejectSecondAndKeepFirst_when_directPostSubmissionFollowsStaleRead() throws Exception {
             storeRequest("plain-seq", Constants.RESPONSE_MODE_DIRECT_POST);
 
             submitPlain("plain-seq", 0);
@@ -4176,7 +4180,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void directPost_concurrentSubmissions_onlyOneAccepted() throws Exception {
+        void should_acceptOnlyOne_when_directPostSubmissionsAreConcurrent() throws Exception {
             for (int round = 0; round < ROUNDS; round++) {
                 String state = "plain-" + round;
                 storeRequest(state, Constants.RESPONSE_MODE_DIRECT_POST);
@@ -4188,7 +4192,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- direct_post.jwt ----
 
         @Test
-        void directPostJwt_secondSubmissionAfterStaleRead_isRejectedFirstIsKeptAndKeyCleared() throws Exception {
+        void should_rejectSecondKeepFirstAndClearKeyOnce_when_directPostJwtSubmissionFollowsStaleRead() throws Exception {
             storeRequest("jwt-seq", Constants.RESPONSE_MODE_DIRECT_POST_JWT);
 
             submitEncrypted("jwt-seq", 0);
@@ -4196,18 +4200,18 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
             assertEquals("attempt-0", table.get("jwt-seq").getErrorDescription());
             verify(verifiablePresentationRequestService, times(1)).invokeVpRequestStatusListener("jwt-seq");
-            // the loser clears the (already cleared) one-time key too: idempotent, never skipped
-            verify(authorizationRequestCreateResponseRepository, times(2)).clearResponseEncryptionPrivateKey("jwt-seq");
+            // only the winner clears the one-time key; a failed save never does
+            verify(authorizationRequestCreateResponseRepository, times(1)).clearResponseEncryptionPrivateKey("jwt-seq");
         }
 
         @Test
-        void directPostJwt_concurrentSubmissions_onlyOneAccepted() throws Exception {
+        void should_acceptOnlyOne_when_directPostJwtSubmissionsAreConcurrent() throws Exception {
             for (int round = 0; round < ROUNDS; round++) {
                 String state = "jwt-" + round;
                 storeRequest(state, Constants.RESPONSE_MODE_DIRECT_POST_JWT);
 
                 assertOnlyOneAccepted(state, race(i -> submitEncrypted(state, i)));
-                verify(authorizationRequestCreateResponseRepository, times(THREADS)).clearResponseEncryptionPrivateKey(state);
+                verify(authorizationRequestCreateResponseRepository, times(1)).clearResponseEncryptionPrivateKey(state);
             }
         }
     }
@@ -4307,7 +4311,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void anotherPodWithTheSameWrappingKey_decrypts() throws Exception {
+        void should_decrypt_when_anotherPodHasSameWrappingKey() throws Exception {
             Pod podB = startPod(wrappingKeyA);
 
             podB.service().submitEncryptedVerifiablePresentation(walletResponse(), null, null, null);
@@ -4316,7 +4320,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void podRestartedAfterAFailedAttempt_decryptsTheKeyGeneratedBeforeTheRestart() throws Exception {
+        void should_decryptKeyGeneratedBeforeRestart_when_podRestartedAfterFailedAttempt() throws Exception {
             Pod podA = startPod(wrappingKeyA);
             String response = walletResponse();
             String[] parts = response.split("\\.", -1);
@@ -4335,7 +4339,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void podWithADifferentWrappingKey_failsWithAnErrorAndLeavesTheRequestUntouched() throws Exception {
+        void should_failWithErrorAndLeaveRequestUntouched_when_podHasDifferentWrappingKey() throws Exception {
             Pod otherPod = startPod(wrappingKeyB);
             String response = walletResponse();
 
@@ -4346,7 +4350,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void podWithADifferentWrappingKey_failsEveryTime_neverSucceeds() throws Exception {
+        void should_neverSucceed_when_podWithDifferentWrappingKeyIsRetried() throws Exception {
             Pod otherPod = startPod(wrappingKeyB);
             String response = walletResponse();
 
@@ -4509,7 +4513,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- positive flow ----
 
         @Test
-        void acceptedSubmission_clearsKeyAndReplayIsRefused() throws Exception {
+        void should_clearKeyAndRefuseReplay_when_submissionIsAccepted() throws Exception {
             givenRequest(ldpQuery());
             String jwe = encrypt(claims(Map.of("vc1", List.of(ldpVc()))));
 
@@ -4525,7 +4529,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- A. saved rejections: key becomes NULL ----
 
         @Test
-        void dcqlRejection_clearsKeyAndReplayIsRefused() throws Exception {
+        void should_clearKeyAndRefuseReplay_when_dcqlRejection() throws Exception {
             givenRequest(ldpQuery());
             String jwe = encrypt(claims(Map.of("unknown_id", List.of(ldpVc()))));
 
@@ -4533,7 +4537,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void audienceRejection_clearsKeyAndReplayIsRefused() throws Exception {
+        void should_clearKeyAndRefuseReplay_when_audienceRejection() throws Exception {
             givenRequest(sdJwtQuery());
             String jwe = encrypt(claims(Map.of("sd1", List.of(sdJwt(true, "https://wrong.example.com", NONCE)))));
 
@@ -4541,7 +4545,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void nonceRejection_clearsKeyAndReplayIsRefused() throws Exception {
+        void should_clearKeyAndRefuseReplay_when_nonceRejection() throws Exception {
             givenRequest(sdJwtQuery());
             String jwe = encrypt(claims(Map.of("sd1", List.of(sdJwt(true, CLIENT_ID, "wrong-nonce")))));
 
@@ -4550,7 +4554,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
         /** Caught by the DCQL validator (step 5), so it is a saved rejection, not an unsaved malformed-token one. */
         @Test
-        void sdJwtMissingCnf_isASavedDcqlRejection_clearsKeyAndReplayIsRefused() throws Exception {
+        void should_saveDcqlRejectionClearKeyAndRefuseReplay_when_sdJwtMissingCnf() throws Exception {
             givenRequest(sdJwtQuery());
             String jwe = encrypt(claims(Map.of("sd1", List.of(sdJwt(false, CLIENT_ID, NONCE)))));
 
@@ -4560,7 +4564,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- E. rejections that save nothing: key kept ----
 
         @Test
-        void structurallyInvalidVpToken_keepsKeyAndSavesNothing() throws Exception {
+        void should_keepKeyAndSaveNothing_when_vpTokenIsStructurallyInvalid() throws Exception {
             givenRequest(ldpQuery());
             // a credential id with an empty array is refused before the DCQL step
             String jwe = encrypt(claims(Map.of("vc1", List.of())));
@@ -4569,7 +4573,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void vpTokenTogetherWithError_keepsKeyAndSavesNothing() throws Exception {
+        void should_keepKeyAndSaveNothing_when_vpTokenIsGivenTogetherWithError() throws Exception {
             givenRequest(ldpQuery());
             Map<String, Object> claims = claims(Map.of("vc1", List.of(ldpVc())));
             claims.put("error", "access_denied");

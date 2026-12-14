@@ -921,7 +921,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
 			vpSubmissionRepository.save(vpSubmission);
             clearResponseEncryptionKey(state);
 		} catch (DataIntegrityViolationException e) {
-            clearResponseEncryptionKey(state);
 			throw new VPAlreadySubmittedException("VP already submitted for request_id: " + state, e);
 		}
         log.debug("VP submission saved successfully for state: {}", state);

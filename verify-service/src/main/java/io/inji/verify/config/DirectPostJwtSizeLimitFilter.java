@@ -203,7 +203,13 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
             if (raw == null || raw.isEmpty()) {
                 return;
             }
-            for (String pair : raw.split("&")) {
+            for (int start = 0; start < raw.length();) {
+                int end = raw.indexOf('&', start);
+                if (end < 0) {
+                    end = raw.length();
+                }
+                String pair = raw.substring(start, end);
+                start = end + 1;
                 if (pair.isEmpty()) {
                     continue;
                 }
