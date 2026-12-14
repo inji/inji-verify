@@ -6,7 +6,7 @@ import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.InvalidDirectPostJwtResponseException;
 import io.inji.verify.exception.InvalidVpTokenException;
 import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
-import io.inji.verify.exception.ResponseEncryptionNotConfiguredException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
 import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.RedirectUriGenerationException;
@@ -211,20 +211,20 @@ class VPSubmissionControllerTest {
     }
 
     private void stubEncryptedServiceThrows(Throwable t) {
-        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any(), any()))
+        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any()))
                 .thenThrow(t);
     }
 
     private void verifyEncryptedServiceNeverCalled() {
         verify(vpSubmissionService, never())
-                .submitEncryptedVerifiablePresentation(any(), any(), any(), any(), any());
+                .submitEncryptedVerifiablePresentation(any(), any(), any(), any());
     }
 
     @Test
     void jwt_shouldReturnBadRequest_whenVpTokenParameterPresent() {
         stubParams("state", STATE, "vp_token", VALID_VP_TOKEN);
 
-        ResponseEntity<?> response = controller.submitJWT(null, STATE, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(null, STATE, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -238,7 +238,7 @@ class VPSubmissionControllerTest {
     void jwt_shouldReturnBadRequest_whenUnknownParameterPresent() {
         stubParams("response", JWE_RESPONSE, "unexpected", "x");
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -248,28 +248,12 @@ class VPSubmissionControllerTest {
         verifyEncryptedServiceNeverCalled();
     }
 
-    @Test
-    void jwt_shouldReturnBadRequest_whenParameterRepeated() {
-        Map<String, String[]> params = new HashMap<>();
-        params.put("state", new String[]{STATE, "other-state"});
-        params.put("error", new String[]{"access_denied"});
-        when(request.getParameterMap()).thenReturn(params);
-
-        ResponseEntity<?> response = controller.submitJWT(null, STATE, "access_denied", null, request);
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        ErrorDto body = (ErrorDto) response.getBody();
-        assertNotNull(body);
-        assertEquals(ErrorCode.UNKNOWN_PARAMETER.getErrorCode(), body.getErrorCode());
-        assertTrue(body.getErrorMessage().contains("Repeated"));
-        verifyEncryptedServiceNeverCalled();
-    }
 
     @Test
     void jwt_shouldReturnBadRequest_whenResponseSentWithOtherParameters() {
         stubParams("response", JWE_RESPONSE, "state", STATE);
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, STATE, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, STATE, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -283,7 +267,7 @@ class VPSubmissionControllerTest {
     void jwt_shouldReturnBadRequest_whenNeitherResponseNorErrorProvided() {
         stubParams("state", STATE);
 
-        ResponseEntity<?> response = controller.submitJWT(null, STATE, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(null, STATE, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -296,7 +280,7 @@ class VPSubmissionControllerTest {
     void jwt_shouldReturnBadRequest_whenResponseAndErrorAreBlank() {
         stubParams("response", " ", "error", "");
 
-        ResponseEntity<?> response = controller.submitJWT(" ", null, "", null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(" ", null, "", null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         verifyEncryptedServiceNeverCalled();
@@ -305,29 +289,29 @@ class VPSubmissionControllerTest {
     @Test
     void jwt_shouldReturnSuccess_whenOnlyResponseProvided() {
         stubParams("response", JWE_RESPONSE);
-        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any(), any()))
+        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any()))
                 .thenReturn(new HashMap<>());
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(Map.of(), response.getBody());
         verify(vpSubmissionService).submitEncryptedVerifiablePresentation(
-                eq(JWE_RESPONSE), isNull(), isNull(), isNull(), eq(java.util.Optional.empty()));
+                eq(JWE_RESPONSE), isNull(), isNull(), isNull());
         verify(vpSubmissionService, never()).submitVerifiablePresentation(any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void jwt_shouldReturnSuccess_forErrorOnlySubmission() {
         stubParams("state", STATE, "error", "access_denied", "error_description", "user cancelled");
-        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any(), any()))
+        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any()))
                 .thenReturn(new HashMap<>());
 
-        ResponseEntity<?> response = controller.submitJWT(null, STATE, "access_denied", "user cancelled", request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(null, STATE, "access_denied", "user cancelled", request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(vpSubmissionService).submitEncryptedVerifiablePresentation(
-                isNull(), eq(STATE), eq("access_denied"), eq("user cancelled"), eq(java.util.Optional.empty()));
+                isNull(), eq(STATE), eq("access_denied"), eq("user cancelled"));
     }
 
     @Test
@@ -335,10 +319,10 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         Map<String, Object> serviceResponse = new HashMap<>();
         serviceResponse.put("redirect_uri", "https://example.com/cb?response_code=resp-code-123");
-        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any(), any()))
+        when(vpSubmissionService.submitEncryptedVerifiablePresentation(any(), any(), any(), any()))
                 .thenReturn(serviceResponse);
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         @SuppressWarnings("unchecked")
@@ -351,7 +335,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new VPRequestValidationException(ErrorCode.VP_REQUEST_EXPIRED));
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -364,7 +348,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new VPAlreadySubmittedException());
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -377,7 +361,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new InvalidVpTokenException("bad structure"));
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -391,7 +375,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new RedirectUriGenerationException());
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -402,9 +386,9 @@ class VPSubmissionControllerTest {
     @Test
     void jwt_shouldReturnInternalServerError_whenEncryptionNotConfigured() {
         stubParams("response", JWE_RESPONSE);
-        stubEncryptedServiceThrows(new ResponseEncryptionNotConfiguredException());
+        stubEncryptedServiceThrows(new DirectPostJwtKeyException(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED));
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -417,7 +401,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new ResponseEncryptionKeyUnavailableException(new RuntimeException("unwrap failed")));
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -425,7 +409,7 @@ class VPSubmissionControllerTest {
         assertEquals(ErrorCode.RESPONSE_ENCRYPTION_KEY_UNAVAILABLE.getErrorCode(), body.getErrorCode());
     }
 
-    // NOTE: the next three are expected to FAIL until submitJWT's catch clause also lists
+    // NOTE: the next three are expected to FAIL until submitDirectPostJwt's catch clause also lists
     // InvalidDirectPostJwtResponseException (and its subclasses); today they escape the controller.
 
     @Test
@@ -433,7 +417,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new SignedResponseNotAllowedException("JWS inside JWE"));
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -447,7 +431,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new UnsupportedResponseEncryptionException("alg=RSA1_5"));
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();
@@ -461,7 +445,7 @@ class VPSubmissionControllerTest {
         stubParams("response", JWE_RESPONSE);
         stubEncryptedServiceThrows(new InvalidDirectPostJwtResponseException("decryption failed"));
 
-        ResponseEntity<?> response = controller.submitJWT(JWE_RESPONSE, null, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         ErrorDto body = (ErrorDto) response.getBody();

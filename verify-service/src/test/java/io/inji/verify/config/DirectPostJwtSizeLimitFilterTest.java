@@ -31,7 +31,7 @@ class DirectPostJwtSizeLimitFilterTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private DirectPostJwtSizeLimitFilter newFilter() {
-        return new DirectPostJwtSizeLimitFilter(objectMapper, MAX_LENGTH, DataSize.ofBytes(MAX_LENGTH * 2));
+        return new DirectPostJwtSizeLimitFilter(objectMapper, DataSize.ofBytes(MAX_LENGTH));
     }
 
     private MockHttpServletRequest request(String method, String uri) {
@@ -44,30 +44,16 @@ class DirectPostJwtSizeLimitFilterTest {
     // ---- constructor (startup guard) ----
 
     @Test
-    void constructor_throws_whenTomcatLimitBelowMaxResponseLength() {
+    void constructor_throws_whenLimitIsNegative() {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> new DirectPostJwtSizeLimitFilter(objectMapper, MAX_LENGTH, DataSize.ofBytes(MAX_LENGTH - 1)));
+                () -> new DirectPostJwtSizeLimitFilter(objectMapper, DataSize.ofBytes(-1)));
 
         assertTrue(ex.getMessage().contains("max-http-form-post-size"));
-        assertTrue(ex.getMessage().contains("max-response-length"));
     }
 
     @Test
-    void constructor_accepts_whenTomcatLimitEqualsMaxResponseLength() {
-        assertDoesNotThrow(
-                () -> new DirectPostJwtSizeLimitFilter(objectMapper, MAX_LENGTH, DataSize.ofBytes(MAX_LENGTH)));
-    }
-
-    @Test
-    void constructor_accepts_whenTomcatLimitAboveMaxResponseLength() {
-        assertDoesNotThrow(
-                () -> new DirectPostJwtSizeLimitFilter(objectMapper, MAX_LENGTH, DataSize.ofBytes(MAX_LENGTH + 1)));
-    }
-
-    @Test
-    void constructor_accepts_whenTomcatLimitIsNegativeUnlimited() {
-        assertDoesNotThrow(
-                () -> new DirectPostJwtSizeLimitFilter(objectMapper, MAX_LENGTH, DataSize.ofBytes(-1)));
+    void constructor_accepts_positiveLimit() {
+        assertDoesNotThrow(() -> new DirectPostJwtSizeLimitFilter(objectMapper, DataSize.ofBytes(MAX_LENGTH)));
     }
 
     // ---- requests the filter must ignore ----

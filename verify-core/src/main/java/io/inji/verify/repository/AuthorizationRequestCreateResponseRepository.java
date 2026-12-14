@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,5 +22,13 @@ public interface AuthorizationRequestCreateResponseRepository extends JpaReposit
             "SET a.responseEncryptionPrivateKey = NULL " +
             "WHERE a.expiresAt < :now AND a.responseEncryptionPrivateKey IS NOT NULL")
     int clearExpiredPrivateKeys(@Param("now") long now);
+
+    /** Nulls the one-time response-encryption private key of a single request. Idempotent. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE AuthorizationRequestCreateResponse a " +
+            "SET a.responseEncryptionPrivateKey = NULL " +
+            "WHERE a.requestId = :requestId")
+    int clearResponseEncryptionPrivateKey(@Param("requestId") String requestId);
 }
 

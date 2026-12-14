@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.inji.verify.dto.result.*;
 import io.inji.verify.dto.submission.DescriptorMapDto;
 import io.inji.verify.exception.*;
+import java.security.GeneralSecurityException;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -48,6 +49,7 @@ import io.inji.verify.enums.KBJwtErrorCodes;
 import io.inji.verify.enums.VPResultStatus;
 import io.inji.verify.models.AuthorizationRequestCreateResponse;
 import io.inji.verify.models.VPSubmission;
+import io.inji.verify.key.PrivateKeyWrapper;
 import io.inji.verify.repository.AuthorizationRequestCreateResponseRepository;
 import io.inji.verify.repository.VPSubmissionRepository;
 import io.inji.verify.services.VCSubmissionService;
@@ -115,8 +117,10 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
     final DcqlValidator dcqlValidator;
     final VCSubmissionService vcSubmissionService;
     final DirectPostJwtResponseDecoder directPostJwtResponseDecoder;
+    final PrivateKeyWrapper privateKeyWrapper;
 
-    public VerifiablePresentationSubmissionServiceImpl(VPSubmissionRepository vpSubmissionRepository, CredentialsVerifier credentialsVerifier, PresentationVerifier presentationVerifier, VerifiablePresentationRequestServiceImpl verifiablePresentationRequestService, VCVerificationServiceImpl vcVerificationService, PixelPass pixelPass, AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository, Gson gson, Validator validator, ObjectMapper objectMapper, DcqlValidator dcqlValidator, VCSubmissionService vcSubmissionService, DirectPostJwtResponseDecoder directPostJwtResponseDecoder) {
+    public VerifiablePresentationSubmissionServiceImpl(VPSubmissionRepository vpSubmissionRepository, CredentialsVerifier credentialsVerifier, PresentationVerifier presentationVerifier, VerifiablePresentationRequestServiceImpl verifiablePresentationRequestService, VCVerificationServiceImpl vcVerificationService, PixelPass pixelPass, AuthorizationRequestCreateResponseRepository authorizationRequestCreateResponseRepository, Gson gson, Validator validator, ObjectMapper objectMapper, DcqlValidator dcqlValidator, VCSubmissionService vcSubmissionService, DirectPostJwtResponseDecoder directPostJwtResponseDecoder, PrivateKeyWrapper privateKeyWrapper) {
+        this.privateKeyWrapper = privateKeyWrapper;
         this.vpSubmissionRepository = vpSubmissionRepository;
         this.credentialsVerifier = credentialsVerifier;
         this.presentationVerifier = presentationVerifier;
@@ -145,10 +149,14 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
      * Runs the full VP submission flow. This is the single entry point the controller (or a
      * consumer embedding this service directly) needs to call.
      * <p>
-     * Behavior is driven by the stored authorization request {@code response_mode}, not by which
-     * HTTP endpoint was used. Only DCQL / audience / nonce rejections are persisted (the wallet's
-     * actual answer was evaluated). Earlier failures (params, state, structure, origin, malformed
-     * token) throw without persisting so they do not burn the one-shot submission slot.
+     * Response-mode enforcement: a submission is accepted only on the endpoint matching the stored
+     * request's {@code response_mode} ({@code incomingMode}). Any other combination throws
+     * {@code RESPONSE_MODE_MISMATCH}, saves nothing and leaves the request open. The check runs right
+     * after the request is loaded, before the vp_token structure check.
+     * <p>
+     * Only DCQL / audience / nonce rejections are persisted (the wallet's actual answer was
+     * evaluated). Earlier failures (params, state, mode, structure, origin, malformed token) throw
+     * without persisting so they do not burn the one-shot submission slot.
      * <p>
      * Not annotated {@code @Transactional}: each {@code save} commits on its own so the
      * status listener can observe the DB row.
@@ -168,13 +176,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         // --- 2. Validate state parameter and retrieve current VP request status ---
         validateState(state);
 
-        // --- 3. Validate vp_token structure if present ---
-        if (StringUtils.hasText(vpToken)) {
-            validateVpTokenStructure(vpToken);
-        }
-        log.debug("Request parameters validated successfully for state: {}", state);
-
-        // ---- 4. Validate against the Authorization Request
+        // ---- 3. Load the Authorization Request
         AuthorizationRequestCreateResponse authRequestCreateResponse = getAuthRequest(state);
         if (authRequestCreateResponse == null) {
             throw new VPRequestValidationException(ErrorCode.NO_MATCHING_VP_REQUEST);
@@ -184,11 +186,20 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         AuthorizationRequestResponseDto authDetails = authRequestCreateResponse.getAuthorizationDetails();
         String storedMode = authDetails.getResponseMode();
 
-        // Check that the requested and submitted response modes are the same.
-        boolean modeOk = incomingMode.equals(storedMode);
-        if (!modeOk) {
+        // ---- 4. Response-mode enforcement, first thing after the request is known: a submission is
+        // accepted only on the endpoint matching the request's response_mode. Nothing is saved and
+        // the request stays open.
+        if (!incomingMode.equals(storedMode)) {
+            log.warn("Refused submission for state {}: endpoint response_mode {} does not match request response_mode {}",
+                    state, incomingMode, storedMode);
             throw new VPRequestValidationException(ErrorCode.RESPONSE_MODE_MISMATCH);
         }
+
+        // ---- 4b. Validate vp_token structure if present ----
+        if (StringUtils.hasText(vpToken)) {
+            validateVpTokenStructure(vpToken);
+        }
+        log.debug("Request parameters validated successfully for state: {}", state);
 
         boolean isResponseModeDcApi = Constants.RESPONSE_MODE_DC_API.equals(authDetails.getResponseMode());
         String originAudience = null;
@@ -255,44 +266,73 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         return response;
     }
 
-    //direct_post.jwt
-     @Override
+    // direct_post.jwt
+    @Override
     public Map<String, Object> submitEncryptedVerifiablePresentation(
-           String response,
-           String state,
-           String error,
-           String errorDescription,
-           Optional<String> submissionOrigin)
+            String response,
+            String state,
+            String error,
+            String errorDescription)
             throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException {
-        //start
-        Map<String, Object> result = new HashMap<>();
-        if(response != null && !response.isEmpty()) {
-             Map<String, Object> payLoad = directPostJwtResponseDecoder.decode(response);
-
-            String vpToken = payloadValueAsString(payLoad.get("vp_token"));
-            String errorfromPayload = payloadValueAsString(payLoad.get("error"));
-            String errorDescriptionFromPayload = payloadValueAsString(payLoad.get("error_description"));
-            String stateFromPayload = payloadValueAsString(payLoad.get("state"));
-            
-            result = submitVerifiablePresentation(vpToken, stateFromPayload, errorfromPayload, errorDescriptionFromPayload,Constants.RESPONSE_MODE_DIRECT_POST_JWT, submissionOrigin);
-
-            // clear the one-time private key; keep the row
-            try {
-                AuthorizationRequestCreateResponse authRequest = getAuthRequest(stateFromPayload);
-                if (authRequest != null) {
-                    authRequest.setResponseEncryptionPrivateKey(null);
-                    authorizationRequestCreateResponseRepository.save(authRequest);
-                }
-            } catch (DataAccessException | TransactionSystemException e) {
-                log.warn("Failed to clear response encryption key for state {}: {}", stateFromPayload, e.getMessage());
-            }
-
-        }else{
-            result = submitVerifiablePresentation(null, state, error, errorDescription, Constants.RESPONSE_MODE_DIRECT_POST_JWT, submissionOrigin);
+        if (response == null || response.isEmpty()) {
+            return submitVerifiablePresentation(
+                    null, state, error, errorDescription, Constants.RESPONSE_MODE_DIRECT_POST_JWT, Optional.empty());
         }
-       
+        Map<String, Object> payload = directPostJwtResponseDecoder.decode(response, this::resolveDecryptionKey);
 
-        return result;
+        String vpToken = payloadValueAsString(payload.get("vp_token"));
+        String errorFromPayload = payloadValueAsString(payload.get("error"));
+        String errorDescriptionFromPayload = payloadValueAsString(payload.get("error_description"));
+        String stateFromPayload = payloadValueAsString(payload.get("state"));
+
+        // the one-time private key is cleared in submitVpToken, which every save path goes through
+        return submitVerifiablePresentation(vpToken, stateFromPayload, errorFromPayload, errorDescriptionFromPayload,
+                Constants.RESPONSE_MODE_DIRECT_POST_JWT, Optional.empty());
+    }
+
+    /**
+     * Resolves the VP request for a JWE {@code kid} and returns its unwrapped private key plus the
+     * expected state. Called by the decoder after the JWE header has been validated.
+     *
+     * @throws VPRequestValidationException NO_MATCHING_VP_REQUEST, RESPONSE_MODE_MISMATCH,
+     *         VP_REQUEST_EXPIRED or VP_ALREADY_SUBMITTED
+     * @throws DirectPostJwtKeyException RESPONSE_ENCRYPTION_NOT_CONFIGURED if the wrapping key is not configured (500)
+     * @throws ResponseEncryptionKeyUnavailableException if the stored key cannot be unwrapped (500)
+     */
+    private DirectPostJwtResponseDecoder.DecryptionKey resolveDecryptionKey(String kid) {
+        AuthorizationRequestCreateResponse request = authorizationRequestCreateResponseRepository
+                .findByResponseEncryptionKid(kid)
+                .orElseThrow(() -> new VPRequestValidationException(ErrorCode.NO_MATCHING_VP_REQUEST));
+        if (!Constants.RESPONSE_MODE_DIRECT_POST_JWT.equals(request.getAuthorizationDetails().getResponseMode())) {
+            throw new VPRequestValidationException(ErrorCode.RESPONSE_MODE_MISMATCH);
+        }
+        if (request.getExpiresAt() < Instant.now().toEpochMilli()) {
+            throw new VPRequestValidationException(ErrorCode.VP_REQUEST_EXPIRED);
+        }
+        String wrappedKey = request.getResponseEncryptionPrivateKey();
+        if (wrappedKey == null) {
+            throw new VPRequestValidationException(ErrorCode.VP_ALREADY_SUBMITTED);
+        }
+
+        if (!privateKeyWrapper.isConfigured()) {
+            log.error("direct_post.jwt response cannot be processed: inji.verify.response-encryption.wrapping-key is not configured");
+            throw new DirectPostJwtKeyException(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED);
+        }
+
+        String privateJwk;
+        try {
+            privateJwk = privateKeyWrapper.unwrap(wrappedKey, kid);
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            // Operational fault (e.g. wrapping key changed or stored value corrupted), not a Wallet or decryption failure.
+            log.error("Operational fault: stored response encryption key for a valid VP request could not be unwrapped "
+                    + "(check inji.verify.response-encryption.wrapping-key was not changed): {}", e.getClass().getSimpleName());
+            throw new ResponseEncryptionKeyUnavailableException(e);
+        }
+        if (privateJwk == null || privateJwk.isBlank()) {
+            log.error("Operational fault: unwrapped response encryption key is empty");
+            throw new ResponseEncryptionKeyUnavailableException(null);
+        }
+        return new DirectPostJwtResponseDecoder.DecryptionKey(privateJwk, request.getRequestId());
     }
 
     /**
@@ -879,12 +919,24 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
 
 		try {
 			vpSubmissionRepository.save(vpSubmission);
+            clearResponseEncryptionKey(state);
 		} catch (DataIntegrityViolationException e) {
+            clearResponseEncryptionKey(state);
 			throw new VPAlreadySubmittedException("VP already submitted for request_id: " + state, e);
 		}
         log.debug("VP submission saved successfully for state: {}", state);
 
 	}
+
+    /** Best-effort targeted UPDATE; a failure is logged and never masks the submission outcome. */
+    private void clearResponseEncryptionKey(String state) {
+        if (state == null) return;
+        try {
+            authorizationRequestCreateResponseRepository.clearResponseEncryptionPrivateKey(state);
+        } catch (DataAccessException | TransactionSystemException e) {
+            log.warn("Failed to clear response encryption key for state {}: {}", state, e.getMessage());
+        }
+    }
 
     /**
      * Persists a rejected VP submission (DCQL / audience / nonce) so the verifier session can close.

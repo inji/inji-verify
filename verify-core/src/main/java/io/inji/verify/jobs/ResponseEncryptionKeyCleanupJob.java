@@ -17,7 +17,7 @@ import java.time.Instant;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class PrivateKeyCleanupJob {
+public class ResponseEncryptionKeyCleanupJob {
 
     private final AuthorizationRequestCreateResponseRepository repository;
 

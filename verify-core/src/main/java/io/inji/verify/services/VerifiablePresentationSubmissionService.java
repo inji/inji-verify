@@ -38,14 +38,6 @@ public interface VerifiablePresentationSubmissionService {
      * {@code redirect_uri} entry if one was generated. For {@code dc_api}, typically empty
      * (HTTP 200 with no body).
      */
-    /**
-     * Resolves the VP request for a direct_post.jwt response using only the JWE {@code kid}.
-     *
-     * @throws VPRequestValidationException NO_MATCHING_VP_REQUEST, RESPONSE_MODE_MISMATCH,
-     *         VP_REQUEST_EXPIRED or VP_ALREADY_SUBMITTED
-     */
-//     AuthorizationRequestCreateResponse resolveRequestByEncryptionKid(String kid) throws VPRequestValidationException;
-
     Map<String, Object> submitVerifiablePresentation(
             String vpToken,
             String state,
@@ -55,12 +47,25 @@ public interface VerifiablePresentationSubmissionService {
             Optional<String> submissionOrigin)
             throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException;
 
+    /**
+     * Submits a direct_post.jwt response. If {@code response} is present it is an encrypted JWE: the
+     * VP request is resolved from its {@code kid}, it is decrypted, and the vp_token, error,
+     * error_description and state are taken from the decrypted payload (the other parameters are
+     * ignored). If {@code response} is absent, the plain {@code state}, {@code error} and
+     * {@code error_description} parameters are used. Either way the submission then goes through
+     * the same pipeline as {@code direct_post}.
+     *
+     * @param response         The encrypted JWE from the {@code response} parameter, may be null or empty
+     * @param state            The state parameter, used only when {@code response} is absent
+     * @param error            The error parameter, used only when {@code response} is absent
+     * @param errorDescription The error_description parameter, used only when {@code response} is absent
+     * @return the response body: empty, or containing a {@code redirect_uri} entry if one was generated
+     */
     Map<String, Object> submitEncryptedVerifiablePresentation(
             String response,
             String state,
             String error,
-            String errorDescription,
-            Optional<String> submissionOrigin)
+            String errorDescription)
             throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException;
     /**
      * Resolves a transactionId to its VP submission result. Looks up the request IDs for the

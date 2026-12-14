@@ -6,6 +6,7 @@ import io.inji.verify.dto.client.SdJwt;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 public final class Constants {
 
@@ -31,6 +32,9 @@ public final class Constants {
     public static final String RESPONSE_MODE_DIRECT_POST =  "direct_post";
     public static final String RESPONSE_MODE_DIRECT_POST_JWT = "direct_post.jwt";
     public static final String RESPONSE_MODE_DC_API = "dc_api";
+    /** The only form parameters accepted by the direct_post.jwt endpoint, each at most once. */
+    public static final Set<String> DIRECT_POST_JWT_ALLOWED_PARAMS =
+            Set.of("response", "state", "error", "error_description");
     public static final List<String> SUPPORTED_RESPONSE_MODES = List.of(RESPONSE_MODE_DIRECT_POST, RESPONSE_MODE_DIRECT_POST_JWT, RESPONSE_MODE_DC_API);
     public static final String COOKIE_NAME = "transaction_id";
 

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.inji.verify.dto.core.ErrorDto;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.VPRequestValidationException;
+import io.inji.verify.shared.Constants;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
@@ -13,6 +14,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -32,12 +35,16 @@ import static io.inji.verify.shared.Constants.VP_DIRECT_POST_JWT_SUBMISSION_URI;
  * Rejects oversized direct_post.jwt submissions with 413 based on the actual body bytes
  * (bounded read, not just Content-Length) before the form body is parsed.
  * <p>
- * Tomcat silently drops form bodies larger than {@code server.tomcat.max-http-form-post-size},
- * which would surface as a misleading 400 (missing response). That setting must therefore be at
- * or above the configured limit; this is enforced at startup.
+ * The limit is {@code server.tomcat.max-http-form-post-size}, the same setting Tomcat uses for
+ * form bodies elsewhere (so it covers all form endpoints; default 2 MB). This filter reads and
+ * parses the body itself, so Tomcat's own form limit never applies to this endpoint and there is
+ * nothing to compare against. A negative value (Tomcat's "unlimited") is refused at startup.
  */
 @Slf4j
 @Component
+// Must run before any filter that reads request parameters (e.g. HiddenHttpMethodFilter at -10000,
+// FormContentFilter at -9900), since that would consume the form body this filter needs to read.
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
 
     private final long maxResponseLength;
@@ -45,16 +52,13 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
 
     public DirectPostJwtSizeLimitFilter(
             ObjectMapper objectMapper,
-            @Value("${inji.verify.direct-post-jwt.max-response-length:1048576}") long maxResponseLength,
-            @Value("${server.tomcat.max-http-form-post-size:2MB}") DataSize tomcatMaxFormPostSize) {
+            @Value("${server.tomcat.max-http-form-post-size:2MB}") DataSize maxFormPostSize) {
         this.objectMapper = objectMapper;
-        this.maxResponseLength = maxResponseLength;
-        long tomcatLimit = tomcatMaxFormPostSize.toBytes();
-        // A negative Tomcat limit means "unlimited", so only compare when it is enabled.
-        if (tomcatLimit >= 0 && tomcatLimit < maxResponseLength) {
+        this.maxResponseLength = maxFormPostSize.toBytes();
+        if (maxResponseLength < 0) {
             throw new IllegalStateException(
-                    "server.tomcat.max-http-form-post-size (" + tomcatLimit
-                            + ") must be >= inji.verify.direct-post-jwt.max-response-length (" + maxResponseLength + ")");
+                    "server.tomcat.max-http-form-post-size must not be negative (" + maxResponseLength
+                            + "); unlimited is not allowed for direct_post.jwt");
         }
     }
 
@@ -72,7 +76,7 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
         // Fast path: a declared Content-Length over the limit is rejected without reading anything.
         long contentLength = request.getContentLengthLong();
         if (contentLength > maxResponseLength) {
-            log.error("direct_post.jwt submission rejected: Content-Length {} exceeds limit {}", contentLength, maxResponseLength);
+            log.warn("direct_post.jwt submission rejected: Content-Length {} exceeds limit {}", contentLength, maxResponseLength);
             rejectTooLarge(response);
             return;
         }
@@ -80,7 +84,7 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
         // reading at most limit+1 bytes before any form parsing happens.
         byte[] body = readBounded(request.getInputStream(), maxResponseLength);
         if (body == null) {
-            log.error("direct_post.jwt submission rejected: body exceeds limit {} bytes", maxResponseLength);
+            log.warn("direct_post.jwt submission rejected: body exceeds limit {} bytes", maxResponseLength);
             rejectTooLarge(response);
             return;
         }
@@ -133,8 +137,7 @@ public class DirectPostJwtSizeLimitFilter extends OncePerRequestFilter {
      * since the container can no longer parse them from the drained stream.
      */
     private static final class CachedBodyRequest extends HttpServletRequestWrapper {
-        /** response, state, error, error_description. */
-        private static final int MAX_DISTINCT_PARAMS = 4;
+        private static final int MAX_DISTINCT_PARAMS = Constants.DIRECT_POST_JWT_ALLOWED_PARAMS.size();
 
         private final byte[] body;
         private Map<String, String[]> parameters;
