@@ -11,8 +11,10 @@ fi
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 source "$SCRIPT_DIR/wrapping-key-common.sh"
 
-function warn_if_deployment_env_wrong() {
-  if ! check_deployment_env; then
+function report_deployment_env() {
+  if check_deployment_env; then
+    echo "$DEPLOYMENT reads $ENV_NAME from key $SECRET_KEY of secret $SECRET_NAME"
+  else
     echo "WARNING: see above; the pods do not read the key in secret $SECRET_NAME."
   fi
 }
@@ -21,7 +23,7 @@ function creating_wrapping_key() {
   if secret_exists; then
     echo "Secret $SECRET_NAME already exists in namespace $NS; keeping the current wrapping key"
     if deployment_exists; then
-      warn_if_deployment_env_wrong
+      report_deployment_env
     fi
     return 0
   fi
@@ -43,7 +45,7 @@ function creating_wrapping_key() {
     print_restart_commands
     exit 1
   fi
-  warn_if_deployment_env_wrong
+  report_deployment_env
   return 0
 }
 

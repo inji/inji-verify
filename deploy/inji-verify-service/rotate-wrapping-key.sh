@@ -57,7 +57,7 @@ function rotating_wrapping_key() {
     print_restart_commands
     exit 1
   fi
-  echo "Rotated the wrapping key"
+  echo "Rotated the wrapping key; the pods of $DEPLOYMENT now read the new key"
   return 0
 }
 
