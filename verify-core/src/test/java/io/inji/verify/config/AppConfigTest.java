@@ -15,7 +15,7 @@ class AppConfigTest {
     private static final String KEY = Base64.getEncoder().encodeToString(new byte[32]);
 
     @Test
-    void privateKeyWrapper_withoutWrappingKeySource_startsUnconfigured() {
+    void should_startUnconfigured_when_wrappingKeySourceIsAbsent() {
         // As in Inji Certify, which uses verify-core without supplying a key.
         StaticListableBeanFactory beanFactory = new StaticListableBeanFactory();
 
@@ -25,7 +25,7 @@ class AppConfigTest {
     }
 
     @Test
-    void privateKeyWrapper_withWrappingKeySourceWithoutKey_startsUnconfigured() {
+    void should_startUnconfigured_when_wrappingKeySourceSuppliesNoKey() {
         StaticListableBeanFactory beanFactory = new StaticListableBeanFactory(
                 Map.of("wrappingKeySource", (WrappingKeySource) () -> null));
 
@@ -35,7 +35,7 @@ class AppConfigTest {
     }
 
     @Test
-    void privateKeyWrapper_usesSuppliedKey() {
+    void should_useSuppliedKey_when_wrappingKeySourceSuppliesKey() {
         StaticListableBeanFactory beanFactory = new StaticListableBeanFactory(
                 Map.of("wrappingKeySource", (WrappingKeySource) () -> KEY));
 

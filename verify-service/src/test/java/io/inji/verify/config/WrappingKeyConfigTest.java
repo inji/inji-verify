@@ -25,14 +25,14 @@ class WrappingKeyConfigTest {
     // --- deployed (any profile other than local) ---
 
     @Test
-    void deployed_readsKeyFromFile() throws Exception {
+    void should_readKeyFromFile_when_deployed() throws Exception {
         Path file = writeKeyFile(KEY + "\n");
 
         assertEquals(KEY, WrappingKeyConfig.loadWrappingKey(deployed(), file));
     }
 
     @Test
-    void deployed_missingFile_failsStartup() {
+    void should_failStartup_when_deployedWithoutKeyFile() {
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> WrappingKeyConfig.loadWrappingKey(deployed(), dir.resolve("wrapping-key")));
 
@@ -41,7 +41,7 @@ class WrappingKeyConfigTest {
     }
 
     @Test
-    void deployed_propertySet_failsStartupEvenWithValidFile_withoutPrintingTheKey() throws Exception {
+    void should_failStartupWithoutPrintingKey_when_deployedWithPropertySet() throws Exception {
         Path file = writeKeyFile(KEY);
         MockEnvironment environment = deployed().withProperty(WrappingKeyConfig.WRAPPING_KEY_PROPERTY, OTHER_KEY);
 
@@ -54,7 +54,7 @@ class WrappingKeyConfigTest {
     }
 
     @Test
-    void deployed_environmentVariableSet_failsStartup() throws Exception {
+    void should_failStartup_when_deployedWithEnvironmentVariableSet() throws Exception {
         // As typed into Rancher: the environment variable reaches the property through relaxed binding.
         Path file = writeKeyFile(KEY);
         StandardEnvironment environment = new StandardEnvironment();
@@ -65,7 +65,7 @@ class WrappingKeyConfigTest {
     }
 
     @Test
-    void deployed_blankProperty_isIgnored() throws Exception {
+    void should_ignoreProperty_when_deployedWithBlankProperty() throws Exception {
         // A shared config template may still define the property as ${INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY:}.
         Path file = writeKeyFile(KEY);
         MockEnvironment environment = deployed().withProperty(WrappingKeyConfig.WRAPPING_KEY_PROPERTY, " ");
@@ -74,7 +74,7 @@ class WrappingKeyConfigTest {
     }
 
     @Test
-    void deployed_invalidKeyInFile_failsStartup_withoutPrintingTheValue() throws Exception {
+    void should_failStartupWithoutPrintingValue_when_deployedKeyFileIsInvalid() throws Exception {
         String notBase64 = "not-base64-%%%";
         String tooShort = Base64.getEncoder().encodeToString(new byte[16]);
         String hex = "a".repeat(64);
@@ -91,7 +91,7 @@ class WrappingKeyConfigTest {
     }
 
     @Test
-    void deployed_publishedDevKey_failsStartup() throws Exception {
+    void should_failStartup_when_deployedKeyIsPublished() throws Exception {
         Path file = writeKeyFile(PUBLISHED_DEV_KEY);
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
@@ -102,7 +102,7 @@ class WrappingKeyConfigTest {
     }
 
     @Test
-    void deployed_tooLargeFile_failsStartup() throws Exception {
+    void should_failStartup_when_deployedKeyFileIsTooLarge() throws Exception {
         Path file = writeKeyFile("A".repeat(2048));
 
         assertThrows(IllegalStateException.class, () -> WrappingKeyConfig.loadWrappingKey(deployed(), file));
@@ -111,33 +111,33 @@ class WrappingKeyConfigTest {
     // --- local profile ---
 
     @Test
-    void local_usesProperty() {
+    void should_useProperty_when_localProfile() {
         MockEnvironment environment = local().withProperty(WrappingKeyConfig.WRAPPING_KEY_PROPERTY, " " + KEY + " ");
 
         assertEquals(KEY, WrappingKeyConfig.loadWrappingKey(environment, dir.resolve("absent")));
     }
 
     @Test
-    void local_acceptsPublishedDevKey() {
+    void should_acceptPublishedDevKey_when_localProfile() {
         MockEnvironment environment = local().withProperty(WrappingKeyConfig.WRAPPING_KEY_PROPERTY, PUBLISHED_DEV_KEY);
 
         assertEquals(PUBLISHED_DEV_KEY, WrappingKeyConfig.loadWrappingKey(environment, dir.resolve("absent")));
     }
 
     @Test
-    void local_withoutPropertyOrFile_hasNoKey() {
+    void should_haveNoKey_when_localProfileWithoutPropertyOrFile() {
         assertNull(WrappingKeyConfig.loadWrappingKey(local(), dir.resolve("absent")));
     }
 
     @Test
-    void local_withoutProperty_readsFileWhenPresent() throws Exception {
+    void should_readKeyFile_when_localProfileWithoutProperty() throws Exception {
         Path file = writeKeyFile(KEY);
 
         assertEquals(KEY, WrappingKeyConfig.loadWrappingKey(local(), file));
     }
 
     @Test
-    void bean_suppliesTheLoadedKey() {
+    void should_supplyLoadedKey_when_beanIsCreated() {
         MockEnvironment environment = local().withProperty(WrappingKeyConfig.WRAPPING_KEY_PROPERTY, KEY);
 
         assertEquals(KEY, new WrappingKeyConfig().wrappingKeySource(environment).wrappingKey());

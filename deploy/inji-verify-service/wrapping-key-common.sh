@@ -95,28 +95,40 @@ function restart_deployment() {
 }
 
 # Lists, one per line, every place that sets ENV_NAME in the service container: env entries and envFrom
-# configmaps or secrets that hold a key of that name. Prints only names and sources, never a value. Prints
+# configmaps or secrets whose key, after the envFrom prefix, gives that name. Prints only names and sources,
+# never a value. Prints
 # nothing if the variable is not set. Returns non-zero, after a message on stderr, if it cannot read them.
 function env_var_sources() {
-  local entries refs kind name keys
+  local entries refs kind name prefix key_name keys
   entries=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o go-template="$(container_template \
     '{{range .env}}{{if eq .name "'"$ENV_NAME"'"}}{{if .valueFrom}}{{if .valueFrom.secretKeyRef}}env entry from secret {{.valueFrom.secretKeyRef.name}}{{else}}env entry from a configmap or field{{end}}{{else}}env entry with a literal value{{end}}{{"\n"}}{{end}}{{end}}')") || {
     echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS" >&2; return 1;
   }
   refs=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o go-template="$(container_template \
-    '{{range .envFrom}}{{if .configMapRef}}configmap {{.configMapRef.name}}{{"\n"}}{{end}}{{if .secretRef}}secret {{.secretRef.name}}{{"\n"}}{{end}}{{end}}')") || {
+    '{{range .envFrom}}{{if .configMapRef}}configmap {{.configMapRef.name}} {{if .prefix}}{{.prefix}}{{end}}{{"\n"}}{{end}}{{if .secretRef}}secret {{.secretRef.name}} {{if .prefix}}{{.prefix}}{{end}}{{"\n"}}{{end}}{{end}}')") || {
     echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS" >&2; return 1;
   }
   [ -n "$entries" ] && printf '%s\n' "$entries"
-  while read -r kind name; do
+  while read -r kind name prefix; do
     [ -z "$kind" ] && continue
+    # Kubernetes names each variable <prefix><key>, so look for the key that gives ENV_NAME.
+    if [ -n "$prefix" ]; then
+      [ "${ENV_NAME#"$prefix"}" = "$ENV_NAME" ] && continue   # ENV_NAME does not start with this prefix
+      key_name=${ENV_NAME#"$prefix"}
+    else
+      key_name=$ENV_NAME
+    fi
     # Prints the keys only; the values never leave kubectl.
     keys=$(kubectl -n "$NS" get "$kind" "$name" --ignore-not-found \
       -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}') || {
       echo "ERROR: cannot read $kind $name in namespace $NS" >&2; return 1;
     }
-    if printf '%s\n' "$keys" | grep -qx "$ENV_NAME"; then
-      echo "envFrom $kind $name"
+    if [ -n "$key_name" ] && printf '%s\n' "$keys" | grep -qxF "$key_name"; then
+      if [ -n "$prefix" ]; then
+        echo "envFrom $kind $name (key $key_name with prefix $prefix)"
+      else
+        echo "envFrom $kind $name"
+      fi
     fi
   done <<< "$refs"
   return 0
