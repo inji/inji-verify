@@ -94,13 +94,18 @@ class WrappingKeyConfigTest {
 
     @Test
     void should_failStartup_when_deployedKeyIsPublished() throws Exception {
-        Path file = writeKeyFile(PUBLISHED_DEV_KEY);
+        String verifyCoreTestKey = "VU38wtjQqpoYu4I4C/Uy9fcLcJmlpiNm6kgE9dRZRR0=";
+        String integrationTestKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> WrappingKeyConfig.loadWrappingKey(deployed(), file));
+        for (String published : new String[]{PUBLISHED_DEV_KEY, verifyCoreTestKey, integrationTestKey}) {
+            Path file = writeKeyFile(published);
 
-        assertTrue(e.getMessage().contains("published"));
-        assertFalse(e.getMessage().contains(PUBLISHED_DEV_KEY));
+            IllegalStateException e = assertThrows(IllegalStateException.class,
+                    () -> WrappingKeyConfig.loadWrappingKey(deployed(), file), "key: " + published);
+
+            assertTrue(e.getMessage().contains("published"));
+            assertFalse(e.getMessage().contains(published));
+        }
     }
 
     @Test

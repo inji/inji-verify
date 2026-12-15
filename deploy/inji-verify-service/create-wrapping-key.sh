@@ -34,12 +34,21 @@ function creating_wrapping_key() {
   check_deployment_mount || mount_rc=$?
 
   if [ "$mount_rc" -eq 3 ]; then
-    # A chart that does not mount the key yet. It may pass the key itself as ENV_NAME from this secret; the
-    # chart upgrade removes that entry. Anything else that sets the variable stays after the upgrade, because
-    # helm upgrade keeps changes made outside Helm, and the new pods would fail at startup.
-    if ! check_env_not_set "env entry from secret $SECRET_NAME"; then
+    # A chart that does not mount the key yet. A pre-release build of it may pass the key itself as ENV_NAME
+    # from this secret; the chart upgrade removes that entry. Anything else that sets the variable stays after
+    # the upgrade, because helm upgrade keeps changes made outside Helm, and the new pods would fail at startup.
+    local own_entry="env entry from secret $SECRET_NAME"
+    if ! check_env_not_set "$own_entry"; then
       echo "ERROR: remove $ENV_NAME as listed above, then upgrade the inji-verify-service chart."
       exit 1
+    fi
+    if env_var_sources | grep -qxF "$own_entry"; then
+      # The script cannot tell whether the chart or an operator added this entry, so list it either way.
+      echo "WARNING: $ENV_NAME is set in container $CONTAINER of $DEPLOYMENT:"
+      echo "  - $own_entry"
+      echo "If the chart sets it, the upgrade removes it. If it was added outside the chart (Rancher, or"
+      echo "extraEnv/extraEnvVars in the Helm values), remove it before the upgrade: the new pods fail at startup"
+      echo "while it is set. Run this script again after the upgrade to confirm that it is gone."
     fi
     echo "Next: upgrade the inji-verify-service chart. Its pods read the key from secret $SECRET_NAME."
     return 0

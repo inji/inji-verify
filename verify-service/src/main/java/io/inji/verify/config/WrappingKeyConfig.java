@@ -66,7 +66,9 @@ public class WrappingKeyConfig {
             "fuGDLeZ2nna2ipwh8gljYMukbOb67zEdvitM+R4aeQs=",
             // verify-core tests: PrivateKeyWrapperTest, DirectPostJwtKeyServiceImplTest,
             // VerifiablePresentationRequestServiceImplTest
-            "VU38wtjQqpoYu4I4C/Uy9fcLcJmlpiNm6kgE9dRZRR0=");
+            "VU38wtjQqpoYu4I4C/Uy9fcLcJmlpiNm6kgE9dRZRR0=",
+            // verify-service test DirectPostJwtSubmissionIntegrationTest (32 zero bytes)
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
 
     private static final String HOW_TO_CREATE = "Create the secret with deploy/inji-verify-service/create-wrapping-key.sh"
             + " and use an inji-verify-service chart version that mounts it.";

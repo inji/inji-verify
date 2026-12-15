@@ -4,6 +4,8 @@ Helm chart for installing inji verify service.
 
 ## TL;DR
 
+Create the secrets listed in [Secrets](#secrets) first: the pods do not start without them.
+
 ```console
 $ helm repo add inji https://inji.github.io
 $ helm install my-release inji/inji-verify-service
