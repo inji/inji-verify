@@ -6,6 +6,7 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.KeyUse;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.DirectPostJwtKeyException;
+import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.key.PrivateKeyWrapper;
 import io.inji.verify.services.DirectPostJwtKeyService.DirectPostJwtKey;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,48 @@ class DirectPostJwtKeyServiceImplTest {
         DirectPostJwtKeyException ex = assertThrows(DirectPostJwtKeyException.class, service::generateKey);
 
         assertEquals(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED, ex.getErrorCode());
+    }
+
+    @Test
+    void unwrapKey_returnsPrivateJwkOfGeneratedKey() throws Exception {
+        DirectPostJwtKeyServiceImpl service = new DirectPostJwtKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES);
+        DirectPostJwtKey key = service.generateKey();
+
+        ECKey privateJwk = ECKey.parse(service.unwrapKey(key.wrappedPrivateKey(), key.kid()));
+
+        assertTrue(privateJwk.isPrivate());
+        assertEquals(ECKey.parse(key.publicJwk()), privateJwk.toPublicJWK());
+    }
+
+    @Test
+    void unwrapKey_whenWrappingKeyNotConfigured_throwsNotConfigured() {
+        DirectPostJwtKeyServiceImpl service =
+                new DirectPostJwtKeyServiceImpl(new PrivateKeyWrapper(""), DEFAULT_ENC_VALUES);
+
+        DirectPostJwtKeyException ex =
+                assertThrows(DirectPostJwtKeyException.class, () -> service.unwrapKey("wrapped", "kid"));
+
+        assertEquals(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED, ex.getErrorCode());
+    }
+
+    @Test
+    void unwrapKey_whenStoredKeyCannotBeUnwrapped_throwsKeyUnavailable() {
+        DirectPostJwtKeyServiceImpl service = new DirectPostJwtKeyServiceImpl(privateKeyWrapper, DEFAULT_ENC_VALUES);
+        DirectPostJwtKey key = service.generateKey();
+
+        assertThrows(ResponseEncryptionKeyUnavailableException.class,
+                () -> service.unwrapKey(key.wrappedPrivateKey(), "other-kid"));
+        assertThrows(ResponseEncryptionKeyUnavailableException.class, () -> service.unwrapKey("AAAA", key.kid()));
+    }
+
+    @Test
+    void unwrapKey_whenUnwrappedKeyIsBlank_throwsKeyUnavailable() throws Exception {
+        PrivateKeyWrapper blankWrapper = mock(PrivateKeyWrapper.class);
+        when(blankWrapper.isConfigured()).thenReturn(true);
+        when(blankWrapper.unwrap(anyString(), anyString())).thenReturn("  ");
+        DirectPostJwtKeyServiceImpl service = new DirectPostJwtKeyServiceImpl(blankWrapper, DEFAULT_ENC_VALUES);
+
+        assertThrows(ResponseEncryptionKeyUnavailableException.class, () -> service.unwrapKey("wrapped", "kid"));
     }
 
     @Test

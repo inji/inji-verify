@@ -44,10 +44,18 @@ For PostgreSQL (production), apply the scripts in `db_scripts/` manually. `sprin
 ##### Request size limit
 
 `server.tomcat.max-http-form-post-size` (env `SERVER_TOMCAT_MAX_HTTP_FORM_POST_SIZE`, default `2MB`)
-is the single limit on form bodies. It is also the maximum size of the `response` field of
+is the single limit on form bodies. It is also the maximum size of the **whole request body** of
 `direct_post.jwt` submissions (`DirectPostJwtSizeLimitFilter` answers 413 above it), so it covers
-**all form endpoints**, not only `direct_post.jwt`. Negative values (unlimited) are refused at startup.
-The former `inji.verify.direct-post-jwt.max-response-length` property no longer exists.
+**all form endpoints**, not only `direct_post.jwt`. Must not be negative: negative values (unlimited) are refused at startup.
+
+- **Don't lower it below realistic `vp_token` sizes.** Above the limit, `/direct-post-jwt` returns a
+  clear HTTP 413. On `/direct-post`, however, Tomcat silently drops the oversized form body, so a valid
+  submission gets a misleading `400 EITHER_VP_TOKEN_OR_ERROR_REQUIRED`.
+- **Raising it affects every form endpoint.** `/direct-post` also accepts larger bodies, and Tomcat
+  holds each one in memory while parsing it.
+- **`-1` (unlimited) stops the service at startup.** Before upgrading, check that no environment
+  configuration, including the config-server repository, sets it to `-1`.
+- JSON endpoints (`/dc-api`, `/vp-request`) and multipart uploads are not affected.
 
 Any proxy or ingress in front of the service must allow bodies **at least as large** as this limit,
 otherwise it rejects large `direct_post.jwt` submissions before they reach the service. For example,
@@ -57,7 +65,7 @@ nginx's `client_max_body_size` defaults to **1 MB**, which is below the 2 MB def
 ##### Response encryption key cleanup
 
 `inji.verify.response-encryption.key-cleanup-cron` (env `INJI_VERIFY_RESPONSE_ENCRYPTION_KEY_CLEANUP_CRON`,
-default `0 */5 * * * *`, i.e. every 5 minutes) is the schedule of the job that clears the stored
+default `0 0 * * * *`, i.e. hourly) is the schedule of the job that clears the stored
 response-encryption private keys of expired `direct_post.jwt` requests. It uses Spring's six-field cron
 format (second, minute, hour, day of month, month, day of week).
 

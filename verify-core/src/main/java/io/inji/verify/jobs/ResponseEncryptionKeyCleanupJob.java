@@ -21,7 +21,7 @@ public class ResponseEncryptionKeyCleanupJob {
 
     private final AuthorizationRequestCreateResponseRepository repository;
 
-    @Scheduled(cron = "${inji.verify.response-encryption.key-cleanup-cron:0 */5 * * * *}")
+    @Scheduled(cron = "${inji.verify.response-encryption.key-cleanup-cron:0 0 * * * *}")
     @Transactional
     public void clearExpiredKeys() {
         int cleared = repository.clearExpiredPrivateKeys(Instant.now().toEpochMilli()); // expires_at is epoch millis

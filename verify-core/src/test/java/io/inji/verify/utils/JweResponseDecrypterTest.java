@@ -11,10 +11,11 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import com.nimbusds.jose.util.Base64URL;
 import io.inji.verify.enums.ErrorCode;
-import io.inji.verify.exception.InvalidEncryptedJwtResponseException;
+import io.inji.verify.exception.InvalidJweResponseException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
 import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.VPRequestValidationException;
+import io.inji.verify.services.DirectPostJwtKeyService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -26,36 +27,44 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
- * Uses real P-256 keys and real nimbus JWE encryption. The decoder has no collaborators;
- * the key is supplied through a resolver lambda.
+ * Uses real P-256 keys and real nimbus JWE encryption. The only collaborator is the key service's
+ * {@code enc} list; the key is supplied through a resolver lambda.
  */
-class EncryptedResponseDecoderTest {
+class JweResponseDecrypterTest {
 
     private static final String KID = "kid-123";
     private static final String REQUEST_ID = "request-123";
 
-    private EncryptedResponseDecoder decoder;
+    private JweResponseDecrypter decrypter;
     private ECKey verifierKey;
     private final AtomicInteger resolverCalls = new AtomicInteger();
 
     @BeforeEach
     void setUp() throws Exception {
-        decoder = new EncryptedResponseDecoder(List.of("A128GCM", "A256GCM"));
+        decrypter = decrypterAllowing(List.of("A128GCM", "A256GCM"));
         verifierKey = new ECKeyGenerator(Curve.P_256).keyID(KID).generate();
     }
 
     // ---- helpers ----
 
-    private Map<String, Object> decode(String response) {
-        return decode(decoder, response);
+    private static JweResponseDecrypter decrypterAllowing(List<String> encValues) {
+        DirectPostJwtKeyService keyService = mock(DirectPostJwtKeyService.class);
+        when(keyService.getEncValuesSupported()).thenReturn(encValues);
+        return new JweResponseDecrypter(keyService);
     }
 
-    private Map<String, Object> decode(EncryptedResponseDecoder d, String response) {
-        return d.decode(response, kid -> {
+    private Map<String, Object> decrypt(String response) {
+        return decrypt(decrypter, response);
+    }
+
+    private Map<String, Object> decrypt(JweResponseDecrypter d, String response) {
+        return d.decrypt(response, kid -> {
             resolverCalls.incrementAndGet();
-            return new EncryptedResponseDecoder.DecryptionKey(verifierKey.toJSONString(), REQUEST_ID);
+            return new JweResponseDecrypter.DecryptionKey(verifierKey.toJSONString(), REQUEST_ID);
         });
     }
 
@@ -103,67 +112,66 @@ class EncryptedResponseDecoderTest {
     // ---- constructor ----
 
     @Test
-    void should_ignoreBlankEncValuesAndTrimOthers_when_constructed() throws Exception {
-        EncryptedResponseDecoder d = new EncryptedResponseDecoder(
-                List.of(" A256GCM ", " ", ""));
+    void should_onlyAllowEncValuesSupportedByKeyService_when_constructed() throws Exception {
+        JweResponseDecrypter d = decrypterAllowing(List.of("A256GCM"));
 
         String allowed = encrypt(headerBuilder(KID, EncryptionMethod.A256GCM).build(),
                 new Payload(validClaims()), verifierKey);
         String notAllowed = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                 new Payload(validClaims()), verifierKey);
 
-        assertEquals(REQUEST_ID, decode(d, allowed).get("state"));
-        assertThrows(UnsupportedResponseEncryptionException.class, () -> decode(d, notAllowed));
+        assertEquals(REQUEST_ID, decrypt(d, allowed).get("state"));
+        assertThrows(UnsupportedResponseEncryptionException.class, () -> decrypt(d, notAllowed));
     }
 
-    // ---- decode(): input shape ----
+    // ---- decrypt(): input shape ----
 
     @Nested
     class InputShape {
         @Test
         void should_rejectResponse_when_nullBlankOrEmpty() {
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(null));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(""));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode("   "));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(null));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(""));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt("   "));
         }
 
         @Test
         void should_rejectResponse_when_bareJwsIsGivenAsSignedResponse() {
-            assertThrows(SignedResponseNotAllowedException.class, () -> decode("aaa.bbb.ccc"));
+            assertThrows(SignedResponseNotAllowedException.class, () -> decrypt("aaa.bbb.ccc"));
         }
 
         @Test
         void should_rejectResponse_when_numberOfPartsIsWrong() {
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode("a.b"));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode("a.b.c.d"));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode("a.b.c.d.e.f"));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt("a.b"));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt("a.b.c.d"));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt("a.b.c.d.e.f"));
         }
 
         @Test
         void should_rejectResponse_when_fivePartsAreNotValidJwe() {
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode("a.b.c.d.e"));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt("a.b.c.d.e"));
         }
     }
 
-    // ---- header rules (verifyJweHeader, exercised through decode) ----
+    // ---- header rules (verifyJweHeader, exercised through decrypt) ----
 
     @Nested
     class HeaderRules {
         private void assertUnsupported(String response) {
-            assertThrows(UnsupportedResponseEncryptionException.class, () -> decode(response));
+            assertThrows(UnsupportedResponseEncryptionException.class, () -> decrypt(response));
         }
 
         @Test
         void should_acceptResponse_when_headerIsValid() throws Exception {
-            assertEquals(REQUEST_ID, decode(encryptJson(validClaims())).get("state"));
+            assertEquals(REQUEST_ID, decrypt(encryptJson(validClaims())).get("state"));
         }
 
         @Test
         void should_rejectResponse_when_ctyIsJwt() throws Exception {
             String upper = responseWithHeader(Map.of("cty", "JWT"));
             String lower = responseWithHeader(Map.of("cty", "jwt"));
-            assertThrows(SignedResponseNotAllowedException.class, () -> decode(upper));
-            assertThrows(SignedResponseNotAllowedException.class, () -> decode(lower));
+            assertThrows(SignedResponseNotAllowedException.class, () -> decrypt(upper));
+            assertThrows(SignedResponseNotAllowedException.class, () -> decrypt(lower));
         }
 
         @Test
@@ -189,7 +197,7 @@ class EncryptedResponseDecoderTest {
             String response = encrypt(headerBuilder(longKid, EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), verifierKey);
 
-            assertEquals(REQUEST_ID, decode(response).get("state"));
+            assertEquals(REQUEST_ID, decrypt(response).get("state"));
         }
 
         @Test
@@ -219,7 +227,7 @@ class EncryptedResponseDecoderTest {
     @Nested
     class Logging {
         private final ch.qos.logback.classic.Logger logger =
-                (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(EncryptedResponseDecoder.class);
+                (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(JweResponseDecrypter.class);
         private ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender;
 
         @BeforeEach
@@ -235,8 +243,8 @@ class EncryptedResponseDecoderTest {
         }
 
         @Test
-        void should_logRequestIdKidAlgEncAndOutcome_when_decodeSucceeds() throws Exception {
-            decode(encryptJson(validClaims()));
+        void should_logRequestIdKidAlgEncAndOutcome_when_decryptSucceeds() throws Exception {
+            decrypt(encryptJson(validClaims()));
 
             String msg = appender.list.get(appender.list.size() - 1).getFormattedMessage();
             assertEquals(ch.qos.logback.classic.Level.INFO, appender.list.get(appender.list.size() - 1).getLevel());
@@ -253,7 +261,7 @@ class EncryptedResponseDecoderTest {
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), otherKey);
 
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(response));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
 
             var event = appender.list.get(appender.list.size() - 1);
             assertEquals(ch.qos.logback.classic.Level.WARN, event.getLevel());
@@ -268,7 +276,7 @@ class EncryptedResponseDecoderTest {
             ECKey key = new ECKeyGenerator(Curve.P_256).keyID("k\nforged").generate();
             String response = encrypt(headerBuilder("k\nforged", EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), key);
-            decoder.decode(response, kid -> new EncryptedResponseDecoder.DecryptionKey(key.toJSONString(), REQUEST_ID));
+            decrypter.decrypt(response, kid -> new JweResponseDecrypter.DecryptionKey(key.toJSONString(), REQUEST_ID));
 
             String msg = appender.list.get(appender.list.size() - 1).getFormattedMessage();
             assertFalse(msg.contains("\n"), msg);
@@ -281,11 +289,11 @@ class EncryptedResponseDecoderTest {
     @Nested
     class KeyResolver {
         @Test
-        void should_passKidFromHeaderToResolver_when_decoding() throws Exception {
+        void should_passKidFromHeaderToResolver_when_decrypting() throws Exception {
             java.util.concurrent.atomic.AtomicReference<String> seen = new java.util.concurrent.atomic.AtomicReference<>();
-            decoder.decode(encryptJson(validClaims()), kid -> {
+            decrypter.decrypt(encryptJson(validClaims()), kid -> {
                 seen.set(kid);
-                return new EncryptedResponseDecoder.DecryptionKey(verifierKey.toJSONString(), REQUEST_ID);
+                return new JweResponseDecrypter.DecryptionKey(verifierKey.toJSONString(), REQUEST_ID);
             });
             assertEquals(KID, seen.get());
         }
@@ -293,8 +301,8 @@ class EncryptedResponseDecoderTest {
         @Test
         void should_notCallResolver_when_headerIsRejected() throws Exception {
             assertThrows(UnsupportedResponseEncryptionException.class,
-                    () -> decode(responseWithHeader(Map.of("alg", "ECDH-ES+A128KW"))));
-            assertThrows(SignedResponseNotAllowedException.class, () -> decode("aaa.bbb.ccc"));
+                    () -> decrypt(responseWithHeader(Map.of("alg", "ECDH-ES+A128KW"))));
+            assertThrows(SignedResponseNotAllowedException.class, () -> decrypt("aaa.bbb.ccc"));
             assertEquals(0, resolverCalls.get());
         }
 
@@ -302,27 +310,27 @@ class EncryptedResponseDecoderTest {
         void should_propagateResolverExceptionUnchanged_when_resolverFails() throws Exception {
             String response = encryptJson(validClaims());
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> decoder.decode(response, kid -> { throw new VPRequestValidationException(ErrorCode.NO_MATCHING_VP_REQUEST); }));
+                    () -> decrypter.decrypt(response, kid -> { throw new VPRequestValidationException(ErrorCode.NO_MATCHING_VP_REQUEST); }));
             assertEquals(ErrorCode.NO_MATCHING_VP_REQUEST, ex.getErrorCode());
         }
 
         @Test
-        void should_takeExpectedStateFromResolver_when_decoding() throws Exception {
+        void should_takeExpectedStateFromResolver_when_decrypting() throws Exception {
             String response = encryptJson(validClaims());
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> decoder.decode(response, kid ->
-                            new EncryptedResponseDecoder.DecryptionKey(verifierKey.toJSONString(), "other-request")));
+                    () -> decrypter.decrypt(response, kid ->
+                            new JweResponseDecrypter.DecryptionKey(verifierKey.toJSONString(), "other-request")));
             assertEquals(ErrorCode.STATE_MISMATCH, ex.getErrorCode());
         }
     }
 
-    // ---- decode(): decryption and payload ----
+    // ---- decrypt(): decryption and payload ----
 
     @Nested
     class DecryptionAndPayload {
         @Test
         void should_decryptResponse_when_vpTokenResponseIsValid() throws Exception {
-            Map<String, Object> result = decode(encryptJson(validClaims()));
+            Map<String, Object> result = decrypt(encryptJson(validClaims()));
 
             assertEquals(REQUEST_ID, result.get("state"));
             assertInstanceOf(Map.class, result.get("vp_token"));
@@ -330,7 +338,7 @@ class EncryptedResponseDecoderTest {
 
         @Test
         void should_trimWhitespace_when_responseIsSurroundedByWhitespace() throws Exception {
-            Map<String, Object> result = decode("  " + encryptJson(validClaims()) + "\n");
+            Map<String, Object> result = decrypt("  " + encryptJson(validClaims()) + "\n");
 
             assertEquals(REQUEST_ID, result.get("state"));
         }
@@ -342,7 +350,7 @@ class EncryptedResponseDecoderTest {
             claims.put("error", "access_denied");
             claims.put("error_description", "user declined");
 
-            Map<String, Object> result = decode(encryptJson(claims));
+            Map<String, Object> result = decrypt(encryptJson(claims));
 
             assertEquals("access_denied", result.get("error"));
         }
@@ -366,7 +374,7 @@ class EncryptedResponseDecoderTest {
             assertTrue(headerJson.contains("\"apu\":\"" + apu + "\""));
             assertTrue(headerJson.contains("\"apv\":\"" + apv + "\""));
 
-            Map<String, Object> result = decode(response);
+            Map<String, Object> result = decrypt(response);
 
             assertEquals(REQUEST_ID, result.get("state"));
             assertEquals(Map.of("query1", List.of("credential")), result.get("vp_token"));
@@ -378,7 +386,7 @@ class EncryptedResponseDecoderTest {
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload(validClaims()), otherKey);
 
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(response));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
         }
 
         @Test
@@ -386,7 +394,7 @@ class EncryptedResponseDecoderTest {
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload("aaaa.bbbb.cccc"), verifierKey);
 
-            assertThrows(SignedResponseNotAllowedException.class, () -> decode(response));
+            assertThrows(SignedResponseNotAllowedException.class, () -> decrypt(response));
         }
 
         @Test
@@ -394,13 +402,13 @@ class EncryptedResponseDecoderTest {
             String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
                     new Payload("just some text"), verifierKey);
 
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(response));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
         }
 
         @Test
         void should_rejectResponse_when_jsonObjectIsEmpty() throws Exception {
-            assertThrows(InvalidEncryptedJwtResponseException.class,
-                    () -> decode(encryptJson(new LinkedHashMap<>())));
+            assertThrows(InvalidJweResponseException.class,
+                    () -> decrypt(encryptJson(new LinkedHashMap<>())));
         }
 
         @Test
@@ -409,12 +417,12 @@ class EncryptedResponseDecoderTest {
             claims.put("state", "someone-else");
 
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> decode(encryptJson(claims)));
+                    () -> decrypt(encryptJson(claims)));
             assertEquals(ErrorCode.STATE_MISMATCH, ex.getErrorCode());
         }
     }
 
-    // ---- payload rules (verifyPayload, exercised through decode) ----
+    // ---- payload rules (verifyPayload, exercised through decrypt) ----
 
     @Nested
     class PayloadRules {
@@ -426,61 +434,61 @@ class EncryptedResponseDecoderTest {
             return m;
         }
 
-        private Map<String, Object> decodeClaims(Map<String, Object> claims) throws Exception {
-            return decode(encryptJson(claims));
+        private Map<String, Object> decryptClaims(Map<String, Object> claims) throws Exception {
+            return decrypt(encryptJson(claims));
         }
 
         @Test
         void should_rejectResponse_when_stateIsMissing() throws Exception {
             String response = encryptJson(claims("vp_token", Map.of("a", 1)));
             VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> decode(response));
+                    () -> decrypt(response));
             assertEquals(ErrorCode.STATE_MISMATCH, ex.getErrorCode());
         }
 
         @Test
         void should_rejectResponse_when_stateIsNotString() throws Exception {
             String response = encryptJson(claims("state", 42, "vp_token", Map.of("a", 1)));
-            assertThrows(VPRequestValidationException.class, () -> decode(response));
+            assertThrows(VPRequestValidationException.class, () -> decrypt(response));
         }
 
         @Test
         void should_rejectResponse_when_neitherVpTokenNorErrorIsPresent() throws Exception {
             String response = encryptJson(claims("state", REQUEST_ID, "other", "x"));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(response));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
         }
 
         @Test
         void should_rejectResponse_when_vpTokenIsNotAnObject() throws Exception {
             String stringToken = encryptJson(claims("state", REQUEST_ID, "vp_token", "string"));
             String listToken = encryptJson(claims("state", REQUEST_ID, "vp_token", List.of("a")));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(stringToken));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(listToken));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(stringToken));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(listToken));
         }
 
         @Test
         void should_rejectResponse_when_errorIsNotString() throws Exception {
             String response = encryptJson(claims("state", REQUEST_ID, "error", 1));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(response));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
         }
 
         @Test
         void should_rejectResponse_when_errorDescriptionIsNotString() throws Exception {
             String response = encryptJson(
                     claims("state", REQUEST_ID, "error", "access_denied", "error_description", 5));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(response));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
         }
 
         @Test
         void should_rejectResponse_when_errorDescriptionIsNotStringAndErrorIsAbsent() throws Exception {
             String response = encryptJson(claims("state", REQUEST_ID,
                     "vp_token", Map.of("cred1", List.of("a")), "error_description", 5));
-            assertThrows(InvalidEncryptedJwtResponseException.class, () -> decode(response));
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
         }
 
         @Test
         void should_acceptResponse_when_errorHasNoDescription()throws Exception {
-            Map<String, Object> result = decodeClaims(claims("state", REQUEST_ID, "error", "access_denied"));
+            Map<String, Object> result = decryptClaims(claims("state", REQUEST_ID, "error", "access_denied"));
             assertEquals("access_denied", result.get("error"));
         }
     }
@@ -531,14 +539,14 @@ class EncryptedResponseDecoderTest {
         /** Exact class, not a subclass: a signed or unsupported-header failure would map to another error code. */
         private void assertRejectedAsInvalidEncryptedResponse(String tampered) {
             assertNotEquals(valid, tampered, "the tamper must actually change the response");
-            InvalidEncryptedJwtResponseException ex = assertThrows(
-                    InvalidEncryptedJwtResponseException.class, () -> decode(tampered));
-            assertEquals(InvalidEncryptedJwtResponseException.class, ex.getClass());
+            InvalidJweResponseException ex = assertThrows(
+                    InvalidJweResponseException.class, () -> decrypt(tampered));
+            assertEquals(InvalidJweResponseException.class, ex.getClass());
         }
 
         @Test
-        void should_decode_when_jweIsUntampered() {
-            assertEquals(REQUEST_ID, decode(valid).get("state"));
+        void should_decrypt_when_jweIsUntampered() {
+            assertEquals(REQUEST_ID, decrypt(valid).get("state"));
         }
 
         @Test
@@ -582,7 +590,7 @@ class EncryptedResponseDecoderTest {
     /**
      * Payloads are hand-written JSON text: a Map-based Payload cannot hold duplicates. A duplicate and
      * malformed JSON produce the same exception, so every refused payload is paired with a clean twin
-     * (same JSON without the duplicate) that must decode; that makes the duplicate the only possible
+     * (same JSON without the duplicate) that must decrypt; that makes the duplicate the only possible
      * reason for the refusal. In each duplicate the last value is the valid one, so a parser that
      * keeps the last value would have accepted it.
      */
@@ -596,20 +604,20 @@ class EncryptedResponseDecoderTest {
         }
 
         private void assertDuplicateRefused(String cleanTwin, String withDuplicate) throws Exception {
-            assertEquals(REQUEST_ID, decode(encryptRaw(cleanTwin)).get("state"));
+            assertEquals(REQUEST_ID, decrypt(encryptRaw(cleanTwin)).get("state"));
 
             int callsBefore = resolverCalls.get();
             String response = encryptRaw(withDuplicate);
-            InvalidEncryptedJwtResponseException ex = assertThrows(
-                    InvalidEncryptedJwtResponseException.class, () -> decode(response));
-            assertEquals(InvalidEncryptedJwtResponseException.class, ex.getClass());
+            InvalidJweResponseException ex = assertThrows(
+                    InvalidJweResponseException.class, () -> decrypt(response));
+            assertEquals(InvalidJweResponseException.class, ex.getClass());
             // refused after decryption (the key was resolved), not at the header stage
             assertEquals(callsBefore + 1, resolverCalls.get());
         }
 
         @Test
-        void should_decode_when_payloadHasNoDuplicates() throws Exception {
-            Map<String, Object> result = decode(encryptRaw("{\"state\":\"" + REQUEST_ID + "\"," + VP_TOKEN + "}"));
+        void should_decrypt_when_payloadHasNoDuplicates() throws Exception {
+            Map<String, Object> result = decrypt(encryptRaw("{\"state\":\"" + REQUEST_ID + "\"," + VP_TOKEN + "}"));
 
             assertEquals(REQUEST_ID, result.get("state"));
             assertEquals(Map.of("query1", List.of("credential")), result.get("vp_token"));

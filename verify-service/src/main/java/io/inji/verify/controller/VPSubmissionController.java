@@ -6,7 +6,7 @@ import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.InvalidVpTokenException;
 import io.inji.verify.exception.RedirectUriGenerationException;
 import io.inji.verify.exception.VPAlreadySubmittedException;
-import io.inji.verify.exception.InvalidEncryptedJwtResponseException;
+import io.inji.verify.exception.InvalidJweResponseException;
 import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.exception.DirectPostJwtKeyException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
@@ -151,13 +151,6 @@ public class VPSubmissionController {
                 }
                 // Repeated parameters are already rejected by DirectPostJwtSizeLimitFilter.
             }
-            if (params.containsKey("response") && params.size() > 1) {
-                throw new VPRequestValidationException(ErrorCode.UNKNOWN_PARAMETER,
-                        "'response' must not be sent together with any other parameter");
-            }
-            if (!StringUtils.hasText(response) && !StringUtils.hasText(error)) {
-                throw new VPRequestValidationException(ErrorCode.EITHER_VP_TOKEN_OR_ERROR_REQUIRED);
-            }
 
             // Requests of any other response_mode are refused with RESPONSE_MODE_MISMATCH.
             Map<String, Object> result = verifiablePresentationSubmissionService.submitEncryptedVerifiablePresentation(
@@ -165,7 +158,7 @@ public class VPSubmissionController {
             return ResponseEntity.status(HttpStatus.OK).body(result);
         } catch (VPRequestValidationException | VPAlreadySubmittedException | InvalidVpTokenException
                  | RedirectUriGenerationException | DirectPostJwtKeyException
-                 | ResponseEncryptionKeyUnavailableException | InvalidEncryptedJwtResponseException e) {
+                 | ResponseEncryptionKeyUnavailableException | InvalidJweResponseException e) {
             return toErrorResponse(e, state);
         }
     }
@@ -225,18 +218,21 @@ public class VPSubmissionController {
                     .body(new ErrorDto(ErrorCode.RESPONSE_ENCRYPTION_KEY_UNAVAILABLE));
         }
         if (e instanceof SignedResponseNotAllowedException) {
-            // Already logged (without content) by the decoder.
+            // Already logged (without content) by the decrypter.
             return badRequest(ErrorCode.SIGNED_RESPONSE_NOT_ALLOWED, null);
         }
         if (e instanceof UnsupportedResponseEncryptionException) {
             return badRequest(ErrorCode.UNSUPPORTED_RESPONSE_ENCRYPTION, null);
         }
-        if (e instanceof InvalidEncryptedJwtResponseException) {
-            // Already logged (requestId, kid, alg, enc, outcome) by the decoder.
+        if (e instanceof InvalidJweResponseException) {
+            // Already logged (requestId, kid, alg, enc, outcome) by the decrypter.
             return badRequest(ErrorCode.INVALID_ENCRYPTED_RESPONSE, null);
         }
         if (e instanceof VPRequestValidationException ex) {
             log.warn("VP submission validation error: {}", ex.getMessage());
+            if (ex.getErrorCode() == ErrorCode.RESPONSE_TOO_LARGE) {
+                return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(new ErrorDto(ErrorCode.RESPONSE_TOO_LARGE));
+            }
             return badRequest(ex.getErrorCode(), ex.getMessage());
         }
         if (e instanceof VPAlreadySubmittedException ex) {

@@ -3,12 +3,12 @@ package io.inji.verify.services.impl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.shaded.gson.Gson;
 import io.inji.verify.exception.VPAlreadySubmittedException;
-import io.inji.verify.key.PrivateKeyWrapper;
+import io.inji.verify.services.DirectPostJwtKeyService;
 import io.inji.verify.models.VPSubmission;
 import io.inji.verify.repository.AuthorizationRequestCreateResponseRepository;
 import io.inji.verify.repository.VPSubmissionRepository;
 import io.inji.verify.services.VCSubmissionService;
-import io.inji.verify.utils.EncryptedResponseDecoder;
+import io.inji.verify.utils.JweResponseDecrypter;
 import io.inji.verify.validator.DcqlValidator;
 import io.mosip.pixelpass.PixelPass;
 import io.mosip.vercred.vcverifier.CredentialsVerifier;
@@ -59,7 +59,7 @@ class VPSubmissionDuplicateDetectionTest {
                 mock(VCVerificationServiceImpl.class), mock(PixelPass.class),
                 mock(AuthorizationRequestCreateResponseRepository.class), mock(Gson.class), mock(Validator.class),
                 new ObjectMapper(), new DcqlValidator(), mock(VCSubmissionService.class),
-                mock(EncryptedResponseDecoder.class), mock(PrivateKeyWrapper.class));
+                mock(JweResponseDecrypter.class), mock(DirectPostJwtKeyService.class));
     }
 
     private void submit(String state, String responseCode) {

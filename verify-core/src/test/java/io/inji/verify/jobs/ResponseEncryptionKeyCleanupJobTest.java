@@ -80,7 +80,7 @@ class ResponseEncryptionKeyCleanupJobTest {
                 .getMethod("clearExpiredKeys").getAnnotation(Scheduled.class);
 
         assertNotNull(scheduled, "clearExpiredKeys must be @Scheduled");
-        assertEquals("${inji.verify.response-encryption.key-cleanup-cron:0 */5 * * * *}", scheduled.cron());
+        assertEquals("${inji.verify.response-encryption.key-cleanup-cron:0 0 * * * *}", scheduled.cron());
     }
 
     @Test

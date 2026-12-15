@@ -23,8 +23,12 @@ public interface AuthorizationRequestCreateResponseRepository extends JpaReposit
             "WHERE a.expiresAt < :now AND a.responseEncryptionPrivateKey IS NOT NULL")
     int clearExpiredPrivateKeys(@Param("now") long now);
 
-    /** Nulls the one-time response-encryption private key of a single request. Idempotent. */
-    @Modifying
+    /**
+     * Nulls the one-time response-encryption private key of a single request. Idempotent.
+     * The persistence context is cleared afterwards: within a web request the entity is already
+     * loaded (decryption lookup), and flushing that stale copy would write the key back.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query("UPDATE AuthorizationRequestCreateResponse a " +
             "SET a.responseEncryptionPrivateKey = NULL " +

@@ -17,6 +17,18 @@ public interface DirectPostJwtKeyService {
      */
     DirectPostJwtKey generateKey();
 
+    /**
+     * Unwraps a private key produced by {@link #generateKey()}.
+     *
+     * @param wrappedKey {@link DirectPostJwtKey#wrappedPrivateKey()} as stored
+     * @param kid        the key ID the key was wrapped with
+     * @return the private JWK JSON
+     * @throws io.inji.verify.exception.DirectPostJwtKeyException if response encryption is not configured
+     * @throws io.inji.verify.exception.ResponseEncryptionKeyUnavailableException if the stored key
+     *         cannot be unwrapped or is empty
+     */
+    String unwrapKey(String wrappedKey, String kid);
+
     /** The {@code enc} values sent in {@code encrypted_response_enc_values_supported}. */
     List<String> getEncValuesSupported();
 

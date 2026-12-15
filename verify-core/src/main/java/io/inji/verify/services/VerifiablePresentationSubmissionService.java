@@ -26,24 +26,33 @@ public interface VerifiablePresentationSubmissionService {
 
     /**
      * Submits a Verifiable Presentation (VP) in response to a VP request. Validates the submission
-     * and processes it according to the stored authorization request ({@code response_mode}).
-     * Uses the same pipeline for {@code direct_post} and {@code dc_api}.
+     * and processes it according to the stored authorization request. The same pipeline serves
+     * {@code direct_post}, {@code direct_post.jwt} and {@code dc_api}.
+     * <p>
+     * The submission is accepted only on the endpoint matching the {@code response_mode} the VP
+     * request was created with. On a mismatch it fails with {@code RESPONSE_MODE_MISMATCH}, nothing
+     * is saved and the request stays open.
      *
      * @param vpToken          The vp_token parameter from the request, which may be null or empty
      * @param state            The state / requestId parameter from the request, which is required and must not be empty
      * @param error            The error parameter from the request, which may be null or empty
      * @param errorDescription The error_description parameter from the request, which may be null or empty
+     * @param endpointResponseMode The response mode of the endpoint that received the submission:
+     *                         {@code direct_post}, {@code direct_post.jwt} or {@code dc_api}. The controller sets
+     *                         it; it is not a request parameter
      * @param submissionOrigin Raw Origin/Referer from the web layer (required for DC API sessions)
      * @return the response body: empty if no response code was required, or containing a
      * {@code redirect_uri} entry if one was generated. For {@code dc_api}, typically empty
      * (HTTP 200 with no body).
+     * @throws VPRequestValidationException {@code RESPONSE_MODE_MISMATCH} if {@code endpointResponseMode}
+     *                                      differs from the request's response mode, among other validation failures
      */
     Map<String, Object> submitVerifiablePresentation(
             String vpToken,
             String state,
             String error,
             String errorDescription,
-            String incomingMode,
+            String endpointResponseMode,
             Optional<String> submissionOrigin)
             throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException;
 

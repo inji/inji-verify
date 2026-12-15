@@ -3,7 +3,7 @@ package io.inji.verify.controller;
 import io.inji.verify.dto.core.ErrorDto;
 import io.inji.verify.dto.submission.DcApiVpSubmissionRequestDto;
 import io.inji.verify.enums.ErrorCode;
-import io.inji.verify.exception.InvalidEncryptedJwtResponseException;
+import io.inji.verify.exception.InvalidJweResponseException;
 import io.inji.verify.exception.InvalidVpTokenException;
 import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.exception.DirectPostJwtKeyException;
@@ -250,40 +250,14 @@ class VPSubmissionControllerTest {
 
 
     @Test
-    void jwt_shouldReturnBadRequest_whenResponseSentWithOtherParameters() {
-        stubParams("response", JWE_RESPONSE, "state", STATE);
+    void jwt_shouldReturn413_whenServiceReportsResponseTooLarge() {
+        stubParams("response", JWE_RESPONSE);
+        stubEncryptedServiceThrows(new VPRequestValidationException(ErrorCode.RESPONSE_TOO_LARGE));
 
-        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, STATE, null, null, request);
+        ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        ErrorDto body = (ErrorDto) response.getBody();
-        assertNotNull(body);
-        assertEquals(ErrorCode.UNKNOWN_PARAMETER.getErrorCode(), body.getErrorCode());
-        assertTrue(body.getErrorMessage().contains("'response' must not be sent together"));
-        verifyEncryptedServiceNeverCalled();
-    }
-
-    @Test
-    void jwt_shouldReturnBadRequest_whenNeitherResponseNorErrorProvided() {
-        stubParams("state", STATE);
-
-        ResponseEntity<?> response = controller.submitDirectPostJwt(null, STATE, null, null, request);
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        ErrorDto body = (ErrorDto) response.getBody();
-        assertNotNull(body);
-        assertEquals(ErrorCode.EITHER_VP_TOKEN_OR_ERROR_REQUIRED.getErrorCode(), body.getErrorCode());
-        verifyEncryptedServiceNeverCalled();
-    }
-
-    @Test
-    void jwt_shouldReturnBadRequest_whenResponseAndErrorAreBlank() {
-        stubParams("response", " ", "error", "");
-
-        ResponseEntity<?> response = controller.submitDirectPostJwt(" ", null, "", null, request);
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        verifyEncryptedServiceNeverCalled();
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, response.getStatusCode());
+        assertEquals(ErrorCode.RESPONSE_TOO_LARGE.getErrorCode(), ((ErrorDto) response.getBody()).getErrorCode());
     }
 
     @Test
@@ -410,7 +384,7 @@ class VPSubmissionControllerTest {
     }
 
     // NOTE: the next three are expected to FAIL until submitDirectPostJwt's catch clause also lists
-    // InvalidEncryptedJwtResponseException (and its subclasses); today they escape the controller.
+    // InvalidJweResponseException (and its subclasses); today they escape the controller.
 
     @Test
     void jwt_shouldReturnBadRequest_whenSignedResponseNotAllowed() {
@@ -441,9 +415,9 @@ class VPSubmissionControllerTest {
     }
 
     @Test
-    void jwt_shouldReturnBadRequest_whenInvalidEncryptedJwtResponse() {
+    void jwt_shouldReturnBadRequest_whenInvalidJweResponse() {
         stubParams("response", JWE_RESPONSE);
-        stubEncryptedServiceThrows(new InvalidEncryptedJwtResponseException("decryption failed"));
+        stubEncryptedServiceThrows(new InvalidJweResponseException("decryption failed"));
 
         ResponseEntity<?> response = controller.submitDirectPostJwt(JWE_RESPONSE, null, null, null, request);
 

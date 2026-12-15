@@ -4,11 +4,11 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class InvalidEncryptedJwtResponseExceptionTest {
+class InvalidJweResponseExceptionTest {
 
     @Test
     void shouldTestDefaultConstructor() {
-        InvalidEncryptedJwtResponseException exception = new InvalidEncryptedJwtResponseException();
+        InvalidJweResponseException exception = new InvalidJweResponseException();
 
         assertEquals("Invalid encrypted_jwt response", exception.getMessage());
         assertNull(exception.getCause());
@@ -16,7 +16,7 @@ class InvalidEncryptedJwtResponseExceptionTest {
 
     @Test
     void shouldTestCustomMessageConstructor() {
-        InvalidEncryptedJwtResponseException exception = new InvalidEncryptedJwtResponseException("custom");
+        InvalidJweResponseException exception = new InvalidJweResponseException("custom");
 
         assertEquals("custom", exception.getMessage());
         assertNull(exception.getCause());
@@ -25,7 +25,7 @@ class InvalidEncryptedJwtResponseExceptionTest {
     @Test
     void shouldTestMessageAndCauseConstructor() {
         RuntimeException cause = new RuntimeException("cause");
-        InvalidEncryptedJwtResponseException exception = new InvalidEncryptedJwtResponseException("custom", cause);
+        InvalidJweResponseException exception = new InvalidJweResponseException("custom", cause);
 
         assertEquals("custom", exception.getMessage());
         assertSame(cause, exception.getCause());
@@ -33,6 +33,6 @@ class InvalidEncryptedJwtResponseExceptionTest {
 
     @Test
     void shouldBeAnUncheckedException() {
-        assertInstanceOf(RuntimeException.class, new InvalidEncryptedJwtResponseException());
+        assertInstanceOf(RuntimeException.class, new InvalidJweResponseException());
     }
 }
