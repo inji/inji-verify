@@ -88,9 +88,9 @@ Located in: `config/`
 
 ## Encrypted response (`direct_post.jwt`)
 
-`docker-compose.yml` and `docker-compose-ci.yaml` set `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY` to a fixed value, so `direct_post.jwt` works locally with no setup.
+`direct_post.jwt` works locally with no setup. On first start, the one-shot `wrapping-key-init` service writes a random key into the `response-encryption` volume; `verify-service` mounts it read-only at `/etc/inji-verify/response-encryption/wrapping-key`, the only place it reads the key from, as in Kubernetes. Later starts keep the same key.
 
-> ⚠️ **Local use only.** This value is public. Never use it in a shared or real environment; there the key comes from the Kubernetes secret `inji-verify-response-encryption` (see [deploy/inji-verify-service/README.md](../deploy/inji-verify-service/README.md#response-encryption-wrapping-key-direct_postjwt)).
+To get a new key, stop the stack and remove the volume (`docker compose down -v` also removes the other volumes). Do not set `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`: outside the `local` profile the service refuses to start while it is set. In shared or real environments the key comes from the Kubernetes secret `inji-verify-response-encryption` (see [deploy/inji-verify-service/README.md](../deploy/inji-verify-service/README.md#response-encryption-wrapping-key-direct_postjwt)).
 
 ---
 

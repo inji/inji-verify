@@ -18,10 +18,11 @@ function rotating_wrapping_key() {
     exit 1
   fi
 
-  # Rotating a secret the pods do not read would leave the active key in place, so stop here.
+  # Rotating a secret the pods do not read would leave the active key in place, and a restart with the
+  # variable still set would stop the service, so stop here.
   if deployment_exists; then
-    if ! check_deployment_env; then
-      echo "ERROR: not rotating, because $DEPLOYMENT would keep using its current key."
+    if ! check_deployment_mount || ! check_env_not_set; then
+      echo "ERROR: not rotating; fix the deployment as described above first."
       exit 1
     fi
   fi
@@ -49,13 +50,14 @@ function rotating_wrapping_key() {
     return 0
   fi
 
-  # Check again for the same reason: a deployment installed or upgraded during the prompt may read
-  # another secret. Its message is shown only on failure; the check above already reported success.
-  local env_check
-  if ! env_check=$(check_deployment_env); then
-    echo "$env_check"
-    echo "ERROR: secret $SECRET_NAME now holds a new key, but $DEPLOYMENT does not read it, so it is"
-    echo "       not restarted. Check SECRET_NAME and the deployment's env, then restart the deployment."
+  # Check again for the same reason: a deployment installed or changed during the prompt may read another
+  # secret, or have the variable set. Its messages are shown only on failure; the check above reported success.
+  local mount_check env_check
+  if ! mount_check=$(check_deployment_mount) || ! env_check=$(check_env_not_set); then
+    printf '%s\n' "${mount_check:-}" "${env_check:-}" | sed '/^$/d'
+    echo "ERROR: secret $SECRET_NAME now holds a new key, but $DEPLOYMENT does not read it (or would not start),"
+    echo "       so it is not restarted. Fix the deployment as described above, then restart it:"
+    print_restart_commands
     exit 1
   fi
 

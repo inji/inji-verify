@@ -19,16 +19,24 @@
 
 For OpenID4VP `direct_post.jwt`, the service creates a new key pair for each VP request and saves the private key in the DB, wrapped with one AES-256 key (the **wrapping key**). A copy of the DB alone therefore does not expose usable keys.
 
-The wrapping key is kept in the Kubernetes secret `inji-verify-response-encryption` (key `wrapping-key`). The Helm chart passes it to every pod as `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`. The secret is not part of the chart, so `helm upgrade` and `helm uninstall` never change or delete it.
+The wrapping key is kept in the Kubernetes secret `inji-verify-response-encryption` (key `wrapping-key`). The Helm chart mounts it read-only into every pod at `/etc/inji-verify/response-encryption/wrapping-key`, and **the service reads the key only from that file**. The secret is not part of the chart, so `helm upgrade` and `helm uninstall` never change or delete it.
 
-> **The value must be base64 of exactly 32 bytes.** Create it only with the scripts below, or with `openssl rand -base64 32`. Without the secret, only `direct_post.jwt` is unavailable (`RESPONSE_ENCRYPTION_NOT_CONFIGURED`). With a wrong value (for example `openssl rand -hex 32`), the service fails at startup and every endpoint is down.
+The service enforces this at startup, in every profile except `local`:
 
-Do not print the key, put it in values files or commit it anywhere. All replicas must use the same key, which they do when they read it from this one secret.
+| Situation | Result |
+|---|---|
+| Secret missing | The pod does not start (`FailedMount`): the chart's mount is required. |
+| `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY` or `inji.verify.response-encryption.wrapping-key` set anywhere (Rancher, `extraEnv`/`extraEnvVars`, a configmap, a values file, the config server) | The service fails at startup with a message naming the variable. The key can no longer be set or changed by hand. |
+| Key in the file is not base64 of exactly 32 bytes, or is a key published in this repository | The service fails at startup. |
+
+Only a standalone developer run with the `local` profile may set the key through the property or variable (see `application-local.properties`).
+
+> **Create the key only with the scripts below.** Do not print it, put it in values files or commit it anywhere. All replicas use the same key because they mount the same secret.
 
 | Script | What it does |
 |---|---|
-| `./create-wrapping-key.sh [kubeconfig]` | Creates the secret if it does not exist; otherwise does nothing and says so. Checks the key, restarts `inji-verify-service` if it is running and waits for it, and warns if the deployment does not pass the key to its pods. Re-running it never changes the key. |
-| `./rotate-wrapping-key.sh [kubeconfig]` | Checks that the deployment reads this secret, asks for confirmation, replaces the key with a new, checked one and restarts `inji-verify-service`. |
+| `./create-wrapping-key.sh [kubeconfig]` | Creates the secret if it does not exist; otherwise keeps the current key and says so. Then checks the deployment: it fails if the deployment mounts another secret or if `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY` is still set anywhere in it (env entries, or `envFrom` configmaps and secrets), and says when the chart still has to be upgraded. After creating the secret, it restarts `inji-verify-service` and waits for it. Re-running it never changes the key. |
+| `./rotate-wrapping-key.sh [kubeconfig]` | Checks that the deployment mounts this secret and that the variable is not set, asks for confirmation, replaces the key with a new, checked one and restarts `inji-verify-service`. |
 
 Both scripts default to namespace `injiverify`, secret `inji-verify-response-encryption` and deployment `inji-verify-service`. If the service runs in another namespace, the chart sets `responseEncryption.wrappingKeySecret`, or the release has another name, set `NS`, `SECRET_NAME` or `DEPLOYMENT`, and use the same values for creation and rotation:
 
@@ -40,12 +48,18 @@ NS=verify-qa SECRET_NAME=my-wrapping-key DEPLOYMENT=my-verify-service ./create-w
 
 `install.sh` runs `create-wrapping-key.sh` before `helm install`. Nothing else to do.
 
-### Existing installations
+### Existing installations (upgrade note)
 
-`install.sh` is for fresh installs only; do not re-run it on an installed environment. Once per environment (dev, QA, prod, API-test, or any namespace deployed with your own scripts or GitOps):
+> **Every environment (dev-int, QA, prod, API-test, or any namespace deployed with your own scripts or GitOps) must have the secret before the chart is upgraded.** The new chart's pods do not start without it.
 
-1. Upgrade the `inji-verify-service` chart to a version that sets `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`. This is safe before the secret exists: the reference is optional, so the pods start without the key.
-2. Run `./create-wrapping-key.sh [kubeconfig]`, with `NS`, `SECRET_NAME` (if the chart overrides `responseEncryption.wrappingKeySecret`) and `DEPLOYMENT` (if the release is not named `inji-verify-service`) when they differ from the defaults. It creates the secret, restarts the pods and confirms that they read the key.
+`install.sh` is for fresh installs only; do not re-run it on an installed environment. Once per environment, in this order:
+
+1. Run `./create-wrapping-key.sh [kubeconfig]`, with `NS`, `SECRET_NAME` (if the chart overrides `responseEncryption.wrappingKeySecret`) and `DEPLOYMENT` (if the release is not named `inji-verify-service`) when they differ from the defaults. It creates the secret if needed, keeps an existing one, and lists any place that still sets `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`.
+2. Remove every `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY` the script lists: a variable added by hand in Rancher (as in dev-int), `extraEnv`/`extraEnvVars` in the environment's Helm values, or a key in a configmap or secret used through `envFrom`. Do this before the upgrade: `helm upgrade` keeps changes made outside Helm, such as a variable added in Rancher, and the new pods would fail at startup.
+3. Upgrade the `inji-verify-service` chart. The pods read the key from the mounted secret.
+4. Run `./create-wrapping-key.sh [kubeconfig]` again. It changes nothing and confirms that the deployment mounts the secret and that the variable is not set.
+
+If a key was typed in by hand before (for example in Rancher), treat it as exposed: once the upgrade is done, run `./rotate-wrapping-key.sh`.
 
 ### Changing the key (rotation)
 
@@ -55,7 +69,7 @@ NS=verify-qa SECRET_NAME=my-wrapping-key DEPLOYMENT=my-verify-service ./create-w
 
 **Impact:** a `direct_post.jwt` request created before or during the restart and submitted after it fails with `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE`, and the user scans the QR code again. The window is the restart time plus up to 5 minutes (the request lifetime). `direct_post` and `dc_api` are not affected. Normal pod restarts and redeploys keep the existing secret, so they never change the key.
 
-**If the secret is managed by GitOps** (for example Argo CD or Sealed Secrets), rotate it there instead: the next sync would put the old key back, and `kubectl replace` also drops labels and annotations that such tooling adds. The pods read the key only at startup, so once GitOps has synced the new secret, restart the deployment and wait for it in the same Kubernetes context (do not run `rotate-wrapping-key.sh`, which would generate another key). Set `NS` and `DEPLOYMENT` to the environment's namespace and deployment first:
+**If the secret is managed by GitOps** (for example Argo CD or Sealed Secrets), rotate it there instead: the next sync would put the old key back, and `kubectl replace` also drops labels and annotations that such tooling adds. The pods read the mounted key only at startup, so once GitOps has synced the new secret, restart the deployment and wait for it in the same Kubernetes context (do not run `rotate-wrapping-key.sh`, which would generate another key). Set `NS` and `DEPLOYMENT` to the environment's namespace and deployment first:
 
 ```bash
 NS=injiverify DEPLOYMENT=inji-verify-service   # change to the environment's values

@@ -17,6 +17,17 @@ services:
       timeout: 3s
       retries: 10
 
+  # Generates the direct_post.jwt wrapping key into a volume on first start; keeps it on later starts.
+  wrapping-key-init:
+    container_name: wrapping-key-init
+    image: inji-verify-service:ci
+    user: root
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - '[ -s /keys/wrapping-key ] || { head -c 32 /dev/urandom | base64 > /keys/wrapping-key.tmp && mv /keys/wrapping-key.tmp /keys/wrapping-key; } && chmod 444 /keys/wrapping-key'
+    volumes:
+      - response-encryption:/keys
+
   verify-service:
     container_name: verify-service
     image: inji-verify-service:ci
@@ -36,15 +47,19 @@ services:
       - INJI_DID_VERIFY_URI=did:web:verify-service%3A8080:v1:verify
       - INJI_DID_VERIFY_PUBLIC_KEY_URI=did:web:verify-service%3A8080:verify#key-0
       - INJI_KEYSTORE_FILE_PASS=mosip
-      - INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY=fuGDLeZ2nna2ipwh8gljYMukbOb67zEdvitM+R4aeQs=   # DEV ONLY - never use in real environments
       - INJI_VERIFY_REDIRECT_URI=http://verify-service:8080
       - INJI_VERIFY_CLAIMS_WITH_META_DATA=_sd,_sd_alg,iss,cnf,sub,aud,exp,nbf,iat,cti
       - INJI_VERIFY_MSO_MDOC_CLAIMS_WITH_META_DATA=
       - INJI_VERIFY_MSO_MDOC_MAX_SIZE=1048576
       - INJI_VERIFY_MSO_MDOC_STRICT_PROFILE=false
+    # The wrapping key is read only from this file (never from INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY).
+    volumes:
+      - response-encryption:/etc/inji-verify/response-encryption:ro
     depends_on:
       postgres:
         condition: service_healthy
+      wrapping-key-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/v1/verify/actuator/health || exit 1"]
       interval: 10s
@@ -64,3 +79,6 @@ services:
       ENV_USER: verify-service:8080
       CI: "true"
       injiVerifyBaseUrl: http://verify-service:8080
+
+volumes:
+  response-encryption:

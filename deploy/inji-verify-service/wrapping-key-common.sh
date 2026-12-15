@@ -3,6 +3,8 @@
 #
 # The wrapping key is the AES-256 key that wraps the per-request direct_post.jwt private keys stored in the DB.
 # It must be base64 of exactly 32 bytes: with any other value the service fails at startup.
+# The chart mounts the secret read-only at MOUNT_PATH; the service reads the key only from there, and fails at
+# startup if the secret is missing or if ENV_NAME is set anywhere (for example by hand in Rancher).
 #
 # Override with environment variables when the installation differs from the defaults:
 #   NS           namespace of inji-verify-service           (default: injiverify)
@@ -15,7 +17,9 @@ SECRET_NAME=${SECRET_NAME:-inji-verify-response-encryption}
 SECRET_KEY=wrapping-key
 DEPLOYMENT=${DEPLOYMENT:-inji-verify-service}
 CONTAINER=inji-verify-service   # fixed in the chart, whatever the release name
-ENV_NAME=INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY
+ENV_NAME=INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY   # must never be set: the service refuses to start
+MOUNT_PATH=/etc/inji-verify/response-encryption   # fixed in the chart and in verify-service (WrappingKeyConfig)
+KEY_FILE=wrapping-key                             # the file under MOUNT_PATH
 ROLLOUT_TIMEOUT=10m
 
 # Generates a new key into WRAPPING_KEY and checks it. Never prints the key. Exits on any failure.
@@ -90,44 +94,94 @@ function restart_deployment() {
   kubectl -n "$NS" rollout status deployment "$DEPLOYMENT" --timeout="$ROLLOUT_TIMEOUT"
 }
 
-# Checks that the service container passes key SECRET_KEY of secret SECRET_NAME to its pods as ENV_NAME, and
-# sets ENV_NAME only once: with a second entry (for example a literal value in extraEnv or extraEnvVars),
-# Kubernetes uses the later one, and the pods would not use the secret. Reads only names and the secret
-# reference, never the value. Returns non-zero, after a message, if the check fails.
-function check_deployment_env() {
-  local entry_path entry_names entry_count env_path ref_name ref_key
-  entry_path="{.spec.template.spec.containers[?(@.name==\"$CONTAINER\")].env[?(@.name==\"$ENV_NAME\")]"
-  entry_names=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$entry_path.name}") || {
+# Lists, one per line, every place that sets ENV_NAME in the service container: env entries and envFrom
+# configmaps or secrets that hold a key of that name. Prints only names and sources, never a value. Prints
+# nothing if the variable is not set. Returns non-zero, after a message on stderr, if it cannot read them.
+function env_var_sources() {
+  local entries refs kind name keys
+  entries=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o go-template="$(container_template \
+    '{{range .env}}{{if eq .name "'"$ENV_NAME"'"}}{{if .valueFrom}}{{if .valueFrom.secretKeyRef}}env entry from secret {{.valueFrom.secretKeyRef.name}}{{else}}env entry from a configmap or field{{end}}{{else}}env entry with a literal value{{end}}{{"\n"}}{{end}}{{end}}')") || {
+    echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS" >&2; return 1;
+  }
+  refs=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o go-template="$(container_template \
+    '{{range .envFrom}}{{if .configMapRef}}configmap {{.configMapRef.name}}{{"\n"}}{{end}}{{if .secretRef}}secret {{.secretRef.name}}{{"\n"}}{{end}}{{end}}')") || {
+    echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS" >&2; return 1;
+  }
+  [ -n "$entries" ] && printf '%s\n' "$entries"
+  while read -r kind name; do
+    [ -z "$kind" ] && continue
+    # Prints the keys only; the values never leave kubectl.
+    keys=$(kubectl -n "$NS" get "$kind" "$name" --ignore-not-found \
+      -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}') || {
+      echo "ERROR: cannot read $kind $name in namespace $NS" >&2; return 1;
+    }
+    if printf '%s\n' "$keys" | grep -qx "$ENV_NAME"; then
+      echo "envFrom $kind $name"
+    fi
+  done <<< "$refs"
+  return 0
+}
+
+# Wraps a go-template body so that it runs on the service container only.
+function container_template() {
+  printf '{{range .spec.template.spec.containers}}{{if eq .name "%s"}}%s{{end}}{{end}}' "$CONTAINER" "$1"
+}
+
+# Checks that the service container mounts key SECRET_KEY of secret SECRET_NAME, not optional, at
+# MOUNT_PATH, where the service reads the key. Returns 0 if it does; 3, after a message, if nothing is
+# mounted there (a chart older than the one that mounts the key); 1, after a message, if something else is
+# mounted there. Exits if the deployment cannot be read.
+function check_deployment_mount() {
+  local volume details secret_name item_key optional
+  volume=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o go-template="$(container_template \
+    '{{range .volumeMounts}}{{if eq .mountPath "'"$MOUNT_PATH"'"}}{{.name}}{{"\n"}}{{end}}{{end}}')") || {
     echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
   }
-  entry_count=$(echo "$entry_names" | wc -w | tr -d ' ')
-  if [ "$entry_count" -gt 1 ]; then
-    echo "$ENV_NAME is set $entry_count times in container $CONTAINER of $DEPLOYMENT. Kubernetes uses the"
-    echo "last entry, so the pods may not read the key from secret $SECRET_NAME. Remove $ENV_NAME from extraEnv"
-    echo "and extraEnvVars in the environment's Helm values; the chart already sets it."
-    return 1
+  volume=$(printf '%s\n' "$volume" | sed '/^$/d' | head -n 1)
+  if [ -z "$volume" ]; then
+    echo "$DEPLOYMENT does not mount the wrapping key at $MOUNT_PATH: its inji-verify-service chart is older"
+    echo "than the one that reads the key from the secret."
+    return 3
   fi
-  env_path="$entry_path.valueFrom.secretKeyRef"
-  ref_name=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$env_path.name}") || {
+  details=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o go-template='{{range .spec.template.spec.volumes}}{{if eq .name "'"$volume"'"}}{{if .secret}}{{.secret.secretName}}|{{if .secret.items}}{{range .secret.items}}{{if eq .path "'"$KEY_FILE"'"}}{{.key}}{{end}}{{end}}{{else}}'"$KEY_FILE"'{{end}}|{{.secret.optional}}{{else}}not-a-secret{{end}}{{end}}{{end}}') || {
     echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
   }
-  ref_key=$(kubectl -n "$NS" get deployment "$DEPLOYMENT" -o jsonpath="$env_path.key}") || {
-    echo "ERROR: cannot read deployment $DEPLOYMENT in namespace $NS"; exit 1;
-  }
-  if [ "$entry_count" -eq 0 ]; then
-    echo "$DEPLOYMENT does not set $ENV_NAME, so the pods never get the key and direct_post.jwt"
-    echo "stays unavailable. Upgrade the inji-verify-service chart to a version that sets it."
+  if [ "$details" = "not-a-secret" ] || [ -z "$details" ]; then
+    echo "$DEPLOYMENT mounts volume '$volume' at $MOUNT_PATH, which is not a secret. Use the chart's mount."
     return 1
   fi
-  if [ -z "$ref_name" ]; then
-    echo "$DEPLOYMENT sets $ENV_NAME to a value instead of reading it from secret $SECRET_NAME."
-    echo "Remove $ENV_NAME from extraEnv and extraEnvVars in the environment's Helm values; the chart already sets it."
+  IFS='|' read -r secret_name item_key optional <<< "$details"
+  if [ "$secret_name" != "$SECRET_NAME" ] || [ "$item_key" != "$SECRET_KEY" ]; then
+    echo "$DEPLOYMENT mounts key '$item_key' of secret '$secret_name' at $MOUNT_PATH, not key '$SECRET_KEY' of"
+    echo "secret '$SECRET_NAME'. Set SECRET_NAME to the chart's responseEncryption.wrappingKeySecret."
     return 1
   fi
-  if [ "$ref_name" != "$SECRET_NAME" ] || [ "$ref_key" != "$SECRET_KEY" ]; then
-    echo "$DEPLOYMENT reads $ENV_NAME from key '$ref_key' of secret '$ref_name', not from key"
-    echo "'$SECRET_KEY' of secret '$SECRET_NAME'. Set SECRET_NAME to the chart's responseEncryption.wrappingKeySecret."
+  if [ "$optional" = "true" ]; then
+    echo "$DEPLOYMENT mounts secret $SECRET_NAME with optional: true. Use the chart's mount, which requires it."
     return 1
   fi
-  echo "$DEPLOYMENT reads $ENV_NAME from secret $SECRET_NAME"
+  echo "$DEPLOYMENT mounts the wrapping key from secret $SECRET_NAME"
+  return 0
+}
+
+# Checks that nothing sets ENV_NAME in the service container: the service reads the key only from the
+# mounted file and refuses to start while the variable is set. IGNORE_SOURCE, when given, is one line of
+# env_var_sources to accept (the entry an older chart sets itself). Returns 1, after a message listing
+# the sources, if the variable is set. Exits if the deployment cannot be read.
+function check_env_not_set() {
+  local ignore_source=${1:-} sources
+  sources=$(env_var_sources) || exit 1
+  if [ -n "$ignore_source" ]; then
+    sources=$(printf '%s\n' "$sources" | grep -vxF "$ignore_source" || true)
+  fi
+  sources=$(printf '%s\n' "$sources" | sed '/^$/d')
+  if [ -z "$sources" ]; then
+    return 0
+  fi
+  echo "$ENV_NAME is set in container $CONTAINER of $DEPLOYMENT:"
+  printf '%s\n' "$sources" | sed 's/^/  - /'
+  echo "The service reads the key only from the mounted secret and fails at startup while this variable is"
+  echo "set. Remove it (Rancher: the deployment's environment variables; Helm values: extraEnv, extraEnvVars;"
+  echo "and the configmaps or secrets listed)."
+  return 1
 }

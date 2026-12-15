@@ -6529,7 +6529,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -6698,7 +6698,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -6867,7 +6867,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -7151,7 +7151,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -7320,7 +7320,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -7489,7 +7489,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -7658,7 +7658,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -7827,7 +7827,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -7996,7 +7996,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -8165,7 +8165,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -8334,7 +8334,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -8503,7 +8503,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -8672,7 +8672,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -8841,7 +8841,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -9014,7 +9014,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -9187,7 +9187,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",
@@ -9360,7 +9360,7 @@
                         "exec": [
                           "if (pm.response.code === 500 && pm.response.json().errorCode === \"RESPONSE_ENCRYPTION_NOT_CONFIGURED\") {",
                           "    throw new Error(\"Server has no wrapping key: set inji.verify.response-encryption.wrapping-key \"",
-                          "        + \"(env INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY) to run this folder.\");",
+                          "        + \"(local profile; deployed: create-wrapping-key.sh) to run this folder.\");",
                           "}",
                           "",
                           "var responseJson = pm.response.json();",

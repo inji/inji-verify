@@ -299,12 +299,14 @@ extraEnvVarsCM:
 extraEnvVarsSecret:
 
 ## Response encryption (OpenID4VP direct_post.jwt).
-## The chart always passes key `wrapping-key` of this secret to the pods as
-## INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY (optional: true). The value is an AES-256 key, base64 of exactly
-## 32 bytes, that wraps the per-request private keys stored in the DB. The chart never creates, changes or
-## deletes the secret: create it with deploy/inji-verify-service/create-wrapping-key.sh.
-## Without the secret, pods start and only direct_post.jwt is unavailable (RESPONSE_ENCRYPTION_NOT_CONFIGURED).
-## With a wrong value, the service fails at startup.
+## The chart always mounts key `wrapping-key` of this secret read-only at
+## /etc/inji-verify/response-encryption/wrapping-key, the only place the service reads the key from. The value is
+## an AES-256 key, base64 of exactly 32 bytes, that wraps the per-request private keys stored in the DB. The chart
+## never creates, changes or deletes the secret: create it with deploy/inji-verify-service/create-wrapping-key.sh
+## BEFORE installing or upgrading the chart.
+## The secret is required: without it the pods do not start. The service also fails at startup if the key is
+## invalid or published, or if INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY is set anywhere (extraEnv,
+## extraEnvVars, a configmap, Rancher). Never set that variable.
 ##
 responseEncryption:
   wrappingKeySecret: inji-verify-response-encryption
