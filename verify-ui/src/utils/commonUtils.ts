@@ -1,3 +1,4 @@
+import type { ResponseMode } from "@injistack/react-inji-verify-sdk";
 import { Claim, LdpVc, MatchingVc, VcStatus} from "../types/data-types";
 import { EXCLUDE_KEYS_SD_JWT_VC, getVCRenderOrders } from "./config";
 import { getLanguageCodes } from "./i18n";
@@ -340,7 +341,73 @@ export const getCredentialType = (credential: any): string => {
   return "verifiableCredential";
 };
 
+/**
+ * client_id for VC verification (QR scan / upload). For the OpenID4VP client_id, use
+ * {@link getVpClientId}.
+ */
 export const getClientId = () => globalThis._env_?.CLIENT_ID;
+
+export const CLIENT_ID_PREFIX_PRE_REGISTERED = "pre_registered";
+export const CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER = "decentralized_identifier";
+export const CLIENT_ID_PREFIX_X509_SAN_DNS = "x509_san_dns";
+
+/**
+ * client_id prefixes whose OpenID4VP requests are signed (sent by request_uri).
+ * TODO: import these and isSignedRequestScheme from the SDK once it exports them.
+ */
+export const SIGNED_CLIENT_ID_PREFIXES = [
+  CLIENT_ID_PREFIX_DECENTRALIZED_IDENTIFIER,
+  CLIENT_ID_PREFIX_X509_SAN_DNS,
+] as const;
+
+export const isSignedRequestScheme = (clientId?: string): boolean =>
+  typeof clientId === "string" &&
+  SIGNED_CLIENT_ID_PREFIXES.some((prefix) => clientId.startsWith(`${prefix}:`));
+
+/**
+ * client_id for an OpenID4VP request. Several claims always use CLIENT_ID_DID; a single claim
+ * uses the client_id for its configured `clientIdPrefix` (CLIENT_ID_DID by default).
+ */
+export const getVpClientId = (isSingleVc: boolean, clientIdPrefix?: string): string => {
+  if (!isSingleVc) {
+    return globalThis._env_.CLIENT_ID_DID;
+  }
+  if (clientIdPrefix === CLIENT_ID_PREFIX_PRE_REGISTERED) {
+    return globalThis._env_.CLIENT_ID;
+  }
+  if (clientIdPrefix === CLIENT_ID_PREFIX_X509_SAN_DNS) {
+    return globalThis._env_.CLIENT_ID_X509;
+  }
+  return globalThis._env_.CLIENT_ID_DID;
+};
+
+/**
+ * OpenID4VP response_mode to pass to the SDK, checked in this order:
+ * 1. Same-device, ENABLE_DC_API "true" and no web wallet selected: `dc_api`. The SDK checks
+ *    browser support and falls back to `direct_post` itself.
+ * 2. ENABLE_DIRECT_POST_JWT "true" and a signed client_id: `direct_post.jwt` (encrypted wallet
+ *    response). An unsigned (pre_registered) client_id can't carry the encryption key, so it
+ *    stays on `direct_post`.
+ * 3. Otherwise `direct_post`.
+ */
+export const getResponseMode = (
+  clientId: string | undefined,
+  isSameDevice: boolean,
+  webWalletBaseUrl?: string
+): ResponseMode => {
+  if (isSameDevice && globalThis._env_?.ENABLE_DC_API === "true" && !webWalletBaseUrl) {
+    return "dc_api";
+  }
+  if (globalThis._env_?.ENABLE_DIRECT_POST_JWT === "true") {
+    if (isSignedRequestScheme(clientId)) {
+      return "direct_post.jwt";
+    }
+    console.info(
+      `ENABLE_DIRECT_POST_JWT is true, but client_id "${clientId}" is not a signed client_id (${SIGNED_CLIENT_ID_PREFIXES.join(" / ")}); using direct_post.`
+    );
+  }
+  return "direct_post";
+};
 
 export const isVPSubmissionSupported = () => {
   const value = globalThis._env_?.VP_SUBMISSION_SUPPORTED;

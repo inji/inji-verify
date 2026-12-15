@@ -1,5 +1,6 @@
 export interface RuntimeEnvironment {
     ENABLE_DC_API: string;
+    ENABLE_DIRECT_POST_JWT: string;
     DEFAULT_LANG: string;
     DEFAULT_TITLE: string;
     DEFAULT_THEME: string;
