@@ -196,7 +196,7 @@ Set `webWalletBaseUrl` on the SDK component to enable this flow.
 
 ### 4. Same-Device Flow — Digital Credentials API (DC API)
 
-Used when the verifier UI runs in a capable browser and enables DC API. The current UI passes `enableDcApi`; the planned integration will pass `responseMode="dc_api"`. Instead of a QR / deep link / web-wallet redirect, the browser mediates the request with a wallet via `navigator.credentials.get`.
+Used when the verifier UI runs in a capable browser and enables DC API. Verify UI passes `responseMode="dc_api"` to the SDK. Instead of a QR / deep link / web-wallet redirect, the browser mediates the request with a wallet via `navigator.credentials.get`.
 
 ```mermaid
 sequenceDiagram
@@ -440,7 +440,7 @@ OpenID4VP Appendix A + W3C Digital Credentials API support in Inji Verify:
 | Submit | `POST /vp-submission/dc-api` (JSON); HTTP 200 empty body |
 | Results | Existing `POST /vp-session-results` |
 
-**Planned:** the Verify UI integration PR, which comes after this SDK version is published, will work out the SDK `responseMode` from its env flags, in this order. Until it merges, Verify UI passes `enableDcApi` to SDK `1.0.0-dev.12` and does not read `ENABLE_DIRECT_POST_JWT`. `direct_post.jwt` also needs the submission endpoint, which comes in a later release ([inji-verify#2531](https://github.com/inji/inji-verify/issues/2531)).
+Verify UI works out the SDK `responseMode` from its env flags, in this order. `direct_post.jwt` also needs a verify-service version with the `direct_post.jwt` submission endpoint ([inji-verify#2531](https://github.com/inji/inji-verify/issues/2531)); keep `ENABLE_DIRECT_POST_JWT=false` until then.
 
 1. Same-device, `ENABLE_DC_API=true` and no web wallet selected → `dc_api` (the SDK falls back to `direct_post` if the browser doesn't support the DC API).
 2. `ENABLE_DIRECT_POST_JWT=true` and a signed client ID (`decentralized_identifier:` / `x509_san_dns:`) → `direct_post.jwt`.

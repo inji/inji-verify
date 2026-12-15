@@ -5,7 +5,10 @@ import {
   getCredentialType,
   getDetailsOrder,
   getDcqlCredentialQueryCount,
+  getResponseMode,
+  getVpClientId,
   getTotalCredentialCount,
+  isSignedRequestScheme,
   isVPSubmissionSupported,
   vcStatusFromVerificationResponse,
 } from "../../utils/commonUtils";
@@ -842,5 +845,86 @@ describe("commonUtils credential matching", () => {
         "verifiableCredential",
       );
     });
+  });
+});
+
+describe("isSignedRequestScheme / getResponseMode", () => {
+  const did = "decentralized_identifier:did:web:test.example.com";
+  const x509 = "x509_san_dns:test.example.com";
+
+  beforeEach(() => {
+    (window as any)._env_ = { ...((window as any)._env_ ?? {}), ENABLE_DIRECT_POST_JWT: "false", ENABLE_DC_API: "false" };
+  });
+
+  it("treats only decentralized_identifier: and x509_san_dns: as signed", () => {
+    expect(isSignedRequestScheme(did)).toBe(true);
+    expect(isSignedRequestScheme(x509)).toBe(true);
+    expect(isSignedRequestScheme("pre_registered_client")).toBe(false);
+    expect(isSignedRequestScheme("redirect_uri:https://verify.example.com")).toBe(false);
+    expect(isSignedRequestScheme("x509_san_dnsfoo")).toBe(false);
+    expect(isSignedRequestScheme(undefined)).toBe(false);
+  });
+
+  it("returns direct_post.jwt only when the flag is true and the client_id is signed", () => {
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
+    expect(getResponseMode(did, false)).toBe("direct_post.jwt");
+    expect(getResponseMode(x509, true)).toBe("direct_post.jwt");
+
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "false";
+    expect(getResponseMode(did, false)).toBe("direct_post");
+
+    delete (window as any)._env_.ENABLE_DIRECT_POST_JWT;
+    expect(getResponseMode(did, false)).toBe("direct_post");
+  });
+
+  it("uses direct_post and logs it when direct_post.jwt is skipped for a pre_registered client_id", () => {
+    const info = jest.spyOn(console, "info").mockImplementation(() => {});
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
+    expect(getResponseMode("pre_registered_client", false)).toBe("direct_post");
+    expect(info).toHaveBeenCalledWith(expect.stringContaining("using direct_post"));
+    info.mockRestore();
+  });
+
+  it("returns dc_api only on same-device without a web wallet", () => {
+    (window as any)._env_.ENABLE_DC_API = "true";
+    expect(getResponseMode(did, true)).toBe("dc_api");
+    expect(getResponseMode("pre_registered_client", true)).toBe("dc_api");
+    expect(getResponseMode(did, true, "https://wallet.example.org")).toBe("direct_post");
+    expect(getResponseMode(did, false)).toBe("direct_post");
+  });
+
+  it("prefers dc_api on same-device and uses direct_post.jwt elsewhere when both flags are true", () => {
+    (window as any)._env_.ENABLE_DC_API = "true";
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
+    expect(getResponseMode(did, true)).toBe("dc_api");
+    expect(getResponseMode(did, true, "https://wallet.example.org")).toBe("direct_post.jwt");
+    expect(getResponseMode(did, false)).toBe("direct_post.jwt");
+  });
+
+  it("returns direct_post when neither flag is true", () => {
+    expect(getResponseMode(did, true)).toBe("direct_post");
+    expect(getResponseMode(did, false)).toBe("direct_post");
+  });
+});
+
+describe("getVpClientId", () => {
+  beforeEach(() => {
+    (window as any)._env_ = {
+      ...((window as any)._env_ ?? {}),
+      CLIENT_ID: "pre_registered_client",
+      CLIENT_ID_DID: "decentralized_identifier:did:web:test.example.com",
+      CLIENT_ID_X509: "x509_san_dns:test.example.com",
+    };
+  });
+
+  it("uses CLIENT_ID_DID for several claims, whatever the prefix", () => {
+    expect(getVpClientId(false, "pre_registered")).toBe("decentralized_identifier:did:web:test.example.com");
+  });
+
+  it("picks the client_id from the prefix for a single claim", () => {
+    expect(getVpClientId(true, "pre_registered")).toBe("pre_registered_client");
+    expect(getVpClientId(true, "x509_san_dns")).toBe("x509_san_dns:test.example.com");
+    expect(getVpClientId(true, "decentralized_identifier")).toBe("decentralized_identifier:did:web:test.example.com");
+    expect(getVpClientId(true, undefined)).toBe("decentralized_identifier:did:web:test.example.com");
   });
 });

@@ -55,6 +55,7 @@ services:
       - CLIENT_ID_X509=${CLIENT_ID_X509:-x509_san_dns:test.example.com}
       - DISPLAY_TIMEOUT=120000
       - ENABLE_DC_API=false
+      - ENABLE_DIRECT_POST_JWT=false
     volumes:
       - ./config/config.json:/usr/share/nginx/html/assets/config.json
     depends_on:
