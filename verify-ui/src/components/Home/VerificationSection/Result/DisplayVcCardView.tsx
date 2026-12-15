@@ -18,19 +18,32 @@ function DisplayVcCardView(ViewVc: Readonly<VpSubmissionResultInt>) {
   const [credentialType, setCredentialType] = useState<string>("");
 
   useEffect(() => {
+    let cancelled = false;
     const fetchDecodedClaims = async () => {
-      if (typeof vc === "string") {
-        const claims = await decodeSdJwtToken(vc);
-        setClaims(claims);
-        setCredentialType(claims.regularClaims.vct);
-      } else {
-        setClaims(vc);
-        setCredentialType(getCredentialType(vc));
+      try {
+        if (typeof vc === "string") {
+          const claims = await decodeSdJwtToken(vc);
+          if (!cancelled) {
+            setClaims(claims);
+            setCredentialType(getCredentialType(claims));
+          }
+        } else {
+          if (!cancelled) {
+            setClaims(vc);
+            setCredentialType(getCredentialType(vc));
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setClaims(undefined);
+          setCredentialType("");
+        }
       }
     };
-    void fetchDecodedClaims().catch((error) => {
-      console.error("Unable to decode credential claims:", error);
-    });
+    void fetchDecodedClaims();
+    return () => {
+      cancelled = true;
+    };
   }, [vc]);
 
   return (
