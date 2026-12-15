@@ -32,9 +32,11 @@ import java.util.List;
  * </ul>
  *
  * <p>Only the {@value #LOCAL_PROFILE} profile, for a standalone run on a developer machine, may set
- * the key through the property or environment variable, and only when {@link #WRAPPING_KEY_FILE}
- * does not exist. There a missing key only makes {@code direct_post.jwt} unavailable. When the file
- * exists, as it always does under the chart, the {@value #LOCAL_PROFILE} profile changes nothing.
+ * the key through the property or environment variable (falling back to the development default
+ * {@value #LOCAL_DEFAULT_KEY_PROPERTY}), and only when {@link #WRAPPING_KEY_FILE} does not exist.
+ * There a missing key only makes {@code direct_post.jwt} unavailable. When the file exists, as it
+ * always does under the chart, the {@value #LOCAL_PROFILE} profile changes nothing and the
+ * development default is ignored.
  */
 @Configuration
 @Slf4j
@@ -44,6 +46,13 @@ public class WrappingKeyConfig {
     static final String WRAPPING_KEY_ENV = "INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY";
     static final Path WRAPPING_KEY_FILE = Path.of("/etc/inji-verify/response-encryption/wrapping-key");
     static final String LOCAL_PROFILE = "local";
+    /**
+     * Development default set in {@code application-local.properties}. Read only in the
+     * {@value #LOCAL_PROFILE} profile without {@link #WRAPPING_KEY_FILE}, and only when
+     * {@value #WRAPPING_KEY_PROPERTY} is not set. Kept apart from that property so that the bundled
+     * default never counts as an explicitly configured key.
+     */
+    static final String LOCAL_DEFAULT_KEY_PROPERTY = "inji.verify.response-encryption.local-default-wrapping-key";
 
     /** Generous upper bound for the file: base64 of 32 bytes is 44 characters. */
     private static final long MAX_FILE_SIZE_BYTES = 1024;
@@ -53,7 +62,7 @@ public class WrappingKeyConfig {
      * When a new wrapping key is committed anywhere in the repository, add it here too.
      */
     private static final List<String> PUBLISHED_KEYS = List.of(
-            // verify-service/src/main/resources/application-local.properties (local profile default)
+            // verify-service/src/main/resources/application-local.properties (local-default-wrapping-key)
             "fuGDLeZ2nna2ipwh8gljYMukbOb67zEdvitM+R4aeQs=",
             // verify-core tests: PrivateKeyWrapperTest, DirectPostJwtKeyServiceImplTest,
             // VerifiablePresentationRequestServiceImplTest
@@ -80,8 +89,16 @@ public class WrappingKeyConfig {
                         WRAPPING_KEY_PROPERTY, LOCAL_PROFILE);
                 return fromProperty.trim();
             }
+            String localDefault = environment.getProperty(LOCAL_DEFAULT_KEY_PROPERTY);
+            if (StringUtils.hasText(localDefault)) {
+                log.info("Using the published development wrapping key from {} ({} profile)",
+                        LOCAL_DEFAULT_KEY_PROPERTY, LOCAL_PROFILE);
+                return localDefault.trim();
+            }
             return null;
         }
+
+        // The development default (application-local.properties) is never an explicit setting: ignore it here.
 
         if (StringUtils.hasText(fromProperty)) {
             throw new IllegalStateException("The response-encryption wrapping key is set through " + WRAPPING_KEY_ENV

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.ResourcePropertySource;
 import org.springframework.mock.env.MockEnvironment;
 
 import java.nio.file.Files;
@@ -136,6 +138,30 @@ class WrappingKeyConfigTest {
         assertEquals(KEY, WrappingKeyConfig.loadWrappingKey(local(), file));
     }
 
+    @Test
+    void should_useBundledDevDefault_when_localProfileWithoutPropertyOrFile() throws Exception {
+        StandardEnvironment environment = bundledLocal();
+
+        assertEquals(PUBLISHED_DEV_KEY, WrappingKeyConfig.loadWrappingKey(environment, dir.resolve("absent")));
+    }
+
+    @Test
+    void should_preferProperty_over_devDefault_when_localProfileWithoutFile() throws Exception {
+        StandardEnvironment environment = bundledLocal();
+        environment.getPropertySources().addFirst(new SystemEnvironmentPropertySource("shell",
+                Map.of(WrappingKeyConfig.WRAPPING_KEY_ENV, KEY)));
+
+        assertEquals(KEY, WrappingKeyConfig.loadWrappingKey(environment, dir.resolve("absent")));
+    }
+
+    @Test
+    void should_readKeyFile_when_bundledLocalPropertiesWithKeyFile() throws Exception {
+        // The bundled dev default is not an explicit setting, so it neither fails startup nor replaces the file.
+        Path file = writeKeyFile(KEY);
+
+        assertEquals(KEY, WrappingKeyConfig.loadWrappingKey(bundledLocal(), file));
+    }
+
     // --- local profile turned on where the key file is mounted (for example active_profile_env in Rancher) ---
 
     @Test
@@ -188,6 +214,15 @@ class WrappingKeyConfigTest {
     private static MockEnvironment deployed() {
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles("default");
+        return environment;
+    }
+
+    /** The local profile with the application-local.properties shipped in the jar. */
+    private static StandardEnvironment bundledLocal() throws Exception {
+        StandardEnvironment environment = new StandardEnvironment();
+        environment.setActiveProfiles(WrappingKeyConfig.LOCAL_PROFILE);
+        environment.getPropertySources().addFirst(
+                new ResourcePropertySource(new ClassPathResource("application-local.properties")));
         return environment;
     }
 

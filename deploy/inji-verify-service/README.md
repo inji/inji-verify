@@ -29,7 +29,7 @@ The service enforces this at startup in every profile. Turning on the `local` pr
 | `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY` or `inji.verify.response-encryption.wrapping-key` set anywhere (Rancher, `extraEnv`/`extraEnvVars`, a configmap, a values file, the config server) | The service fails at startup with a message naming the variable. The key can no longer be set or changed by hand. |
 | Key in the file is not base64 of exactly 32 bytes, or is a key published in this repository | The service fails at startup. |
 
-Only a standalone developer run with the `local` profile, where `/etc/inji-verify/response-encryption/wrapping-key` does not exist, may set the key through the property or variable (see `application-local.properties`).
+Only a standalone developer run with the `local` profile, where `/etc/inji-verify/response-encryption/wrapping-key` does not exist, may set the key through the property or variable (see `application-local.properties`, which also supplies a published dev default used only there).
 
 > **Create the key only with the scripts below.** Do not print it, put it in values files or commit it anywhere. All replicas use the same key because they mount the same secret.
 
@@ -59,7 +59,7 @@ NS=verify-qa SECRET_NAME=my-wrapping-key DEPLOYMENT=my-verify-service ./create-w
 3. Upgrade the `inji-verify-service` chart. The pods read the key from the mounted secret.
 4. Run `./create-wrapping-key.sh [kubeconfig]` again. It changes nothing and confirms that the deployment mounts the secret and that the variable is not set.
 
-If the secret was created by hand with a key that was ever typed or shared, rotate it with `./rotate-wrapping-key.sh` once the upgrade is done. A secret created by `create-wrapping-key.sh` already holds a new random key.
+If the secret was created by hand with a key that was ever typed or shared, rotate it once the upgrade is done: run `./rotate-wrapping-key.sh`, or, for a secret managed by GitOps, follow the GitOps procedure in [Changing the key (rotation)](#changing-the-key-rotation) instead. A secret created by `create-wrapping-key.sh` already holds a new random key.
 
 ### Changing the key (rotation)
 
