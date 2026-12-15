@@ -160,6 +160,7 @@ Create a VP request and establish a browser session. Used by the Inji Verify SDK
 | Value | Use |
 |---|---|
 | `direct_post` (default) | Wallet submits to `/v2/vp-submission/direct-post` |
+| `direct_post.jwt` | Wallet submits an encrypted response (compact JWE) to `/v2/vp-submission/direct-post-jwt`. Requires `decentralized_identifier:` or `x509_san_dns:`. The encryption public key is published in the signed Request Object's `client_metadata.jwks`. Bodies larger than `server.tomcat.max-http-form-post-size` (default 2 MB) are rejected with `413 RESPONSE_TOO_LARGE`. |
 | `dc_api` | Browser SDK submits to `/vp-submission/dc-api` after Digital Credentials API mediation |
 
 `dc_api` requires a signed-request `clientId` (`decentralized_identifier:` or `x509_san_dns:`), `responseCodeValidationRequired=false`, and an `Origin`/`Referer` header so the server can store `expected_origins`. The by-reference response includes both `requestUri` and `responseUri`.
@@ -303,6 +304,49 @@ Wallet submits the Verifiable Presentation. Accepts `application/x-www-form-urle
 
 The `response_code` is short-lived, single-use, and cryptographically secure.
 
+**Errors** — `400`, `{ "errorCode": "invalid_request", "errorMessage": "..." }`. A request created with a different `responseMode` (for example `direct_post.jwt` or `dc_api`) is refused with `RESPONSE_MODE_MISMATCH` ("The response_mode of this VP request does not match the endpoint used for the submission."); nothing is saved and the request stays open.
+
+---
+
+### POST /v2/vp-submission/direct-post-jwt
+
+Wallet submits an **encrypted** response for requests created with `responseMode=direct_post.jwt`. Accepts `application/x-www-form-urlencoded`. Called by the wallet, not the verifier UI.
+
+**Request** — send exactly one of these shapes:
+
+| Shape | Fields |
+|---|---|
+| Encrypted response | `response` (compact JWE) **alone**. The `vp_token` or `error`, plus the `state`, are inside the JWE. |
+| Wallet error | `error` and `state`, with optional `error_description` |
+
+- Only `response`, `state`, `error` and `error_description` are accepted; no other or repeated fields.
+- Nothing may be sent in the query string (keeps the encrypted response out of URLs and access logs).
+- `response` must be an unsigned, encrypted JWE. A signed JWS is rejected.
+- Body limit: `server.tomcat.max-http-form-post-size` (default 2 MB, env `SERVER_TOMCAT_MAX_HTTP_FORM_POST_SIZE`), enforced on the actual bytes read.
+
+**Response — `200 OK`**
+```json
+{}
+```
+or, when `responseCodeValidationRequired=true`:
+```json
+{ "redirect_uri": "https://verifier.example.com/#response_code=abc123" }
+```
+
+**Error responses**
+
+| Status | Cause (internal constant) |
+|---|---|
+| `400` | `SIGNED_RESPONSE_NOT_ALLOWED`, `INVALID_ENCRYPTED_RESPONSE`, `UNSUPPORTED_RESPONSE_ENCRYPTION`, `STATE_MISMATCH`, `RESPONSE_MODE_MISMATCH`, `NO_MATCHING_VP_REQUEST`, `VP_REQUEST_EXPIRED`, `VP_ALREADY_SUBMITTED`, `UNKNOWN_PARAMETER`, `INVALID_FORM_ENCODING`, `EITHER_VP_TOKEN_OR_ERROR_REQUIRED` |
+| `413` | `RESPONSE_TOO_LARGE` |
+| `500` | `RESPONSE_ENCRYPTION_NOT_CONFIGURED`, `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE` |
+
+`400` and `413` bodies carry `errorCode: "invalid_request"`; tell causes apart by `errorMessage`. `500` bodies carry the constant as `errorCode`.
+
+```json
+{ "errorCode": "invalid_request", "errorMessage": "Signed responses are not allowed; the response must be an unsigned, encrypted JWE." }
+```
+
 ---
 
 ### POST /vp-submission/dc-api
@@ -342,6 +386,7 @@ Or wallet protocol error:
 - Submission `Origin`/`Referer` must match stored `expected_origins`.
 - Holder-binding audience is origin-bound: KB-JWT `aud` / LDP `proof.domain` = `origin:https://verify.example.com`.
 - After success, call `POST /vp-session-results` with the session cookie (same as other flows).
+- A request created with a different `responseMode` is refused with `400 RESPONSE_MODE_MISMATCH`.
 
 ---
 

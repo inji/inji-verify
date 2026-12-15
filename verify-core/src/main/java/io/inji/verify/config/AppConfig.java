@@ -9,8 +9,12 @@ import io.mosip.vercred.vcverifier.PresentationVerifier;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import io.inji.verify.utils.JweResponseDecrypter;
 
 @Configuration
+// PrivateKeyWrapper is not imported: it is created by the privateKeyWrapper bean below.
+@Import(JweResponseDecrypter.class)
 public class AppConfig {
     @Bean
     public CredentialsVerifier credentialsVerifier() {

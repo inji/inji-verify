@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.DirectPostJwtKeyException;
+import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.key.PrivateKeyWrapper;
 import io.inji.verify.services.DirectPostJwtKeyService;
 import lombok.extern.slf4j.Slf4j;
@@ -63,6 +64,28 @@ public class DirectPostJwtKeyServiceImpl implements DirectPostJwtKeyService {
             log.error("Failed to generate the response encryption key: {}", e.getClass().getSimpleName());
             throw new DirectPostJwtKeyException(ErrorCode.RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED);
         }
+    }
+
+    @Override
+    public String unwrapKey(String wrappedKey, String kid) {
+        if (!privateKeyWrapper.isConfigured()) {
+            log.error("direct_post.jwt response cannot be processed: inji.verify.response-encryption.wrapping-key is not configured");
+            throw new DirectPostJwtKeyException(ErrorCode.RESPONSE_ENCRYPTION_NOT_CONFIGURED);
+        }
+        String privateJwk;
+        try {
+            privateJwk = privateKeyWrapper.unwrap(wrappedKey, kid);
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            // Operational fault (e.g. wrapping key changed or stored value corrupted), not a Wallet or decryption failure.
+            log.error("Operational fault: stored response encryption key for a valid VP request could not be unwrapped "
+                    + "(check inji.verify.response-encryption.wrapping-key was not changed): {}", e.getClass().getSimpleName());
+            throw new ResponseEncryptionKeyUnavailableException(e);
+        }
+        if (privateJwk == null || privateJwk.isBlank()) {
+            log.error("Operational fault: unwrapped response encryption key is empty");
+            throw new ResponseEncryptionKeyUnavailableException(null);
+        }
+        return privateJwk;
     }
 
     @Override
