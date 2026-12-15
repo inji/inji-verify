@@ -144,7 +144,7 @@ paths:
         | Value | Submission | Notes |
         |---|---|---|
         | `direct_post` (default) | Wallet POSTs form-urlencoded to `/v2/vp-submission/direct-post` | Cross-device QR / deep-link / web-wallet redirect |
-        | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created |
+        | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created. Submissions larger than `server.tomcat.max-http-form-post-size` (default 2 MB, env `SERVER_TOMCAT_MAX_HTTP_FORM_POST_SIZE`) are rejected with 413 `RESPONSE_TOO_LARGE` |
         | `dc_api` | Browser SDK POSTs JSON to `/vp-submission/dc-api` after `navigator.credentials.get` | Same-device only. Requires `decentralized_identifier:` or `x509_san_dns:` |
 
         ---
@@ -521,7 +521,7 @@ paths:
         | Value | Submission | Notes |
         |---|---|---|
         | `direct_post` (default) | Wallet POSTs form-urlencoded to `/v2/vp-submission/direct-post` | Cross-device QR / deep-link / web-wallet redirect |
-        | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created |
+        | `direct_post.jwt` | Wallet POSTs the encrypted response (JWE) to `/v2/vp-submission/direct-post-jwt` | Requires `decentralized_identifier:` or `x509_san_dns:`. The public encryption key is sent in the signed Request Object's `client_metadata.jwks`, with `encrypted_response_enc_values_supported`. Returns 500 `RESPONSE_ENCRYPTION_NOT_CONFIGURED` when the server has no wrapping key, or `RESPONSE_ENCRYPTION_KEY_GENERATION_FAILED` if the key cannot be created. Submissions larger than `server.tomcat.max-http-form-post-size` (default 2 MB, env `SERVER_TOMCAT_MAX_HTTP_FORM_POST_SIZE`) are rejected with 413 `RESPONSE_TOO_LARGE` |
         | `dc_api` | Browser SDK POSTs JSON to `/vp-submission/dc-api` after `navigator.credentials.get` | Same-device only. Requires `decentralized_identifier:` or `x509_san_dns:` |
 
         ---
@@ -952,6 +952,7 @@ paths:
             | `invalid_request` | Invalid state parameter: No matching VP request found. |
             | `invalid_request` | Invalid state parameter: VP request has expired. |
             | `invalid_request` | VP response has already been submitted. |
+            | `invalid_request` | `RESPONSE_MODE_MISMATCH`: The response_mode of this VP request does not match the endpoint used for the submission. (The request was created with a `response_mode` other than `direct_post`, e.g. `direct_post.jwt` or `dc_api`. Nothing is saved and the request stays open.) |
 
             **`vp_token` structure validation**:
 
@@ -1009,6 +1010,11 @@ paths:
                   value:
                     errorCode: invalid_request
                     errorMessage: VP response has already been submitted.
+                response_mode_mismatch:
+                  summary: Request was created with a different response_mode
+                  value:
+                    errorCode: invalid_request
+                    errorMessage: The response_mode of this VP request does not match the endpoint used for the submission.
                 vp_token_not_json:
                   summary: vp_token not a JSON object
                   value:
@@ -1028,6 +1034,163 @@ paths:
               example:
                 errorCode: REDIRECT_URI_NOT_FOUND
                 errorMessage: Redirect URI configuration is missing
+  /v2/vp-submission/direct-post-jwt:
+    post:
+      summary: Submit encrypted Authorization Response (direct_post.jwt, OpenID4VP 1.0)
+      description: |-
+        ## Description
+        Used by a wallet to submit an **encrypted** Authorization Response as a compact JWE, per OpenID4VP v1.0
+        `response_mode=direct_post.jwt`.
+
+        Applies only when the Authorization Request was created with `responseMode=direct_post.jwt`
+        (`client_id_prefix` `decentralized_identifier:` or `x509_san_dns:`, by reference). The wallet encrypts the
+        response to the public key published in the signed Request Object's `client_metadata.jwks`.
+        The JWE payload carries either the `vp_token` or an `error`, together with the `state`. After decryption the
+        payload goes through the same validation pipeline as `POST /v2/vp-submission/direct-post`
+        (structure, DCQL, nonce, holder binding).
+
+        ---
+
+        ## Request
+
+        `Content-Type: application/x-www-form-urlencoded`. Send **exactly one** of these two shapes:
+
+        | Shape | Fields |
+        |---|---|
+        | Encrypted response | `response` (compact JWE) **alone**. No other field may accompany it; `state` is read from inside the JWE. |
+        | Wallet error | `error` and `state`, with optional `error_description`. |
+
+        Rules:
+        - Only `response`, `state`, `error` and `error_description` are accepted. Any other field is rejected (`UNKNOWN_PARAMETER`).
+        - Each field may appear **once**. Repeated fields are rejected (`UNKNOWN_PARAMETER`).
+        - Nothing may be sent in the **query string**. Fields are read from the form body only, so an encrypted response never appears in URLs or access logs (`UNKNOWN_PARAMETER`).
+        - `response` must be an unsigned, encrypted JWE (five dot-separated base64url parts). A signed JWS is rejected (`SIGNED_RESPONSE_NOT_ALLOWED`).
+        - The JWE header must use the algorithms advertised in the Request Object (`alg`, `enc`, `kid`, `epk`; `zip` and `crit` are not allowed), otherwise `UNSUPPORTED_RESPONSE_ENCRYPTION`.
+
+        ---
+
+        ## Size limit
+
+        The request body is limited to `server.tomcat.max-http-form-post-size` (default **2 MB**, env `SERVER_TOMCAT_MAX_HTTP_FORM_POST_SIZE`).
+        The limit is enforced on the actual bytes read, not only on `Content-Length`. Larger bodies are rejected with **413** `RESPONSE_TOO_LARGE`.
+
+        ---
+
+        ## responseCodeValidationRequired
+
+        - If `true` in the corresponding Authorization Request: returns `redirect_uri` with `response_code`
+        - If `false`: returns HTTP 200 with an empty JSON object `{}`
+
+        ---
+
+        ## Errors
+
+        Client errors are `400` with `errorCode: invalid_request`. The `errorMessage` identifies the cause; the names below are the
+        internal error constants (as in server logs). See the `400` response for the full list.
+        Server-side faults are `500`; an oversized body is `413`.
+      operationId: submitVPDirectPostJwt
+      tags:
+        - VP Submission
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DirectPostJwtRequest'
+            examples:
+              encrypted_response:
+                summary: Encrypted response (JWE only)
+                value:
+                  response: 'eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTI1NkdDTSIsImtpZCI6InJlc3BvbnNlLWVuYy1rZXktMSIsImVwayI6eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6Ii4uLiIsInkiOiIuLi4ifX0..MTIzNDU2Nzg5MDEy.Y2lwaGVydGV4dA.dGFnMTIzNDU2Nzg5MDEyMzQ1'
+              wallet_error:
+                summary: Wallet error
+                value:
+                  error: access_denied
+                  error_description: User declined the request
+                  state: req_6d538e1b-2615-4927-bfd2-094e9f73f2a1
+      responses:
+        '200':
+          description: The response was decrypted and processed successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  redirect_uri:
+                    type: string
+                    nullable: true
+                    description: Optional `redirect_uri` returned when `responseCodeValidationRequired=true` in the Authorization Request. Contains `response_code` as a hash fragment.
+              examples:
+                without_redirect:
+                  summary: Accepted without redirect (responseCodeValidationRequired=false)
+                  value: {}
+                with_redirect:
+                  summary: Accepted with redirect (responseCodeValidationRequired=true)
+                  value:
+                    redirect_uri: 'https://example.com/#response_code=731c81d6-9fad-455f-9c66-681e45d59527'
+        '400':
+          description: |-
+            The submission was rejected. The wire `errorCode` is `invalid_request` for every case below; distinguish them by `errorMessage`.
+            The name in the first column is the internal error constant.
+
+            | Constant | errorMessage |
+            |---|---|
+            | `SIGNED_RESPONSE_NOT_ALLOWED` | Signed responses are not allowed; the response must be an unsigned, encrypted JWE. |
+            | `INVALID_ENCRYPTED_RESPONSE` | The response is not a valid JWE or could not be decrypted. |
+            | `UNSUPPORTED_RESPONSE_ENCRYPTION` | The response JWE header is not allowed (alg, enc, kid, epk, zip or crit). |
+            | `STATE_MISMATCH` | The state in the encrypted response does not match the VP request. |
+            | `RESPONSE_MODE_MISMATCH` | The response_mode of this VP request does not match the endpoint used for the submission. (The request was not created with `responseMode=direct_post.jwt`.) |
+            | `NO_MATCHING_VP_REQUEST` | Invalid state parameter: No matching VP request found. |
+            | `VP_REQUEST_EXPIRED` | Invalid state parameter: VP request has expired. |
+            | `VP_ALREADY_SUBMITTED` | VP response has already been submitted. |
+            | `UNKNOWN_PARAMETER` | Invalid parameter: `{param}`, or: Repeated or excess parameters, or: Parameters must be sent in the form body, not the query string, or: 'response' must not be sent together with any other parameter. |
+            | `INVALID_FORM_ENCODING` | Request parameters contain malformed percent-encoding or use an unsupported charset. |
+            | `EITHER_VP_TOKEN_OR_ERROR_REQUIRED` | Either vp_token or error must be provided. (Neither `response` nor `error` was sent.) |
+
+            A decrypted `vp_token` that fails structure, DCQL, nonce or holder-binding validation is rejected with the same
+            messages listed for `POST /v2/vp-submission/direct-post`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                signed_response_not_allowed:
+                  summary: Response is a signed JWS
+                  value:
+                    errorCode: invalid_request
+                    errorMessage: Signed responses are not allowed; the response must be an unsigned, encrypted JWE.
+                state_mismatch:
+                  summary: State inside the JWE does not match
+                  value:
+                    errorCode: invalid_request
+                    errorMessage: The state in the encrypted response does not match the VP request.
+        '413':
+          description: |-
+            `RESPONSE_TOO_LARGE`: the request body exceeds `server.tomcat.max-http-form-post-size` (default 2 MB).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: invalid_request
+                errorMessage: Request body exceeds the maximum allowed response size.
+        '500':
+          description: |-
+            Server-side fault. The `errorCode` is the constant itself.
+
+            | errorCode | errorMessage |
+            |---|---|
+            | `RESPONSE_ENCRYPTION_NOT_CONFIGURED` | Response encryption (direct_post.jwt) is not configured on this server. |
+            | `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE` | The response encryption key for this request is unavailable. |
+
+            The `redirect_uri` could also not be built (`REDIRECT_URI_NOT_FOUND`), as on `direct-post`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+              example:
+                errorCode: RESPONSE_ENCRYPTION_NOT_CONFIGURED
+                errorMessage: Response encryption (direct_post.jwt) is not configured on this server.
   /vp-submission/dc-api:
     post:
       summary: Submit Authorization Response via Digital Credentials API (DC API)
@@ -1104,6 +1267,7 @@ paths:
             | `invalid_request` | Submission Origin is not in expected_origins |
             | `invalid_request` | Audience / nonce / DCQL / structure validation failed |
             | `invalid_request` | VP already submitted for this requestId |
+            | `invalid_request` | `RESPONSE_MODE_MISMATCH`: The response_mode of this VP request does not match the endpoint used for the submission. (The request was created with a `response_mode` other than `dc_api`.) |
           content:
             application/json:
               schema:
@@ -1119,6 +1283,11 @@ paths:
                   value:
                     errorCode: invalid_request
                     errorMessage: Submission Origin is not in the authorization request expected_origins.
+                response_mode_mismatch:
+                  summary: Request was created with a different response_mode
+                  value:
+                    errorCode: invalid_request
+                    errorMessage: The response_mode of this VP request does not match the endpoint used for the submission.
   /vc-submission:
     post:
       summary: Submit a Verifiable Credential (VC)
@@ -2119,6 +2288,33 @@ components:
           nullable: true
           description: Optional description of the wallet-reported error.
           example: User cancelled the presentation.
+    DirectPostJwtRequest:
+      type: object
+      additionalProperties: false
+      description: |-
+        `direct_post.jwt` submission body (application/x-www-form-urlencoded). Send either:
+        - `response` **alone** (compact JWE), or
+        - `error` + `state` (optional `error_description`).
+
+        No other or repeated fields, and nothing in the query string.
+      properties:
+        response:
+          type: string
+          description: |-
+            Compact JWE (five dot-separated base64url parts) whose payload carries the `vp_token` or `error`, plus the `state`.
+            Must not be a signed JWS. When sent, no other field may be sent.
+        state:
+          type: string
+          description: The `requestId` from the Authorization Request. Used only with `error`; with `response` the state inside the JWE is used.
+          example: req_6d538e1b-2615-4927-bfd2-094e9f73f2a1
+        error:
+          type: string
+          description: Wallet-reported error code. Required when `response` is not sent.
+          example: access_denied
+        error_description:
+          type: string
+          description: Optional description of the wallet-reported error. Used only with `error`.
+          example: User declined the request
     DcApiVpSubmissionRequest:
       type: object
       required:

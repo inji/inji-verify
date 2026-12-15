@@ -55,6 +55,11 @@ public final class Utils {
         return prefix + "_" + UUID.randomUUID();
     }
 
+    /** Replaces control characters so untrusted values (e.g. a JWE kid) cannot forge log lines. */
+    public static String sanitizeForLog(String value) {
+        return value == null ? null : value.replaceAll("[\\p{Cntrl}]", "_");
+    }
+
     public static boolean isSdJwt(String vpToken) {
         try {
             return VALID_SD_JWT_TYPES.contains(extractSdJwtTyp(vpToken));

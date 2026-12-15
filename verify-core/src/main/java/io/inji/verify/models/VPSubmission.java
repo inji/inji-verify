@@ -11,6 +11,11 @@ import org.hibernate.type.SqlTypes;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nimbusds.jose.shaded.gson.annotations.SerializedName;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.data.domain.Persistable;
+
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,7 +25,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @AllArgsConstructor
 @NoArgsConstructor(force = true)
-public class VPSubmission {
+public class VPSubmission implements Persistable<String> {
     @Id
     @JsonProperty("state")
     @SerializedName("state")
@@ -43,4 +48,33 @@ public class VPSubmission {
     private final Timestamp responseCodeExpiryAt;
 
     private final boolean responseCodeUsed;
+
+    /**
+     * False until the entity is loaded from or written to the database. Makes Spring Data call
+     * {@code persist} (insert-only) instead of {@code merge} for a fresh submission, so a second
+     * submission for the same request fails on the primary key instead of overwriting the first row.
+     * Initialised final field: not part of the generated all-args constructor.
+     */
+    @Transient
+    @JsonIgnore
+    @Getter(AccessLevel.NONE)
+    private final AtomicBoolean persisted = new AtomicBoolean(false);
+
+    @Override
+    @JsonIgnore
+    public String getId() {
+        return requestId;
+    }
+
+    @Override
+    @JsonIgnore
+    public boolean isNew() {
+        return !persisted.get();
+    }
+
+    @PostLoad
+    @PostPersist
+    void markPersisted() {
+        persisted.set(true);
+    }
 }
