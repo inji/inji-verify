@@ -136,6 +136,42 @@ class WrappingKeyConfigTest {
         assertEquals(KEY, WrappingKeyConfig.loadWrappingKey(local(), file));
     }
 
+    // --- local profile turned on where the key file is mounted (for example active_profile_env in Rancher) ---
+
+    @Test
+    void should_failStartupWithoutPrintingKey_when_localProfileWithKeyFileAndPropertySet() throws Exception {
+        Path file = writeKeyFile(KEY);
+        MockEnvironment environment = local().withProperty(WrappingKeyConfig.WRAPPING_KEY_PROPERTY, OTHER_KEY);
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> WrappingKeyConfig.loadWrappingKey(environment, file));
+
+        assertTrue(e.getMessage().contains(WrappingKeyConfig.WRAPPING_KEY_ENV));
+        assertFalse(e.getMessage().contains(OTHER_KEY));
+        assertFalse(e.getMessage().contains(KEY));
+    }
+
+    @Test
+    void should_failStartup_when_localProfileWithKeyFileAndEnvironmentVariableSet() throws Exception {
+        Path file = writeKeyFile(KEY);
+        StandardEnvironment environment = new StandardEnvironment();
+        environment.setActiveProfiles(WrappingKeyConfig.LOCAL_PROFILE);
+        environment.getPropertySources().addFirst(new SystemEnvironmentPropertySource("rancher",
+                Map.of(WrappingKeyConfig.WRAPPING_KEY_ENV, PUBLISHED_DEV_KEY)));
+
+        assertThrows(IllegalStateException.class, () -> WrappingKeyConfig.loadWrappingKey(environment, file));
+    }
+
+    @Test
+    void should_failStartup_when_localProfileKeyFileIsPublished() throws Exception {
+        Path file = writeKeyFile(PUBLISHED_DEV_KEY);
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> WrappingKeyConfig.loadWrappingKey(local(), file));
+
+        assertTrue(e.getMessage().contains("published"));
+    }
+
     @Test
     void should_supplyLoadedKey_when_beanIsCreated() {
         MockEnvironment environment = local().withProperty(WrappingKeyConfig.WRAPPING_KEY_PROPERTY, KEY);

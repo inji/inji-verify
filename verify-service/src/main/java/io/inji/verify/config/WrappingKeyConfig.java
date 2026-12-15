@@ -32,8 +32,9 @@ import java.util.List;
  * </ul>
  *
  * <p>Only the {@value #LOCAL_PROFILE} profile, for a standalone run on a developer machine, may set
- * the key through the property or environment variable. There a missing key only makes
- * {@code direct_post.jwt} unavailable.
+ * the key through the property or environment variable, and only when {@link #WRAPPING_KEY_FILE}
+ * does not exist. There a missing key only makes {@code direct_post.jwt} unavailable. When the file
+ * exists, as it always does under the chart, the {@value #LOCAL_PROFILE} profile changes nothing.
  */
 @Configuration
 @Slf4j
@@ -47,9 +48,15 @@ public class WrappingKeyConfig {
     /** Generous upper bound for the file: base64 of 32 bytes is 44 characters. */
     private static final long MAX_FILE_SIZE_BYTES = 1024;
 
-    /** Keys committed to this repository (dev and test). Public, so never accepted when deployed. */
+    /**
+     * Keys committed to this repository. They are public, so a key file holding one is always rejected.
+     * When a new wrapping key is committed anywhere in the repository, add it here too.
+     */
     private static final List<String> PUBLISHED_KEYS = List.of(
+            // verify-service/src/main/resources/application-local.properties (local profile default)
             "fuGDLeZ2nna2ipwh8gljYMukbOb67zEdvitM+R4aeQs=",
+            // verify-core tests: PrivateKeyWrapperTest, DirectPostJwtKeyServiceImplTest,
+            // VerifiablePresentationRequestServiceImplTest
             "VU38wtjQqpoYu4I4C/Uy9fcLcJmlpiNm6kgE9dRZRR0=");
 
     private static final String HOW_TO_CREATE = "Create the secret with deploy/inji-verify-service/create-wrapping-key.sh"
@@ -64,29 +71,30 @@ public class WrappingKeyConfig {
     static String loadWrappingKey(Environment environment, Path keyFile) {
         String fromProperty = environment.getProperty(WRAPPING_KEY_PROPERTY);
 
-        if (environment.acceptsProfiles(Profiles.of(LOCAL_PROFILE))) {
+        // The local exception applies only on a developer machine, which has no mounted key file. Under the
+        // chart the file always exists, so turning on the local profile there (for example through
+        // active_profile_env in Rancher) cannot bypass the rule.
+        if (environment.acceptsProfiles(Profiles.of(LOCAL_PROFILE)) && !Files.exists(keyFile)) {
             if (StringUtils.hasText(fromProperty)) {
                 log.info("Using the response-encryption wrapping key from {} ({} profile)",
                         WRAPPING_KEY_PROPERTY, LOCAL_PROFILE);
                 return fromProperty.trim();
-            }
-            if (Files.exists(keyFile)) {
-                return readAndCheck(keyFile, false);
             }
             return null;
         }
 
         if (StringUtils.hasText(fromProperty)) {
             throw new IllegalStateException("The response-encryption wrapping key is set through " + WRAPPING_KEY_ENV
-                    + " or " + WRAPPING_KEY_PROPERTY + ". Outside the '" + LOCAL_PROFILE + "' profile it is read only"
-                    + " from " + keyFile + ", mounted from the Kubernetes secret. Remove " + WRAPPING_KEY_ENV
+                    + " or " + WRAPPING_KEY_PROPERTY + ". It is read only from " + keyFile
+                    + ", mounted from the Kubernetes secret (the '" + LOCAL_PROFILE + "' profile does not change this"
+                    + " when that file exists). Remove " + WRAPPING_KEY_ENV
                     + " from the deployment (Rancher, configmaps, Helm values) and "
                     + WRAPPING_KEY_PROPERTY + " from the configuration.");
         }
-        return readAndCheck(keyFile, true);
+        return readAndCheck(keyFile);
     }
 
-    private static String readAndCheck(Path keyFile, boolean deployed) {
+    private static String readAndCheck(Path keyFile) {
         String key;
         try {
             if (!Files.isRegularFile(keyFile)) {
@@ -119,7 +127,7 @@ public class WrappingKeyConfig {
                     + " must decode to exactly " + PrivateKeyWrapper.WRAPPING_KEY_LENGTH_BYTES + " bytes (AES-256). "
                     + HOW_TO_CREATE);
         }
-        if (deployed && isPublished(keyBytes)) {
+        if (isPublished(keyBytes)) {
             throw new IllegalStateException("The response-encryption wrapping key in " + keyFile
                     + " is a key published in the inji-verify repository, so it protects nothing. "
                     + "Rotate it with deploy/inji-verify-service/rotate-wrapping-key.sh.");

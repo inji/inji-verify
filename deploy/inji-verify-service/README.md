@@ -21,7 +21,7 @@ For OpenID4VP `direct_post.jwt`, the service creates a new key pair for each VP 
 
 The wrapping key is kept in the Kubernetes secret `inji-verify-response-encryption` (key `wrapping-key`). The Helm chart mounts it read-only into every pod at `/etc/inji-verify/response-encryption/wrapping-key`, and **the service reads the key only from that file**. The secret is not part of the chart, so `helm upgrade` and `helm uninstall` never change or delete it.
 
-The service enforces this at startup, in every profile except `local`:
+The service enforces this at startup in every profile. Turning on the `local` profile in a deployment (for example `active_profile_env=local` in Rancher) changes nothing, because the mounted key file exists:
 
 | Situation | Result |
 |---|---|
@@ -29,7 +29,7 @@ The service enforces this at startup, in every profile except `local`:
 | `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY` or `inji.verify.response-encryption.wrapping-key` set anywhere (Rancher, `extraEnv`/`extraEnvVars`, a configmap, a values file, the config server) | The service fails at startup with a message naming the variable. The key can no longer be set or changed by hand. |
 | Key in the file is not base64 of exactly 32 bytes, or is a key published in this repository | The service fails at startup. |
 
-Only a standalone developer run with the `local` profile may set the key through the property or variable (see `application-local.properties`).
+Only a standalone developer run with the `local` profile, where `/etc/inji-verify/response-encryption/wrapping-key` does not exist, may set the key through the property or variable (see `application-local.properties`).
 
 > **Create the key only with the scripts below.** Do not print it, put it in values files or commit it anywhere. All replicas use the same key because they mount the same secret.
 
@@ -59,7 +59,7 @@ NS=verify-qa SECRET_NAME=my-wrapping-key DEPLOYMENT=my-verify-service ./create-w
 3. Upgrade the `inji-verify-service` chart. The pods read the key from the mounted secret.
 4. Run `./create-wrapping-key.sh [kubeconfig]` again. It changes nothing and confirms that the deployment mounts the secret and that the variable is not set.
 
-If a key was typed in by hand before (for example in Rancher), treat it as exposed: once the upgrade is done, run `./rotate-wrapping-key.sh`.
+If the secret was created by hand with a key that was ever typed or shared, rotate it with `./rotate-wrapping-key.sh` once the upgrade is done. A secret created by `create-wrapping-key.sh` already holds a new random key.
 
 ### Changing the key (rotation)
 
