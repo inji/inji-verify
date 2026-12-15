@@ -84,7 +84,11 @@ public class WrappingKeyConfig {
         // chart the file always exists, so turning on the local profile there (for example through
         // active_profile_env in Rancher) cannot bypass the rule.
         if (environment.acceptsProfiles(Profiles.of(LOCAL_PROFILE)) && !Files.exists(keyFile)) {
-            if (StringUtils.hasText(fromProperty)) {
+            if (fromProperty != null) {
+                // Set explicitly, even to blank: a blank value runs without a key (direct_post.jwt unavailable).
+                if (!StringUtils.hasText(fromProperty)) {
+                    return null;
+                }
                 log.info("Using the response-encryption wrapping key from {} ({} profile)",
                         WRAPPING_KEY_PROPERTY, LOCAL_PROFILE);
                 return fromProperty.trim();

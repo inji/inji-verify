@@ -155,6 +155,15 @@ class WrappingKeyConfigTest {
     }
 
     @Test
+    void should_haveNoKey_when_localProfileSetsBlankPropertyOverDevDefault() throws Exception {
+        StandardEnvironment environment = bundledLocal();
+        environment.getPropertySources().addFirst(new SystemEnvironmentPropertySource("shell",
+                Map.of(WrappingKeyConfig.WRAPPING_KEY_ENV, "")));
+
+        assertNull(WrappingKeyConfig.loadWrappingKey(environment, dir.resolve("absent")));
+    }
+
+    @Test
     void should_readKeyFile_when_bundledLocalPropertiesWithKeyFile() throws Exception {
         // The bundled dev default is not an explicit setting, so it neither fails startup nor replaces the file.
         Path file = writeKeyFile(KEY);
