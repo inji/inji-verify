@@ -350,11 +350,15 @@ public class UploadQRCode extends BasePage {
 		return !els.isEmpty() && els.get(0).isDisplayed();
 	}
 
-		public boolean isMdlPortraitDisplayed() {
+	public boolean isMdlPortraitDisplayed() {
 		waitForVerificationSuccessState();
 		List<WebElement> els = driver.findElements(
 				By.xpath("//img[translate(@alt,'PORTRAIT','portrait')='portrait']"));
-		return !els.isEmpty() && els.get(0).isDisplayed();
+		if (els.isEmpty() || !els.get(0).isDisplayed()) {
+			return false;
+		}
+		String src = els.get(0).getAttribute("src");
+		return src != null && src.startsWith("data:image/");
 	}
 
 	public void clickOnUploadSVGQRCode() {

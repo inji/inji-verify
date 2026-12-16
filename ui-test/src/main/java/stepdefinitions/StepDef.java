@@ -4976,13 +4976,13 @@ public void verifyUploadButtonVisibleAfter2MinsIdle() {
         }
     }
 
-    @Then("Verify mDL field {string} is not visible")
-    public void verifyMdlFieldIsNotVisible(String key) {
+        @Then("Verify mDL field {string} is visible")
+    public void verifyMdlFieldIsVisible(String key) {
         try {
-            Assert.assertFalse(uploadqrcode.isMdlFieldVisible(key), "mDL field '" + key + "' should not be visible.");
-            test.log(Status.PASS, "mDL field " + key + " is correctly not visible.");
+            Assert.assertTrue(uploadqrcode.isMdlFieldVisible(key), "mDL field '" + key + "' is not visible.");
+            test.log(Status.PASS, "mDL field " + key + " is visible.");
         } catch (AssertionError e) {
-            logFailure(test, driver, "mDL field unexpectedly visible: " + key, e);
+            logFailure(test, driver, "mDL field not visible: " + key, e);
             throw e;
         }
     }

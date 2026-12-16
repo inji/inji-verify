@@ -14,8 +14,13 @@ Feature: Inji mDL (mdoc) VC verification testing
     And Verify mDL field "org.iso.18013.5.1.given_name" displays value "Jane"
     And Verify mDL field "org.iso.18013.5.1.birth_date" displays value "1990-01-15"
     And Verify mDL field "org.iso.18013.5.1.document_number" displays value "TEST-DL-0000001"
+    And Verify mDL field "org.iso.18013.5.1.issue_date" displays value "2026-11-05"
+    And Verify mDL field "org.iso.18013.5.1.expiry_date" displays value "2031-11-05"
+    And Verify mDL field "org.iso.18013.5.1.issuing_country" displays value "IN"
+    And Verify mDL field "org.iso.18013.5.1.issuing_authority" displays value "Inji Verify Test Authority"
+    And Verify mDL field "org.iso.18013.5.1.driving_privileges" is visible
 
-  @smoke @mdl @verifyMdlUploadFormats
+  @regression @mdl @verifyMdlUploadFormats
   Scenario Outline: Verify upload of valid mDL in <format> format shows success
     And Verify browser refresh
     And Verify that Upload button visible
@@ -28,7 +33,7 @@ Feature: Inji mDL (mdoc) VC verification testing
       | JPG    | mDL_Valid.jpg |
       | PDF    | mDL_Valid.pdf |
 
-  @smoke @mdl @verifyMdlAnotherQrCode
+  @regression @mdl @verifyMdlAnotherQrCode
   Scenario: Verify another mDL QR code can be uploaded after a successful verification
     And Verify browser refresh
     And Verify that Upload button visible
@@ -41,7 +46,12 @@ Feature: Inji mDL (mdoc) VC verification testing
     And verify congratulations message on successful verification
     And Verify mDL field "org.iso.18013.5.1.family_name" displays value "Doe"
 
-  @smoke @mdl @verifyMdlShapes
+  # Shape B = {docType, issuerSigned}, Shape C = {documents: [...]}.
+  # Expected server setting: inji.verify.mso-mdoc.strict-profile=false (the default).
+  # Per the verify-core mdl-samples README, these samples give the same result with strict-profile true or false.
+  # If an environment fails these shapes, check that setting first.
+
+  @regression @mdl @mdlShapes @verifyMdlShapes
   Scenario Outline: Verify upload of valid mDL in <shape> encoding shows success
     And Verify that Upload button visible
     And Upload mDL QR code "<file>"
@@ -52,13 +62,16 @@ Feature: Inji mDL (mdoc) VC verification testing
       | B     | mDL_ShapeB.png |
       | C     | mDL_ShapeC.png |
 
-  @smoke @mdl @verifyMdlPortrait
+  @regression @mdl @verifyMdlPortrait
   Scenario: Verify mDL portrait image is displayed
     And Verify browser refresh
     And Verify that Upload button visible
     And Upload mDL QR code "mDL_Valid.png"
     And verify congratulations message on successful verification
     And Verify mDL portrait image is displayed
+
+  # Tampered, bad-signature and not-yet-valid mDLs all show the generic invalid message:
+  # "Unfortunately, the given credential is invalid!"
 
   @negative @mdl @verifyMdlInvalidCredentials
   Scenario Outline: Verify invalid mDL QR code (<case>) shows invalid credential message
