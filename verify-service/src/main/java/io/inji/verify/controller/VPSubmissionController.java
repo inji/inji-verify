@@ -6,12 +6,21 @@ import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.InvalidVpTokenException;
 import io.inji.verify.exception.RedirectUriGenerationException;
 import io.inji.verify.exception.VPAlreadySubmittedException;
+import io.inji.verify.exception.InvalidJweResponseException;
+import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
+import io.inji.verify.exception.DirectPostJwtKeyException;
+import io.inji.verify.exception.SignedResponseNotAllowedException;
+import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.VPRequestValidationException;
 import io.inji.verify.services.VerifiablePresentationSubmissionService;
+import io.inji.verify.shared.Constants;
 import io.inji.verify.utils.SubmissionOriginExtractor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +39,7 @@ import java.util.Set;
 
 import static io.inji.verify.shared.Constants.VP_DC_API_SUBMISSION_URI;
 import static io.inji.verify.shared.Constants.VP_DIRECT_POST_SUBMISSION_URI;
+import static io.inji.verify.shared.Constants.VP_DIRECT_POST_JWT_SUBMISSION_URI;
 
 /**
  * Controller to handle Verifiable Presentation (VP) submission requests.
@@ -92,15 +102,67 @@ public class VPSubmissionController {
                 }
             }
 
-            // Always empty: dc_api sessions must not complete via direct-post (fail closed with VERIFIER_ORIGIN_REQUIRED).
+            // No origin on this endpoint; requests of any other response_mode are refused with RESPONSE_MODE_MISMATCH.
             Map<String, Object> response = verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                    vpToken, state, error, errorDescription, Optional.empty());
+                    vpToken, state, error, errorDescription, Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty());
             return ResponseEntity.status(HttpStatus.OK).body(response);
         } catch (VPRequestValidationException | VPAlreadySubmittedException | InvalidVpTokenException
                  | RedirectUriGenerationException e) {
             return toErrorResponse(e, state);
         }
     }
+
+    @Operation(summary = "Submit an encrypted Verifiable Presentation (VP) response (direct_post.jwt). Decrypts and validates the submission and processes it according to the VP request details.")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "VP submission processed successfully. If a response code was generated, the response will include a redirect_uri for the client to be redirected to."),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "The submission was rejected as invalid_request: unknown, repeated or excess parameters; 'response' sent together with other parameters; neither 'response' nor 'error' provided; response is a signed JWS or not a valid JWE or cannot be decrypted; unsupported JWE header; state mismatch; no matching, expired, already submitted or wrong-response_mode VP request; or an invalid vp_token.",
+                    content = @Content(schema = @Schema(implementation = ErrorDto.class))),
+            @ApiResponse(
+                    responseCode = "413",
+                    description = "The request body exceeds the maximum allowed response size.",
+                    content = @Content(schema = @Schema(implementation = ErrorDto.class))),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Server-side fault: response encryption is not configured, the stored response encryption key is unavailable, or the redirect_uri could not be built.",
+                    content = @Content(schema = @Schema(implementation = ErrorDto.class)))
+    })
+    @PostMapping(path = VP_DIRECT_POST_JWT_SUBMISSION_URI, consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    public ResponseEntity<?> submitDirectPostJwt(
+            @Parameter(description = "The encrypted response as a compact JWE (five dot-separated base64url parts) whose payload carries the vp_token, or error, plus the state. Must not be a signed JWS. Optional, but either this or the error parameter must be provided. When sent, no other parameter may be sent.")
+            @RequestParam(value = "response", required = false) String response,
+            @Parameter(description = "The state parameter. Used only when 'response' is not sent; otherwise the state inside the JWE is used.")
+            @RequestParam(value = "state", required = false) String state,
+            @Parameter(description = "The error parameter. Used only when 'response' is not sent; required in that case.")
+            @RequestParam(value = "error", required = false) String error,
+            @Parameter(description = "The error_description parameter. Used only when 'response' is not sent.")
+            @RequestParam(value = "error_description", required = false) String errorDescription,
+            HttpServletRequest request) {
+
+        try {
+            Map<String, String[]> params = request.getParameterMap();
+            for (Map.Entry<String, String[]> entry : params.entrySet()) {
+                String key = entry.getKey();
+                if (!Constants.DIRECT_POST_JWT_ALLOWED_PARAMS.contains(key)) {
+                    throw new VPRequestValidationException(ErrorCode.UNKNOWN_PARAMETER, "Invalid parameter: " + sanitizeParamName(key));
+                }
+                // Repeated parameters are already rejected by DirectPostJwtSizeLimitFilter.
+            }
+
+            // Requests of any other response_mode are refused with RESPONSE_MODE_MISMATCH.
+            Map<String, Object> result = verifiablePresentationSubmissionService.submitEncryptedVerifiablePresentation(
+                    response, state, error, errorDescription);
+            return ResponseEntity.status(HttpStatus.OK).body(result);
+        } catch (VPRequestValidationException | VPAlreadySubmittedException | InvalidVpTokenException
+                 | RedirectUriGenerationException | DirectPostJwtKeyException
+                 | ResponseEncryptionKeyUnavailableException | InvalidJweResponseException e) {
+            return toErrorResponse(e, state);
+        }
+    }
+
 
     @Operation(summary = "Submit Verifiable Presentation via Digital Credentials API (JSON). Correlates with requestId; no response_code/redirect_uri.")
     @ApiResponse(responseCode = "200", description = "VP submission accepted (empty body).")
@@ -130,7 +192,7 @@ public class VPSubmissionController {
             // Same service entry + DCQL validation pipeline as direct-post; stored response_mode
             // drives origin checks and redirect_uri generation.
             verifiablePresentationSubmissionService.submitVerifiablePresentation(
-                    vpToken, requestId, error, errorDescription, SubmissionOriginExtractor.from(request));
+                    vpToken, requestId, error, errorDescription, Constants.RESPONSE_MODE_DC_API, SubmissionOriginExtractor.from(request));
             return ResponseEntity.ok().build();
         } catch (VPRequestValidationException | VPAlreadySubmittedException | InvalidVpTokenException
                  | RedirectUriGenerationException e) {
@@ -145,8 +207,32 @@ public class VPSubmissionController {
     }
 
     private ResponseEntity<Object> toErrorResponse(Exception e, String correlationId) {
+        if (e instanceof DirectPostJwtKeyException ex) {
+            // Already logged as an operational fault by the submission service.
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ErrorDto(ex.getErrorCode()));
+        }
+        if (e instanceof ResponseEncryptionKeyUnavailableException) {
+            // Already logged as an operational fault by the submission service.
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ErrorDto(ErrorCode.RESPONSE_ENCRYPTION_KEY_UNAVAILABLE));
+        }
+        if (e instanceof SignedResponseNotAllowedException) {
+            // Already logged (without content) by the decrypter.
+            return badRequest(ErrorCode.SIGNED_RESPONSE_NOT_ALLOWED, null);
+        }
+        if (e instanceof UnsupportedResponseEncryptionException) {
+            return badRequest(ErrorCode.UNSUPPORTED_RESPONSE_ENCRYPTION, null);
+        }
+        if (e instanceof InvalidJweResponseException) {
+            // Already logged (requestId, kid, alg, enc, outcome) by the decrypter.
+            return badRequest(ErrorCode.INVALID_ENCRYPTED_RESPONSE, null);
+        }
         if (e instanceof VPRequestValidationException ex) {
-            log.error("VP submission validation error: {}", ex.getMessage());
+            log.warn("VP submission validation error: {}", ex.getMessage());
+            if (ex.getErrorCode() == ErrorCode.RESPONSE_TOO_LARGE) {
+                return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(new ErrorDto(ErrorCode.RESPONSE_TOO_LARGE));
+            }
             return badRequest(ex.getErrorCode(), ex.getMessage());
         }
         if (e instanceof VPAlreadySubmittedException ex) {
@@ -182,4 +268,6 @@ public class VPSubmissionController {
         String sanitized = key.replaceAll("[^A-Za-z0-9_.-]", "_");
         return sanitized.length() > 64 ? sanitized.substring(0, 64) : sanitized;
     }
+
+
 }

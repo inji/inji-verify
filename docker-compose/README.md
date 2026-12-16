@@ -86,6 +86,12 @@ Located in: `config/`
   * `pre_registered` → Embedded request; wallet must have `inji-verify-ui` registered as trusted verifier
 * `dcqlQuery` → DCQL credential query (`type_values` for `ldp_vc`, `vct_values` for SD-JWT)
 
+## Encrypted response (`direct_post.jwt`)
+
+`direct_post.jwt` works locally with no setup. On first start, the one-shot `wrapping-key-init` service writes a random key into the `response-encryption` volume; `verify-service` mounts it read-only at `/etc/inji-verify/response-encryption/wrapping-key`, the only place it reads the key from, as in Kubernetes. Later starts keep the same key.
+
+To get a new key, stop the stack and remove the volume (`docker compose down -v` also removes the other volumes). Do not set `INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY`: outside the `local` profile the service refuses to start while it is set. In shared or real environments the key comes from the Kubernetes secret `inji-verify-response-encryption` (see [deploy/inji-verify-service/README.md](../deploy/inji-verify-service/README.md#response-encryption-wrapping-key-direct_postjwt)).
+
 ---
 
 # 👛 Web Wallet Configuration

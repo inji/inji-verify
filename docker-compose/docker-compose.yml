@@ -1,6 +1,18 @@
 version: '3.8'
 
 services:
+  # Generates the direct_post.jwt wrapping key into a volume on first start; keeps it on later starts.
+  # Reuses the verify-service image (Alpine), so no extra image is pulled. Remove the volume to get a new key.
+  wrapping-key-init:
+    container_name: wrapping-key-init
+    image: injistackdev/inji-verify-service:develop
+    user: root
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - '[ -s /keys/wrapping-key ] || { head -c 32 /dev/urandom | base64 > /keys/wrapping-key.tmp && mv /keys/wrapping-key.tmp /keys/wrapping-key; } && chmod 444 /keys/wrapping-key'
+    volumes:
+      - response-encryption:/keys
+
   verify-service:
     container_name: verify-service
     image: injistackdev/inji-verify-service:develop
@@ -30,8 +42,14 @@ services:
       - INJI_VERIFY_MSO_MDOC_CLAIMS_WITH_META_DATA=
       - INJI_VERIFY_MSO_MDOC_MAX_SIZE=1048576
       - INJI_VERIFY_MSO_MDOC_STRICT_PROFILE=false
+    # The wrapping key is read only from this file (never from INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY).
+    volumes:
+      - response-encryption:/etc/inji-verify/response-encryption:ro
     depends_on:
-      - postgres
+      postgres:
+        condition: service_started
+      wrapping-key-init:
+        condition: service_completed_successfully
 
   verify-ui:
     container_name: verify-ui
@@ -72,3 +90,6 @@ services:
       - "5432:5432"
     volumes:
       - ./db-init:/docker-entrypoint-initdb.d
+
+volumes:
+  response-encryption:
