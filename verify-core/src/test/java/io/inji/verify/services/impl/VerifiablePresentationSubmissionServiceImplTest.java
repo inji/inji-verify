@@ -3104,6 +3104,66 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             assertSubmissionNotPersisted();
         }
 
+        // ---- blank error / error_description alongside a vp_token are treated as absent ----
+
+        /** Submits with a blank error, checks the stored submission, then reads the result back from the stored data. */
+        private void assertAcceptedAndResultIsValid(AuthorizationRequestCreateResponse authRequest, String vpToken,
+                                                    String responseMode, Optional<String> origin) {
+            stubActiveState();
+            stubAuthRequest(authRequest);
+
+            Map<String, Object> response = verifiablePresentationSubmissionService.submitVerifiablePresentation(
+                    vpToken, STATE, " ", " ", responseMode, origin);
+
+            assertTrue(response.isEmpty());
+            ArgumentCaptor<VPSubmission> captor = ArgumentCaptor.forClass(VPSubmission.class);
+            verify(vpSubmissionRepository).save(captor.capture());
+            VPSubmission submission = captor.getValue();
+            assertEquals(STATE, submission.getRequestId());
+            assertEquals(vpToken, submission.getVpToken());
+            assertNull(submission.getError());
+            assertNull(submission.getErrorDescription());
+            verify(verifiablePresentationRequestService).invokeVpRequestStatusListener(STATE);
+
+            String transactionId = authRequest.getTransactionId();
+            // the signed LDP VP is verified by the presentation verifier (verification itself is mocked)
+            PresentationVerificationResultV2 verifierOk = mock(PresentationVerificationResultV2.class);
+            when(verifierOk.getProofVerificationResult()).thenReturn(new VerificationResult(true, "", ""));
+            when(verifierOk.getVcResults()).thenReturn(List.of(new VCResultV2(
+                    "{\"type\":[\"VerifiableCredential\"],\"credentialSubject\":{\"name\":\"Alice\"}}",
+                    new VerificationResult(true, "", ""))));
+            when(presentationVerifier.verifyV2(anyString())).thenReturn(verifierOk);
+            when(verifiablePresentationRequestService.getLatestRequestIdFor(transactionId)).thenReturn(List.of(STATE));
+            when(vpSubmissionRepository.findAllById(List.of(STATE))).thenReturn(List.of(submission));
+            when(verifiablePresentationRequestService.getLatestAuthorizationRequestFor(transactionId)).thenReturn(authRequest);
+
+            // a blank error left in the stored data would surface here as a wallet error
+            VPVerificationResultDto result = verifiablePresentationSubmissionService
+                    .getVPResultV2(new VerificationRequestDto(true, List.of(), false), transactionId);
+
+            assertTrue(result.isAllChecksSuccessful());
+            assertEquals(1, result.getCredentialResults().size());
+            assertTrue(result.getCredentialResults().getFirst().isAllChecksSuccessful());
+        }
+
+        @Test
+        void should_acceptAndTreatErrorAsAbsent_when_directPostHasVpTokenAndBlankError() {
+            String vpToken = "{\"cred1\":[{\"type\":[\"VerifiablePresentation\"],"
+                    + "\"proof\":{\"domain\":\"" + CLIENT_ID + "\",\"challenge\":\"" + NONCE + "\"}}]}";
+
+            assertAcceptedAndResultIsValid(authRequestWithDcql("cred1"), vpToken,
+                    Constants.RESPONSE_MODE_DIRECT_POST, Optional.empty());
+        }
+
+        @Test
+        void should_acceptAndTreatErrorAsAbsent_when_dcApiHasVpTokenAndBlankError() {
+            String vpToken = "{\"cred1\":[{\"type\":[\"VerifiablePresentation\"],"
+                    + "\"proof\":{\"domain\":\"origin:https://verify.example.com\",\"challenge\":\"" + NONCE + "\"}}]}";
+
+            assertAcceptedAndResultIsValid(dcApiAuthRequestWithLdp("cred1"), vpToken,
+                    Constants.RESPONSE_MODE_DC_API, Optional.of("https://verify.example.com"));
+        }
+
         // ---- resolveRedirectUri ----
 
         @Test
@@ -3256,23 +3316,6 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void should_rejectAndKeepKey_when_encryptedPayloadHasVpTokenAndBlankError() {
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("state", STATE);
-            payload.put("vp_token", Map.of("cred1", List.of(Map.of("type", "VP"))));
-            payload.put("error", " ");
-            when(jweResponseDecrypter.decrypt(eq(JWE), any())).thenReturn(payload);
-
-            VPRequestValidationException ex = assertThrows(VPRequestValidationException.class,
-                    () -> verifiablePresentationSubmissionService
-                            .submitEncryptedVerifiablePresentation(JWE, null, null, null));
-
-            assertEquals(ErrorCode.BOTH_VP_TOKEN_AND_ERROR_NOT_ALLOWED, ex.getErrorCode());
-            verifyNoInteractions(vpSubmissionRepository);
-            verify(authorizationRequestCreateResponseRepository, never()).clearResponseEncryptionPrivateKey(any());
-        }
-
-        @Test
         void should_useStateFromPayloadNotParameter_when_responseIsEncrypted() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST_JWT));
             when(jweResponseDecrypter.decrypt(eq(JWE), any())).thenReturn(errorPayload());
@@ -3421,7 +3464,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void should_throwModeMismatch_when_encryptedResponseStoredModeIsDirectPost() {
+        void should_throwModeMismatch_when_encryptedResponseRequestResponseModeIsDirectPost() {
             stubActiveRequest(jwtRequest(Constants.RESPONSE_MODE_DIRECT_POST));
             when(jweResponseDecrypter.decrypt(eq(JWE), any())).thenReturn(errorPayload());
 
@@ -3470,11 +3513,11 @@ public class VerifiablePresentationSubmissionServiceImplTest {
     }
 
     // =====================================================================================
-    // Response mode check in processSubmission: incoming endpoint mode vs. stored authorization request mode
-    //   incoming mode must equal the stored mode exactly:
-    //   direct_post     -> accepts only stored direct_post
-    //   dc_api          -> accepts only stored dc_api
-    //   direct_post.jwt -> accepts only stored direct_post.jwt
+    // Response mode check in processSubmission: endpoint response mode vs. authorization request response mode
+    //   endpoint response mode must equal the request response mode exactly:
+    //   direct_post     -> accepts only request response mode direct_post
+    //   dc_api          -> accepts only request response mode dc_api
+    //   direct_post.jwt -> accepts only request response mode direct_post.jwt
     // Error-only submissions are used so the test isolates the mode check from vp_token validation.
     // =====================================================================================
 
@@ -3485,11 +3528,11 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         private static final String DC_API_ORIGIN = "https://verify.example.com";
         private static final String JWE = "header.key.iv.cipher.tag";
 
-        private void stubRequestWithMode(String storedMode) {
+        private void stubRequestWithMode(String requestResponseMode) {
             AuthorizationRequestResponseDto details = new AuthorizationRequestResponseDto(
                     "https://verifier.example.com", null, null, "nonce", "https://resp.example/post",
-                    false, false, storedMode,
-                    Constants.RESPONSE_MODE_DC_API.equals(storedMode) ? List.of(DC_API_ORIGIN) : null);
+                    false, false, requestResponseMode,
+                    Constants.RESPONSE_MODE_DC_API.equals(requestResponseMode) ? List.of(DC_API_ORIGIN) : null);
             AuthorizationRequestCreateResponse request = new AuthorizationRequestCreateResponse(
                     STATE, "tx", details, Instant.now().toEpochMilli() + 60_000, "kid-1", "wrapped-key", "{\"kty\":\"EC\"}");
             when(authorizationRequestCreateResponseRepository.findById(STATE)).thenReturn(Optional.of(request));
@@ -3523,7 +3566,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- direct_post endpoint ----
 
         @Test
-        void should_accept_when_storedModeIsDirectPostForDirectPost() {
+        void should_accept_when_requestResponseModeIsDirectPostForDirectPostEndpoint() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST);
 
             assertTrue(submitDirectPost(Optional.empty()).isEmpty());
@@ -3533,7 +3576,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void should_accept_when_storedModeIsDcApiForDcApi() {
+        void should_accept_when_requestResponseModeIsDcApiForDcApiEndpoint() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
 
             assertTrue(submitDcApi(Optional.of(DC_API_ORIGIN)).isEmpty());
@@ -3560,7 +3603,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void should_reject_when_directPostStoredModeIsDirectPostJwt() {
+        void should_reject_when_endpointResponseModeIsDirectPostAndRequestResponseModeIsDirectPostJwt() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
 
             assertModeMismatchAndNothingPersisted(() -> submitDirectPost(Optional.empty()));
@@ -3569,7 +3612,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         // ---- direct_post.jwt endpoint (plain params fallback, no encrypted response) ----
 
         @Test
-        void should_accept_when_directPostJwtStoredModeIsDirectPostJwt() {
+        void should_accept_when_endpointResponseModeIsDirectPostJwtAndRequestResponseModeIsDirectPostJwt() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
 
             assertTrue(submitDirectPostJwtPlain().isEmpty());
@@ -3579,24 +3622,24 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void should_reject_when_directPostJwtStoredModeIsDirectPost() {
+        void should_reject_when_endpointResponseModeIsDirectPostJwtAndRequestResponseModeIsDirectPost() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST);
 
             assertModeMismatchAndNothingPersisted(() -> submitDirectPostJwtPlain());
         }
 
         @Test
-        void should_reject_when_directPostJwtStoredModeIsDcApi() {
+        void         should_reject_when_endpointResponseModeIsDirectPostJwtAndRequestResponseModeIsDcApi() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
 
-            // the incoming mode must equal the stored mode exactly
+                    // the endpoint response mode must equal the request response mode exactly
             assertModeMismatchAndNothingPersisted(() -> submitDirectPostJwtPlain());
         }
 
         // ---- direct_post.jwt endpoint with an encrypted response (decrypted payload) ----
 
         @Test
-        void should_reject_when_encryptedDirectPostJwtStoredModeIsDcApi() {
+        void should_reject_when_encryptedEndpointResponseModeIsDirectPostJwtAndRequestResponseModeIsDcApi() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DC_API);
             Map<String, Object> payload = new HashMap<>();
             payload.put("state", STATE);
@@ -3609,7 +3652,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         @Test
-        void should_accept_when_encryptedDirectPostJwtStoredModeIsDirectPostJwt() {
+        void should_accept_when_encryptedEndpointResponseModeIsDirectPostJwtAndRequestResponseModeIsDirectPostJwt() {
             stubRequestWithMode(Constants.RESPONSE_MODE_DIRECT_POST_JWT);
             Map<String, Object> payload = new HashMap<>();
             payload.put("state", STATE);
@@ -3801,9 +3844,14 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
         /** Encrypts {state, vp_token:{queryId:[credential]}} to the verifier key, as a wallet would. */
         private String walletEncrypt(String queryId, Object credential) throws Exception {
+            return walletEncrypt(queryId, credential, Map.of());
+        }
+
+        private String walletEncrypt(String queryId, Object credential, Map<String, Object> extraClaims) throws Exception {
             Map<String, Object> claims = new LinkedHashMap<>();
             claims.put("state", STATE);
             claims.put("vp_token", Map.of(queryId, List.of(credential)));
+            claims.putAll(extraClaims);
             JWEObject jwe = new JWEObject(
                     new JWEHeader.Builder(JWEAlgorithm.ECDH_ES, EncryptionMethod.A128GCM).keyID(KID).build(),
                     new Payload(claims));
@@ -3856,6 +3904,21 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             assertTrue(credential.isAllChecksSuccessful());
             // the credential the verifier checked is the one the wallet encrypted
             assertTrue(new JSONObject(credential.getVerifiableCredential()).similar(new JSONObject(vc)));
+        }
+
+        @Test
+        void should_acceptAndTreatErrorAsAbsent_when_encryptedPayloadHasVpTokenAndBlankError() throws Exception {
+            givenStoredRequest(new CredentialQueryDto("vc1", "ldp_vc",
+                    new CredentialMetaDto(null, null), false, false, null, null));
+            Map<String, Object> vc = new LinkedHashMap<>();
+            vc.put("type", List.of("VerifiableCredential"));
+            vc.put("credentialSubject", Map.of("name", "Alice"));
+            String jwe = walletEncrypt("vc1", vc, Map.of("error", " ", "error_description", " "));
+
+            // submitAndFetchResult asserts the stored error is null and that the result is read without a wallet error
+            VPVerificationResultDto result = submitAndFetchResult(jwe, false);
+
+            assertTrue(result.isAllChecksSuccessful());
         }
 
         @Test
@@ -3940,7 +4003,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
     // =====================================================================================
     // Parity: the same credential submitted via direct_post (plain vp_token) and via
     // direct_post.jwt (encrypted response) must be stored and verified identically.
-    // Two stored requests are needed because the incoming mode must equal the stored mode.
+    // Two stored requests are needed because the endpoint response mode must equal the request response mode.
     // =====================================================================================
 
     @Nested
