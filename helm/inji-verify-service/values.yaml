@@ -278,6 +278,8 @@ extraEnvVars:
 
 ## Install-time / overridable INJI_* settings for inji-verify-service.
 ## Typically set by deploy/inji-verify-service/install.sh via --set extraEnv[...].
+## install.sh replaces this whole list (Helm does not merge lists). Any entry added here must also be
+## added to install.sh, or it is ignored there.
 ##
 extraEnv:
   - name: INJI_KB_JWT_MAX_AGE_SECONDS
@@ -299,6 +301,19 @@ extraEnvVarsCM:
 ## Secret with extra environment variables
 ##
 extraEnvVarsSecret:
+
+## Response encryption (OpenID4VP direct_post.jwt).
+## The chart always mounts key `wrapping-key` of this secret read-only at
+## /etc/inji-verify/response-encryption/wrapping-key, the only place the service reads the key from. The value is
+## an AES-256 key, base64 of exactly 32 bytes, that wraps the per-request private keys stored in the DB. The chart
+## never creates, changes or deletes the secret: create it with deploy/inji-verify-service/create-wrapping-key.sh
+## BEFORE installing or upgrading the chart.
+## The secret is required: without it the pods do not start. The service also fails at startup if the key is
+## invalid or published, or if INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY is set anywhere (extraEnv,
+## extraEnvVars, a configmap, Rancher). Never set that variable.
+##
+responseEncryption:
+  wrappingKeySecret: inji-verify-response-encryption
 
 ## Extra volumes to add to the deployment
 ##

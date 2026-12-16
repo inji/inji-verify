@@ -109,6 +109,16 @@ spec:
                 name: {{ . }}
             {{- end }}
             {{- end }}
+          {{- /*
+            Wrapping key for direct_post.jwt, read by the service only from this file (never from an env
+            variable: the service refuses to start if INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY is set).
+            Fixed in the template, not in extraVolumeMounts, so environment values cannot drop it. The path
+            is fixed in verify-service (WrappingKeyConfig).
+          */}}
+          volumeMounts:
+            - name: response-encryption-wrapping-key
+              mountPath: /etc/inji-verify/response-encryption
+              readOnly: true
           ports:
             - name: spring-service
               containerPort: {{ .Values.springServicePort }}
@@ -133,3 +143,20 @@ spec:
         {{- if .Values.sidecars }}
         {{- include "common.tplvalues.render" ( dict "value" .Values.sidecars "context" $) | nindent 8 }}
         {{- end }}
+      {{- /*
+        Required, not optional: without the secret the pod does not start (FailedMount), rather than
+        starting without a key. The chart never creates, changes or deletes the secret; create it with
+        deploy/inji-verify-service/create-wrapping-key.sh. The default name is repeated here so it also
+        works with helm upgrade --reuse-values, which can leave out responseEncryption. Mode 0444: the
+        service runs as a non-root user, and secret files are owned by root.
+      */}}
+      {{- $responseEncryption := .Values.responseEncryption | default dict }}
+      volumes:
+        - name: response-encryption-wrapping-key
+          secret:
+            secretName: {{ $responseEncryption.wrappingKeySecret | default "inji-verify-response-encryption" | quote }}
+            optional: false
+            defaultMode: 0444
+            items:
+              - key: wrapping-key
+                path: wrapping-key
