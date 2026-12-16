@@ -422,6 +422,16 @@ public class BaseTestUtil {
             }
             return "src/test/resources/QRCodes/SVG.png";
         }
+
+                if (scenario.getSourceTagNames().contains("@qr_mdl_valid")) {
+            return "src/test/resources/QRCodes/mDL_Valid.png";
+        }
+        if (scenario.getSourceTagNames().contains("@qr_mdl_tampered")) {
+            return "src/test/resources/QRCodes/mDL_Tampered.png";
+        }
+        if (scenario.getSourceTagNames().contains("@qr_mdl_expired")) {
+            return "src/test/resources/QRCodes/mDL_Expired.png";
+        }
         if (scenario.getSourceTagNames().contains("@qr_valid")) {
             return generateRuntimeScanQrCodeFromInsuranceCredential();
         }

@@ -4945,6 +4945,69 @@ public void verifyUploadButtonVisibleAfter2MinsIdle() {
             throw e;
         }
     }
+
+        // ---------- mDL / mdoc ----------
+    @Then("Upload mDL QR code {string}")
+    public void uploadMdlQrCode(String fileName) {
+        try {
+            uploadqrcode.uploadMdlQrCode(fileName);
+            test.log(Status.PASS, "Successfully uploaded mDL QR code: " + fileName);
+        } catch (NoSuchElementException e) {
+            logFailure(test, driver, "Element not found while uploading mDL QR code " + fileName, e);
+            throw e;
+        } catch (Exception e) {
+            logFailure(test, driver, "Unexpected error while uploading mDL QR code " + fileName, e);
+            throw e;
+        }
+    }
+
+    @Then("Verify mDL field {string} displays value {string}")
+    public void verifyMdlFieldDisplaysValue(String key, String expected) {
+        try {
+            String actual = uploadqrcode.getMdlFieldValue(key);
+            Assert.assertEquals(actual, expected, "mDL field '" + key + "' value mismatch.");
+            test.log(Status.PASS, "mDL field " + key + " displays expected value.");
+        } catch (AssertionError e) {
+            logFailure(test, driver, "mDL field value mismatch for " + key, e);
+            throw e;
+        } catch (NoSuchElementException e) {
+            logFailure(test, driver, "mDL field not found: " + key, e);
+            throw e;
+        }
+    }
+
+    @Then("Verify mDL field {string} is not visible")
+    public void verifyMdlFieldIsNotVisible(String key) {
+        try {
+            Assert.assertFalse(uploadqrcode.isMdlFieldVisible(key), "mDL field '" + key + "' should not be visible.");
+            test.log(Status.PASS, "mDL field " + key + " is correctly not visible.");
+        } catch (AssertionError e) {
+            logFailure(test, driver, "mDL field unexpectedly visible: " + key, e);
+            throw e;
+        }
+    }
+
+    @Then("Verify mDL namespace {string} is displayed")
+    public void verifyMdlNamespaceIsDisplayed(String namespace) {
+        try {
+            Assert.assertTrue(uploadqrcode.isMdlNamespaceVisible(namespace), "Namespace not displayed: " + namespace);
+            test.log(Status.PASS, "mDL namespace displayed: " + namespace);
+        } catch (AssertionError e) {
+            logFailure(test, driver, "mDL namespace not displayed: " + namespace, e);
+            throw e;
+        }
+    }
+
+    @Then("Verify mDL portrait image is displayed")
+    public void verifyMdlPortraitDisplayed() {
+        try {
+            Assert.assertTrue(uploadqrcode.isMdlPortraitDisplayed(), "mDL portrait image not displayed.");
+            test.log(Status.PASS, "mDL portrait image is displayed.");
+        } catch (AssertionError e) {
+            logFailure(test, driver, "mDL portrait image not displayed", e);
+            throw e;
+        }
+    }
 }
 
 

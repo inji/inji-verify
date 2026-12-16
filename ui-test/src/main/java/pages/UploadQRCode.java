@@ -323,6 +323,39 @@ public class UploadQRCode extends BasePage {
 				&& driver.findElements(By.id("lastname-value")).get(0).isDisplayed();
 	}
 
+		// ---------- mDL / mdoc ----------
+	private String mdlFieldId(String key) {
+		return key.toLowerCase().replace(" ", "-") + "-value";
+	}
+
+	public void uploadMdlQrCode(String fileName) {
+		uploadFileForStaticQr(driver, UploadQRCodeButton, fileName);
+	}
+
+	public String getMdlFieldValue(String key) {
+		waitForVerificationSuccessState();
+		return getText(driver, driver.findElement(By.id(mdlFieldId(key))));
+	}
+
+	public boolean isMdlFieldVisible(String key) {
+		waitForVerificationSuccessState();
+		List<WebElement> els = driver.findElements(By.id(mdlFieldId(key)));
+		return !els.isEmpty() && els.get(0).isDisplayed();
+	}
+
+	public boolean isMdlNamespaceVisible(String namespace) {
+		waitForVerificationSuccessState();
+		List<WebElement> els = driver.findElements(
+				By.id(namespace.toLowerCase().replace(" ", "-") + "-namespace"));
+		return !els.isEmpty() && els.get(0).isDisplayed();
+	}
+
+	public boolean isMdlPortraitDisplayed() {
+		waitForVerificationSuccessState();
+		// Confirm this locator in DevTools; the portrait is rendered as an <img> in VcDetailsGrid
+		return !driver.findElements(By.xpath("//img[starts-with(@src,'data:image')]")).isEmpty();
+	}
+
 	public void clickOnUploadSVGQRCode() {
 		uploadFileForStaticQr(driver, UploadQRCodeButton, "SVG.png");
 
