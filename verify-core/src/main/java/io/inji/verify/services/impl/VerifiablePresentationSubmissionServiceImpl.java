@@ -172,6 +172,9 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             String endpointResponseMode,
             Optional<String> submissionOrigin)
             throws VPRequestValidationException, RedirectUriGenerationException, VPAlreadySubmittedException, InvalidVpTokenException {
+
+        error = StringUtils.hasText(error) ? error : null;
+        errorDescription = StringUtils.hasText(errorDescription) ? errorDescription : null;
         // --- 1. Validate request parameters ---
         validateSubmissionRequest(vpToken, error, errorDescription);
 
@@ -293,12 +296,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
                     null, state, error, errorDescription, Constants.RESPONSE_MODE_DIRECT_POST_JWT, Optional.empty());
         }
         Map<String, Object> payload = jweResponseDecrypter.decrypt(response, this::resolveDecryptionKey);
-
-        // Reject before the shared validator: it uses hasText(), so a blank error would slip through
-        // alongside a vp_token and later be read back as a wallet error.
-        if (payload.get("vp_token") != null && payload.get("error") != null) {
-            throw new VPRequestValidationException(ErrorCode.BOTH_VP_TOKEN_AND_ERROR_NOT_ALLOWED);
-        }
 
         String vpToken = payloadValueAsString(payload.get("vp_token"));
         String errorFromPayload = payloadValueAsString(payload.get("error"));

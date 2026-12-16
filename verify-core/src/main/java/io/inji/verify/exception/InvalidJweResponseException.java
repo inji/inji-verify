@@ -5,7 +5,7 @@ package io.inji.verify.exception;
  * (unsupported alg/enc, bad payload) or fails decryption.
  */
 public class InvalidJweResponseException extends RuntimeException {
-    private static final String message = "Invalid encrypted_jwt response";
+    private static final String message = "Invalid encrypted_jwe response";
 
     public InvalidJweResponseException() {
         super(message);

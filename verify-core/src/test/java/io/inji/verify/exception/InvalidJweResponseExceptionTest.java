@@ -10,7 +10,7 @@ class InvalidJweResponseExceptionTest {
     void shouldTestDefaultConstructor() {
         InvalidJweResponseException exception = new InvalidJweResponseException();
 
-        assertEquals("Invalid encrypted_jwt response", exception.getMessage());
+        assertEquals("Invalid encrypted_jwe response", exception.getMessage());
         assertNull(exception.getCause());
     }
 
