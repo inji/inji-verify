@@ -350,10 +350,11 @@ public class UploadQRCode extends BasePage {
 		return !els.isEmpty() && els.get(0).isDisplayed();
 	}
 
-	public boolean isMdlPortraitDisplayed() {
+		public boolean isMdlPortraitDisplayed() {
 		waitForVerificationSuccessState();
-		// Confirm this locator in DevTools; the portrait is rendered as an <img> in VcDetailsGrid
-		return !driver.findElements(By.xpath("//img[starts-with(@src,'data:image')]")).isEmpty();
+		List<WebElement> els = driver.findElements(
+				By.xpath("//img[translate(@alt,'PORTRAIT','portrait')='portrait']"));
+		return !els.isEmpty() && els.get(0).isDisplayed();
 	}
 
 	public void clickOnUploadSVGQRCode() {
