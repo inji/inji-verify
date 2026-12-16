@@ -43,6 +43,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
   clientId,
   isSameDeviceFlowEnabled = true,
   responseMode = "direct_post",
+  dcApiFallbackResponseMode = "direct_post",
   dcApiTimeoutMs = DEFAULT_DC_API_TIMEOUT_MS,
   webWalletBaseUrl,
   vpVerificationRequest,
@@ -50,8 +51,8 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
 }) => {
   const isDcApiRequested = responseMode === "dc_api";
   // Response mode for the cross-device QR, deep-link and web-wallet flows. They can't use
-  // dc_api, so it falls back to direct_post (also when the browser has no DC API support).
-  const nonDcApiResponseMode: ResponseMode = isDcApiRequested ? "direct_post" : responseMode;
+  // dc_api, so it falls back to dcApiFallbackResponseMode (also when the browser has no DC API support).
+  const nonDcApiResponseMode: ResponseMode = isDcApiRequested ? dcApiFallbackResponseMode : responseMode;
 
   const [qrCodeData, setQrCodeData] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -415,7 +416,7 @@ const OpenID4VPVerification: React.FC<OpenID4VPVerificationProps> = ({
       return;
     }
     // Prefer DC API when requested and supported; otherwise fall back to deep-link with
-    // direct_post silently (unsupported browser / client_id must not surface DC_API_NOT_SUPPORTED).
+    // dcApiFallbackResponseMode silently (unsupported browser / client_id must not surface DC_API_NOT_SUPPORTED).
     if (isDcApiRequested && !webWalletBaseUrl && isDcApiSupported(clientId)) {
       processDcAPIFlow();
       return;

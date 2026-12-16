@@ -532,6 +532,76 @@ describe("OpenID4VPVerification UI Tests", () => {
       expect(sessionBody.responseMode).toBe("direct_post");
     });
 
+    it("uses dcApiFallbackResponseMode direct_post.jwt for the QR when responseMode is dc_api", async () => {
+      const credentialsGet = mockMobileDcApi();
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce({
+          status: 201,
+          json: async () => ({
+            transactionId: "txn-qr-jwt",
+            requestId: "req-qr-jwt",
+            authorizationDetails: authorizationDetails(),
+          }),
+        })
+        .mockResolvedValue({
+          status: 200,
+          json: async () => ({ status: "PENDING" }),
+        });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "dc_api",
+        dcApiFallbackResponseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: false,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("ovp-qr")).toBeInTheDocument();
+      });
+      expect(credentialsGet).not.toHaveBeenCalled();
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post.jwt");
+    });
+
+    it("ignores dcApiFallbackResponseMode when responseMode is not dc_api", async () => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce({
+          status: 201,
+          json: async () => ({
+            transactionId: "txn-ignored",
+            requestId: "req-ignored",
+            authorizationDetails: authorizationDetails(),
+          }),
+        })
+        .mockResolvedValue({
+          status: 200,
+          json: async () => ({ status: "PENDING" }),
+        });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "direct_post",
+        dcApiFallbackResponseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: false,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("ovp-qr")).toBeInTheDocument();
+      });
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post");
+    });
+
     it("sends responseMode direct_post when no responseMode is passed", async () => {
       const fetchMock = jest
         .fn()
@@ -990,6 +1060,64 @@ describe("OpenID4VPVerification UI Tests", () => {
       expect(onError).not.toHaveBeenCalled();
       const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(sessionBody.responseMode).toBe("direct_post");
+    });
+
+    it("falls back to deep-link with dcApiFallbackResponseMode direct_post.jwt when dc_api is unsupported", async () => {
+      delete (window as { DigitalCredential?: unknown }).DigitalCredential;
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+      });
+
+      const fetchMock = jest.fn().mockResolvedValueOnce({
+        status: 201,
+        json: async () => ({
+          transactionId: "txn-fallback-jwt",
+          requestId: "req-fallback-jwt",
+          authorizationDetails: authorizationDetails(),
+        }),
+      });
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: didClientId,
+        responseMode: "dc_api",
+        dcApiFallbackResponseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: true,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(window.location.href).toContain("testopenid4vp://authorize?");
+      });
+      expect(onError).not.toHaveBeenCalled();
+      const sessionBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sessionBody.responseMode).toBe("direct_post.jwt");
+    });
+
+    it("reports DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID when dcApiFallbackResponseMode is direct_post.jwt with an unsigned clientId", async () => {
+      const fetchMock = jest.fn();
+      global.fetch = fetchMock;
+
+      renderComponent({
+        clientId: "pre_registered_client",
+        responseMode: "dc_api",
+        dcApiFallbackResponseMode: "direct_post.jwt",
+        isSameDeviceFlowEnabled: true,
+        triggerElement,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+      await waitFor(() => {
+        expect(onError).toHaveBeenCalledWith(
+          expect.objectContaining({ errorCode: "DIRECT_POST_JWT_REQUIRES_SIGNED_CLIENT_ID" }),
+        );
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("does not surface DC_API_NOT_SUPPORTED when falling back on desktop without a web wallet", async () => {
