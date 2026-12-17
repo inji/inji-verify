@@ -878,12 +878,9 @@ describe("isSignedRequestScheme / getResponseMode / getDcApiFallbackResponseMode
     expect(getResponseMode(did, false)).toBe("direct_post");
   });
 
-  it("uses direct_post and logs it when direct_post.jwt is skipped for a pre_registered client_id", () => {
-    const info = jest.spyOn(console, "info").mockImplementation(() => {});
+  it("uses direct_post when direct_post.jwt is skipped for a pre_registered client_id", () => {
     (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
     expect(getResponseMode("pre_registered_client", false)).toBe("direct_post");
-    expect(info).toHaveBeenCalledWith(expect.stringContaining("using direct_post"));
-    info.mockRestore();
   });
 
   it("returns dc_api only on same-device without a web wallet", () => {
@@ -908,7 +905,6 @@ describe("isSignedRequestScheme / getResponseMode / getDcApiFallbackResponseMode
   });
 
   it("keeps the DC API fallback encrypted only when ENABLE_DIRECT_POST_JWT is true and the client_id is signed", () => {
-    const info = jest.spyOn(console, "info").mockImplementation(() => {});
     (window as any)._env_.ENABLE_DC_API = "true";
     (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
     expect(getResponseMode(did, true)).toBe("dc_api");
@@ -918,7 +914,6 @@ describe("isSignedRequestScheme / getResponseMode / getDcApiFallbackResponseMode
 
     (window as any)._env_.ENABLE_DIRECT_POST_JWT = "false";
     expect(getDcApiFallbackResponseMode(did)).toBe("direct_post");
-    info.mockRestore();
   });
 });
 

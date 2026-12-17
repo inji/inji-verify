@@ -444,7 +444,7 @@ Verify UI works out the SDK `responseMode` from its env flags, in this order. `d
 
 1. Same-device, `ENABLE_DC_API=true` and no web wallet selected → `dc_api`. If the browser doesn't support the DC API, the SDK falls back to the mode Verify UI passes as `dcApiFallbackResponseMode`: `direct_post.jwt` when `ENABLE_DIRECT_POST_JWT=true` and the client ID is signed, otherwise `direct_post`.
 2. `ENABLE_DIRECT_POST_JWT=true` and a signed client ID (`decentralized_identifier:` / `x509_san_dns:`) → `direct_post.jwt`.
-3. Otherwise → `direct_post`. A single `pre_registered` claim stays on `direct_post` even when `ENABLE_DIRECT_POST_JWT=true`, and the UI logs that.
+3. Otherwise → `direct_post`. A single `pre_registered` claim stays on `direct_post` even when `ENABLE_DIRECT_POST_JWT=true`.
 
 The SDK's `enableDcApi` prop was removed in `1.0.0-dev.14`; `responseMode` is the only flow input.
 

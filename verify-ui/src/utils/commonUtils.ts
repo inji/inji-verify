@@ -387,13 +387,8 @@ export const getVpClientId = (isSingleVc: boolean, clientIdPrefix?: string): str
  * (pre_registered) client_id can't carry the encryption key, so it stays on `direct_post`.
  */
 const getDirectPostResponseMode = (clientId: string | undefined): DcApiFallbackResponseMode => {
-  if (globalThis._env_?.ENABLE_DIRECT_POST_JWT === "true") {
-    if (isSignedRequestScheme(clientId)) {
-      return "direct_post.jwt";
-    }
-    console.info(
-      `ENABLE_DIRECT_POST_JWT is true, but client_id "${clientId}" is not a signed client_id (${SIGNED_CLIENT_ID_PREFIXES.join(" / ")}); using direct_post.`
-    );
+  if (globalThis._env_?.ENABLE_DIRECT_POST_JWT === "true" && isSignedRequestScheme(clientId)) {
+    return "direct_post.jwt";
   }
   return "direct_post";
 };
