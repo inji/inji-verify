@@ -12,6 +12,7 @@ import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import com.nimbusds.jose.util.Base64URL;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.InvalidJweResponseException;
+import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
 import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.VPRequestValidationException;
@@ -122,6 +123,45 @@ class JweResponseDecrypterTest {
 
         assertEquals(REQUEST_ID, decrypt(d, allowed).get("state"));
         assertThrows(UnsupportedResponseEncryptionException.class, () -> decrypt(d, notAllowed));
+    }
+
+    // ---- decrypt(): our own key is unusable (server fault, 500) ----
+
+    @Nested
+    class KeyUnavailable {
+        private Map<String, Object> decryptWithStoredKey(String privateJwk) throws Exception {
+            String response = encryptJson(validClaims());
+            return decrypter.decrypt(response,
+                    kid -> new JweResponseDecrypter.DecryptionKey(privateJwk, REQUEST_ID));
+        }
+
+        @Test
+        void should_throwKeyUnavailable_when_storedKeyIsNotJson() {
+            ResponseEncryptionKeyUnavailableException e = assertThrows(ResponseEncryptionKeyUnavailableException.class,
+                    () -> decryptWithStoredKey("not-a-jwk"));
+            assertNotNull(e.getCause());
+        }
+
+        @Test
+        void should_throwKeyUnavailable_when_storedKeyIsNotAnEcKey() {
+            String octKey = "{\"kty\":\"oct\",\"k\":\"AAAAAAAAAAAAAAAAAAAAAA\"}";
+            assertThrows(ResponseEncryptionKeyUnavailableException.class, () -> decryptWithStoredKey(octKey));
+        }
+
+        @Test
+        void should_throwKeyUnavailable_when_storedKeyHasNoPrivatePart() {
+            assertThrows(ResponseEncryptionKeyUnavailableException.class,
+                    () -> decryptWithStoredKey(verifierKey.toPublicJWK().toJSONString()));
+        }
+
+        @Test
+        void should_stillThrowInvalidJwe_when_walletEncryptedToADifferentKey() throws Exception {
+            ECKey otherKey = new ECKeyGenerator(Curve.P_256).keyID(KID).generate();
+            String response = encrypt(headerBuilder(KID, EncryptionMethod.A128GCM).build(),
+                    new Payload(validClaims()), otherKey);
+
+            assertThrows(InvalidJweResponseException.class, () -> decrypt(response));
+        }
     }
 
     // ---- decrypt(): input shape ----

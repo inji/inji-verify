@@ -19,6 +19,7 @@ import io.inji.verify.exception.InvalidJweResponseException;
 import io.inji.verify.exception.SignedResponseNotAllowedException;
 import io.inji.verify.exception.UnsupportedResponseEncryptionException;
 import io.inji.verify.exception.VPRequestValidationException;
+import io.inji.verify.exception.ResponseEncryptionKeyUnavailableException;
 import io.inji.verify.services.DirectPostJwtKeyService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -90,11 +91,21 @@ public class JweResponseDecrypter {
         JWEHeader header = jwe.getHeader();
         DecryptionKey key = keyResolver.apply(header.getKeyID());
 
+        ECDHDecrypter ecdhDecryptor;
+        try {
+            ecdhDecryptor = new ECDHDecrypter(ECKey.parse(key.privateJwk()));
+        } catch (ParseException | JOSEException e) {
+            // Our own stored key is unusable (server fault, not the Wallet's). Class name only: never the message or key material.
+            log.error("Response encryption key unusable: requestId={}, kid={}, outcome=key_unavailable ({})",
+                    Utils.sanitizeForLog(key.expectedState()), Utils.sanitizeForLog(header.getKeyID()), e.getClass().getSimpleName());
+            throw new ResponseEncryptionKeyUnavailableException(e);
+        }
+
         String plaintext;
         try {
-            jwe.decrypt(new ECDHDecrypter(ECKey.parse(key.privateJwk())));
+            jwe.decrypt(ecdhDecryptor);
             plaintext = jwe.getPayload().toString();
-        } catch (JOSEException | ParseException e) {
+        } catch (JOSEException e) {
             // Class name only: never the message, and never any response content.
             log.warn("Encrypted response refused: requestId={}, kid={}, alg={}, enc={}, outcome=decryption_failed ({})",
                     Utils.sanitizeForLog(key.expectedState()), Utils.sanitizeForLog(header.getKeyID()), header.getAlgorithm(),
