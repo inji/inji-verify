@@ -137,3 +137,26 @@ Feature: Inji Verify scan qr code camera testing
     And verify no VC result is visible on scan page
     And click on scan qr code button
     Then validate that QR code is scanned successfully
+
+      # ---------- S-01 ----------
+  @smoke @mdl @verifyScanValidMdl @withoutBrowserstack @scan @qr_mdl_valid
+  Scenario: Verify the scan for a valid mDL shows success and mDL fields
+    And click on scan qr code button
+    Then validate that QR code is scanned successfully
+    And Verify mDL namespace "org.iso.18013.5.1" is displayed
+    And Verify mDL field "org.iso.18013.5.1.family_name" displays value "Doe"
+    And Verify mDL field "org.iso.18013.5.1.given_name" displays value "Jane"
+    And Verify mDL field "org.iso.18013.5.1.document_number" displays value "TEST-DL-0000001"
+
+  # ---------- S-02 ----------
+  @negative @mdl @verifyScanTamperedMdl @withoutBrowserstack @scan @qr_mdl_tampered
+  Scenario: Verify the scan for a tampered mDL shows invalid credential
+    And click on scan qr code button
+    Then validate the error message for invalid QR code
+    And validate scan another qr code option is visible after invalid scan
+
+  # ---------- S-03 ----------
+  @negative @mdl @verifyScanExpiredMdl @withoutBrowserstack @scan @qr_mdl_expired
+  Scenario: Verify the scan for an expired mDL shows the expired message
+    And click on scan qr code button
+    Then validate the error message for expired QR code
