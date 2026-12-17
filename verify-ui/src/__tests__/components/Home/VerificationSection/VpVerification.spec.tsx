@@ -68,6 +68,7 @@ jest.mock("@injistack/react-inji-verify-sdk", () => {
                     "data-testid": "openid-verification-sdk",
                     "data-client-id": props.clientId,
                     "data-response-mode": props.responseMode,
+                    "data-dc-api-fallback-response-mode": props.dcApiFallbackResponseMode ?? "",
                     "data-web-wallet-base-url": props.webWalletBaseUrl ?? "",
                     onClick: () => {
                         props.onVPProcessed?.([
@@ -219,6 +220,43 @@ describe("VpVerification Component", () => {
             "data-response-mode",
             "dc_api"
         );
+    });
+
+    test("passes dcApiFallbackResponseMode direct_post.jwt with dc_api when ENABLE_DIRECT_POST_JWT is true", () => {
+        Object.assign((globalThis as any)._env_, { ENABLE_DC_API: "true", ENABLE_DIRECT_POST_JWT: "true" });
+        mockState({
+            flowType: "sameDevice",
+            selectedWalletBaseUrl: undefined,
+        });
+        render(<VpVerification />);
+        const sdk = screen.getByTestId("openid-verification-sdk");
+        expect(sdk).toHaveAttribute("data-response-mode", "dc_api");
+        expect(sdk).toHaveAttribute("data-dc-api-fallback-response-mode", "direct_post.jwt");
+    });
+
+    test("passes dcApiFallbackResponseMode direct_post with dc_api when ENABLE_DIRECT_POST_JWT is false", () => {
+        Object.assign((globalThis as any)._env_, { ENABLE_DC_API: "true", ENABLE_DIRECT_POST_JWT: "false" });
+        mockState({
+            flowType: "sameDevice",
+            selectedWalletBaseUrl: undefined,
+        });
+        render(<VpVerification />);
+        expect(screen.getByTestId("openid-verification-sdk")).toHaveAttribute(
+            "data-dc-api-fallback-response-mode",
+            "direct_post"
+        );
+    });
+
+    test("omits dcApiFallbackResponseMode when responseMode is not dc_api", () => {
+        Object.assign((globalThis as any)._env_, { ENABLE_DC_API: "true", ENABLE_DIRECT_POST_JWT: "true" });
+        mockState({
+            flowType: "sameDevice",
+            selectedWalletBaseUrl: "https://wallet.example.org",
+        });
+        render(<VpVerification />);
+        const sdk = screen.getByTestId("openid-verification-sdk");
+        expect(sdk).toHaveAttribute("data-response-mode", "direct_post.jwt");
+        expect(sdk).toHaveAttribute("data-dc-api-fallback-response-mode", "");
     });
 
     test("passes responseMode direct_post on cross-device even when ENABLE_DC_API is true", () => {

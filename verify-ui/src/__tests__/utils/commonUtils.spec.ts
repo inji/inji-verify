@@ -6,6 +6,7 @@ import {
   getDetailsOrder,
   getDcqlCredentialQueryCount,
   getResponseMode,
+  getDcApiFallbackResponseMode,
   getVpClientId,
   getTotalCredentialCount,
   isSignedRequestScheme,
@@ -848,7 +849,7 @@ describe("commonUtils credential matching", () => {
   });
 });
 
-describe("isSignedRequestScheme / getResponseMode", () => {
+describe("isSignedRequestScheme / getResponseMode / getDcApiFallbackResponseMode", () => {
   const did = "decentralized_identifier:did:web:test.example.com";
   const x509 = "x509_san_dns:test.example.com";
 
@@ -904,6 +905,20 @@ describe("isSignedRequestScheme / getResponseMode", () => {
   it("returns direct_post when neither flag is true", () => {
     expect(getResponseMode(did, true)).toBe("direct_post");
     expect(getResponseMode(did, false)).toBe("direct_post");
+  });
+
+  it("keeps the DC API fallback encrypted only when ENABLE_DIRECT_POST_JWT is true and the client_id is signed", () => {
+    const info = jest.spyOn(console, "info").mockImplementation(() => {});
+    (window as any)._env_.ENABLE_DC_API = "true";
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
+    expect(getResponseMode(did, true)).toBe("dc_api");
+    expect(getDcApiFallbackResponseMode(did)).toBe("direct_post.jwt");
+    expect(getDcApiFallbackResponseMode(x509)).toBe("direct_post.jwt");
+    expect(getDcApiFallbackResponseMode("pre_registered_client")).toBe("direct_post");
+
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "false";
+    expect(getDcApiFallbackResponseMode(did)).toBe("direct_post");
+    info.mockRestore();
   });
 });
 

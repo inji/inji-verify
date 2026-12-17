@@ -1,4 +1,4 @@
-import type { ResponseMode } from "@injistack/react-inji-verify-sdk";
+import type { DcApiFallbackResponseMode, ResponseMode } from "@injistack/react-inji-verify-sdk";
 import { Claim, LdpVc, MatchingVc, VcStatus} from "../types/data-types";
 import { EXCLUDE_KEYS_SD_JWT_VC, getVCRenderOrders } from "./config";
 import { getLanguageCodes } from "./i18n";
@@ -382,9 +382,26 @@ export const getVpClientId = (isSingleVc: boolean, clientIdPrefix?: string): str
 };
 
 /**
+ * Non-DC-API response_mode: `direct_post.jwt` (encrypted wallet response) when
+ * ENABLE_DIRECT_POST_JWT is "true" and the client_id is signed, otherwise `direct_post`. An unsigned
+ * (pre_registered) client_id can't carry the encryption key, so it stays on `direct_post`.
+ */
+const getDirectPostResponseMode = (clientId: string | undefined): DcApiFallbackResponseMode => {
+  if (globalThis._env_?.ENABLE_DIRECT_POST_JWT === "true") {
+    if (isSignedRequestScheme(clientId)) {
+      return "direct_post.jwt";
+    }
+    console.info(
+      `ENABLE_DIRECT_POST_JWT is true, but client_id "${clientId}" is not a signed client_id (${SIGNED_CLIENT_ID_PREFIXES.join(" / ")}); using direct_post.`
+    );
+  }
+  return "direct_post";
+};
+
+/**
  * OpenID4VP response_mode to pass to the SDK, checked in this order:
  * 1. Same-device, ENABLE_DC_API "true" and no web wallet selected: `dc_api`. The SDK checks
- *    browser support and falls back to `direct_post` itself.
+ *    browser support and falls back to the mode from getDcApiFallbackResponseMode itself.
  * 2. ENABLE_DIRECT_POST_JWT "true" and a signed client_id: `direct_post.jwt` (encrypted wallet
  *    response). An unsigned (pre_registered) client_id can't carry the encryption key, so it
  *    stays on `direct_post`.
@@ -398,16 +415,16 @@ export const getResponseMode = (
   if (isSameDevice && globalThis._env_?.ENABLE_DC_API === "true" && !webWalletBaseUrl) {
     return "dc_api";
   }
-  if (globalThis._env_?.ENABLE_DIRECT_POST_JWT === "true") {
-    if (isSignedRequestScheme(clientId)) {
-      return "direct_post.jwt";
-    }
-    console.info(
-      `ENABLE_DIRECT_POST_JWT is true, but client_id "${clientId}" is not a signed client_id (${SIGNED_CLIENT_ID_PREFIXES.join(" / ")}); using direct_post.`
-    );
-  }
-  return "direct_post";
+  return getDirectPostResponseMode(clientId);
 };
+
+/**
+ * Mode the SDK uses instead of `dc_api` when the browser has no DC API support, so the response
+ * stays encrypted there too: `direct_post.jwt` under the same rule as getResponseMode, otherwise
+ * `direct_post`. Only meaningful when getResponseMode returned `dc_api`.
+ */
+export const getDcApiFallbackResponseMode = (clientId: string | undefined): DcApiFallbackResponseMode =>
+  getDirectPostResponseMode(clientId);
 
 export const isVPSubmissionSupported = () => {
   const value = globalThis._env_?.VP_SUBMISSION_SUPPORTED;
