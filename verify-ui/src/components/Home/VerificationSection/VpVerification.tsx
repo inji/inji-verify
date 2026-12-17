@@ -18,7 +18,7 @@ import { OpenID4VPVerification } from "@injistack/react-inji-verify-sdk";
 import { Button } from "./commons/Button";
 import { useTranslation } from "react-i18next";
 import {decodeSdJwtToken} from "../../../utils/decodeSdJwt";
-import {getResponseMode, getVpClientId, vpVerificationRequest} from "../../../utils/commonUtils";
+import {getDcApiFallbackResponseMode, getResponseMode, getVpClientId, vpVerificationRequest} from "../../../utils/commonUtils";
 
 const DisplayActiveStep = () => {
   const { t } = useTranslation("Verify");
@@ -122,6 +122,11 @@ const DisplayActiveStep = () => {
   const responseMode = useMemo(
     () => getResponseMode(clientId, flowType === "sameDevice", selectedWalletBaseUrl),
     [clientId, flowType, selectedWalletBaseUrl]
+  );
+  // Keeps the response encrypted when the SDK falls back from dc_api (no browser DC API support).
+  const dcApiFallbackResponseMode = useMemo(
+    () => (responseMode === "dc_api" ? getDcApiFallbackResponseMode(clientId) : undefined),
+    [responseMode, clientId]
   );
 
   useEffect(() => {
@@ -242,6 +247,7 @@ const DisplayActiveStep = () => {
                   onError={handleOnError}
                   clientId={clientId}
                   responseMode={responseMode}
+                  dcApiFallbackResponseMode={dcApiFallbackResponseMode}
                   webWalletBaseUrl={selectedWalletBaseUrl}
                   vpVerificationRequest={vpVerificationRequest}
                 />

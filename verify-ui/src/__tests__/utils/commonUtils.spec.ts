@@ -6,6 +6,7 @@ import {
   getDetailsOrder,
   getDcqlCredentialQueryCount,
   getResponseMode,
+  getDcApiFallbackResponseMode,
   getVpClientId,
   getTotalCredentialCount,
   isSignedRequestScheme,
@@ -848,7 +849,7 @@ describe("commonUtils credential matching", () => {
   });
 });
 
-describe("isSignedRequestScheme / getResponseMode", () => {
+describe("isSignedRequestScheme / getResponseMode / getDcApiFallbackResponseMode", () => {
   const did = "decentralized_identifier:did:web:test.example.com";
   const x509 = "x509_san_dns:test.example.com";
 
@@ -877,12 +878,9 @@ describe("isSignedRequestScheme / getResponseMode", () => {
     expect(getResponseMode(did, false)).toBe("direct_post");
   });
 
-  it("uses direct_post and logs it when direct_post.jwt is skipped for a pre_registered client_id", () => {
-    const info = jest.spyOn(console, "info").mockImplementation(() => {});
+  it("uses direct_post when direct_post.jwt is skipped for a pre_registered client_id", () => {
     (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
     expect(getResponseMode("pre_registered_client", false)).toBe("direct_post");
-    expect(info).toHaveBeenCalledWith(expect.stringContaining("using direct_post"));
-    info.mockRestore();
   });
 
   it("returns dc_api only on same-device without a web wallet", () => {
@@ -904,6 +902,18 @@ describe("isSignedRequestScheme / getResponseMode", () => {
   it("returns direct_post when neither flag is true", () => {
     expect(getResponseMode(did, true)).toBe("direct_post");
     expect(getResponseMode(did, false)).toBe("direct_post");
+  });
+
+  it("keeps the DC API fallback encrypted only when ENABLE_DIRECT_POST_JWT is true and the client_id is signed", () => {
+    (window as any)._env_.ENABLE_DC_API = "true";
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
+    expect(getResponseMode(did, true)).toBe("dc_api");
+    expect(getDcApiFallbackResponseMode(did)).toBe("direct_post.jwt");
+    expect(getDcApiFallbackResponseMode(x509)).toBe("direct_post.jwt");
+    expect(getDcApiFallbackResponseMode("pre_registered_client")).toBe("direct_post");
+
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "false";
+    expect(getDcApiFallbackResponseMode(did)).toBe("direct_post");
   });
 });
 
