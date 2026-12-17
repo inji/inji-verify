@@ -323,6 +323,44 @@ public class UploadQRCode extends BasePage {
 				&& driver.findElements(By.id("lastname-value")).get(0).isDisplayed();
 	}
 
+		// ---------- mDL / mdoc ----------
+	private String mdlFieldId(String key) {
+		return key.toLowerCase().replace(" ", "-") + "-value";
+	}
+
+	public void uploadMdlQrCode(String fileName) {
+		uploadFileForStaticQr(driver, UploadQRCodeButton, fileName);
+	}
+
+	public String getMdlFieldValue(String key) {
+		waitForVerificationSuccessState();
+		return getText(driver, driver.findElement(By.id(mdlFieldId(key))));
+	}
+
+	public boolean isMdlFieldVisible(String key) {
+		waitForVerificationSuccessState();
+		List<WebElement> els = driver.findElements(By.id(mdlFieldId(key)));
+		return !els.isEmpty() && els.get(0).isDisplayed();
+	}
+
+	public boolean isMdlNamespaceVisible(String namespace) {
+		waitForVerificationSuccessState();
+		List<WebElement> els = driver.findElements(
+				By.id(namespace.toLowerCase().replace(" ", "-") + "-namespace"));
+		return !els.isEmpty() && els.get(0).isDisplayed();
+	}
+
+	public boolean isMdlPortraitDisplayed() {
+		waitForVerificationSuccessState();
+		List<WebElement> els = driver.findElements(
+				By.xpath("//img[translate(@alt,'PORTRAIT','portrait')='portrait']"));
+		if (els.isEmpty() || !els.get(0).isDisplayed()) {
+			return false;
+		}
+		String src = els.get(0).getAttribute("src");
+		return src != null && src.startsWith("data:image/");
+	}
+
 	public void clickOnUploadSVGQRCode() {
 		uploadFileForStaticQr(driver, UploadQRCodeButton, "SVG.png");
 
