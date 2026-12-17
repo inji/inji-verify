@@ -1,7 +1,7 @@
 DcApiSubmission:
   DC_13_ValidVpToken:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit a valid VP token to the DC API endpoint
+      description: Submit a valid VP token for an existing DC API request to the dc-api endpoint; expected 200 OK, with the submission accepted.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_13
       role: noauth
       restMethod: post
@@ -17,7 +17,7 @@ DcApiSubmission:
 
   DC_14_AccessDenied:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an access denied response from the wallet to the DC API endpoint
+      description: Submit a wallet error response with error "access_denied" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_AccessDenied_14
       role: noauth
       restMethod: post
@@ -35,7 +35,7 @@ DcApiSubmission:
 
   DC_14_InvalidScope:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an invalid scope error from the wallet to the DC API endpoint
+      description: Submit a wallet error response with error "invalid_scope" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_InvalidScope_14
       role: noauth
       restMethod: post
@@ -53,7 +53,7 @@ DcApiSubmission:
 
   DC_14_InvalidRequest:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an invalid request error from the wallet to the DC API endpoint
+      description: Submit a wallet error response with error "invalid_request" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_InvalidRequest_14
       role: noauth
       restMethod: post
@@ -71,7 +71,7 @@ DcApiSubmission:
 
   DC_14_InvalidClient:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an invalid client error from the wallet to the DC API endpoint
+      description: Submit a wallet error response with error "invalid_client" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_InvalidClient_14
       role: noauth
       restMethod: post
@@ -89,7 +89,7 @@ DcApiSubmission:
 
   DC_14_VpFormatsNotSupported:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit a VP formats not supported error from the wallet
+      description: Submit a wallet error response with error "vp_formats_not_supported" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_VpFormatsNotSupported_14
       role: noauth
       restMethod: post
@@ -107,7 +107,7 @@ DcApiSubmission:
 
   DC_14_InvalidPresentationDefinitionUri:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an invalid presentation definition URI error from the wallet
+      description: Submit a wallet error response with error "invalid_presentation_definition_uri" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_InvalidPresentationDefinitionUri_14
       role: noauth
       restMethod: post
@@ -125,7 +125,7 @@ DcApiSubmission:
 
   DC_14_InvalidPresentationDefinitionReference:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an invalid presentation definition reference error from the wallet
+      description: Submit a wallet error response with error "invalid_presentation_definition_reference" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_InvalidPresentationDefinitionReference_14
       role: noauth
       restMethod: post
@@ -143,7 +143,7 @@ DcApiSubmission:
 
   DC_14_InvalidTransactionData:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit an invalid transaction data error from the wallet
+      description: Submit a wallet error response with error "invalid_transaction_data" and an error description for an existing DC API request; expected 200 OK, with the wallet error accepted and recorded.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_InvalidTransactionData_14
       role: noauth
       restMethod: post
@@ -161,7 +161,7 @@ DcApiSubmission:
 
   DC_15_RefererInsteadOfOrigin:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Submit a VP response using Referer instead of Origin
+      description: Submit a VP response for an existing DC API request, sending only the Referer header (no Origin); expected 200 OK, as the Referer alone identifies the caller.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_RefererInsteadOfOrigin_15
       role: noauth
       restMethod: post
@@ -177,172 +177,172 @@ DcApiSubmission:
 
   DC_16_MissingRequestId:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a DC API submission with a missing request identifier
+      description: Submit to the dc-api endpoint with the request ID (state) empty; expected 400 Bad Request, with an error message saying the request ID is required.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_MissingRequestId_16
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/VpSubmission/VpSubmission
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "state": ""
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "requestId is required and cannot be empty."
 }'
 
   DC_17_BlankRequestId:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a DC API submission with a blank request identifier
+      description: Submit to the dc-api endpoint with the request ID (state) blank; expected 400 Bad Request, with an error message saying the request ID is required.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_BlankRequestId_17
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/VpSubmission/VpSubmission
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "state": ""
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "requestId is required and cannot be empty."
 }'
 
   DC_18_NeitherTokenNorError:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a submission without a VP token or wallet error
+      description: Submit a valid request ID with neither a vp_token nor an error; expected 400 Bad Request, as either a VP token or a wallet error is required.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_NeitherTokenNorError_18
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiRequestIdOnly
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "Either vp_token or error must be provided."
 }'
 
   DC_19_BothTokenAndError:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a submission containing both a VP token and an error
+      description: Submit a valid request ID with both a vp_token and an error ("access_denied"); expected 400 Bad Request, as a VP token and an error cannot be sent together.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_BothTokenAndError_19
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
         "vpToken": "{}",
         "error": "access_denied"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "Both vp_token and error cannot be provided together."
 }'
 
   DC_20_ErrorDescriptionWithVpToken:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a submission containing error description with a VP token
+      description: Submit a valid request ID with a vp_token and an error_description; expected 400 Bad Request, as an error description is not allowed with a VP token.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_ErrorDescriptionWithVpToken_20
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
         "vpToken": "{}",
         "errorDescription": "User cancelled"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "If error_description is provided, vp_token must be null."
 }'
 
   DC_21_ErrorDescriptionWithoutError:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a submission containing error description without an error
+      description: Submit a valid request ID with an error_description but no error code; expected 400 Bad Request, as an error description needs an error code.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_ErrorDescriptionWithoutError_21
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
         "errorDescription": "User cancelled"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "If error_description is provided, error must also be provided."
 }'
 
   DC_22_UnknownRequestId:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a submission with an unknown request identifier
+      description: Submit a request ID that does not exist ("unknown-request-id"); expected 400 Bad Request, with an error message saying the request was not found.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_UnknownRequestId_22
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/VpSubmission/VpSubmission
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "state": "unknown-request-id"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "Invalid state parameter: No matching VP request found."
 }'
 
   DC_24_SecondSubmit:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a second submission for the same request identifier
+      description: Submit a second response for a request ID that already has a submission; expected 400 Bad Request, as only one submission is allowed per request.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_SecondSubmit_24
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/VpSubmission/VpSubmission
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "state": "$ID:24_SecondSubmit_Request_Sid_requestId$"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "VP response has already been submitted."
 }'
 
   DC_25_NoOriginOrReferer:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a submission without Origin or Referer headers
+      description: Submit for an existing DC API request, sending neither an Origin nor a Referer header; expected 400 Bad Request, as one of the two headers is required.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_NoOriginOrReferer_25
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/VpSubmission/VpSubmission
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "state": "$ID:25_NoOrigin_Request_Sid_requestId$"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "Unable to determine verifier origin from Origin or Referer headers."
 }'
 
   DC_26_OriginNotAllowed:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a submission with an unapproved Origin
+      description: Submit for an existing DC API request with an Origin that is not approved for that request; expected 400 Bad Request, as the Origin must match the one used when the request was created.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_OriginNotAllowed_26
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/VpSubmission/VpSubmission
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
         "state": "$ID:26_InvalidOrigin_Request_Sid_requestId$"
       }'
       output: '{
-        "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "Submission Origin is not in the authorization request expected_origins."
 }'
 
   DC_27_FormBody:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a form-encoded DC API submission
+      description: Submit for an existing DC API request with a form-encoded body instead of JSON; expected 415 Unsupported Media Type, as only JSON is accepted.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_FormBody_27
       role: noauth
       restMethod: post
@@ -358,7 +358,7 @@ DcApiSubmission:
 
   DC_28_DirectPostRequestSubmittedToDcApi:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a direct post request submitted to the DC API endpoint
+      description: Submit a wallet error to the dc-api endpoint for a request created in direct post mode; expected 400 Bad Request, as a direct post request cannot be completed through DC API.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_DirectPostRequest_28
       role: noauth
       restMethod: post
@@ -376,7 +376,7 @@ DcApiSubmission:
 
   DC_29_DcApiSessionSubmittedToDirectPost:
       endPoint: /v1/verify/v2/vp-submission/direct-post
-      description: Reject a DC API session submitted to the direct post endpoint
+      description: Submit to the direct-post endpoint using the request ID of a DC API session request; expected 400 Bad Request, as a DC API session cannot be completed through direct post.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_SessionToDirectPost_29
       role: noauth
       restMethod: post
@@ -392,85 +392,288 @@ DcApiSubmission:
 
   DC_30_VpTokenString:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a VP token represented as a string
+      description: Submit a valid request ID with a vp_token that is a plain string instead of an object; expected 400 Bad Request, as vp_token must be a JSON object.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_VpTokenString_30
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "requestId": "$ID:30_VpToken_Request_Sid_requestId$",
       "vpToken": "\"not-an-object\""
       }'
       output: '{
-      "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token, not a valid JSON object"
 }'
 
   DC_31_EmptyVpTokenObject:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject an empty VP token object
+      description: Submit a valid request ID with an empty vp_token object ({}); expected 400 Bad Request, as at least one credential query ID is required.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_EmptyVpToken_31
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "requestId": "$ID:31_EmptyVpToken_Request_Sid_requestId$",
       "vpToken": "{}"
       }'
       output: '{
-      "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token: must contain at least one key-value pair"
 }'
 
   DC_32_VpTokenValueNotArray:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a VP token value that is not an array
+      description: Submit a valid request ID with a vp_token whose credential query value is a string and not an array; expected 400 Bad Request, as each value must be an array of presentations.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_VpTokenValueNotArray_32
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "requestId": "$ID:32_VpTokenValue_Request_Sid_requestId$",
       "vpToken": "{\"student_id_credential_query\":\"not-an-array\"}"
       }'
       output: '{
-      "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token: all values must be arrays"
 }'
 
   DC_33_EmptyPresentationArray:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject an empty VP presentation array
+      description: Submit a valid request ID with a vp_token whose credential query has an empty array; expected 400 Bad Request, as at least one presentation is required.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_EmptyPresentationArray_33
       role: noauth
       restMethod: post
-      checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
-      outputTemplate: injiverify/responseCode
+      outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "requestId": "$ID:33_EmptyArray_Request_Sid_requestId$",
       "vpToken": "{\"student_id_credential_query\":[]}"
       }'
       output: '{
-      "responseCode": "400"
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token: all arrays must have at least one element"
 }'
 
   DC_34_UnknownCredentialId:
       endPoint: /v1/verify/vp-submission/dc-api
-      description: Reject a VP token containing an unknown credential identifier
+      description: Submit a valid request ID with a vp_token that uses a credential ID ("unknown_credential_id") not in the request's DCQL query; expected 400 Bad Request, as the credential ID must match the query.
       uniqueIdentifier: TC_InjiVerify_DcApiSubmission_UnknownCredentialId_34
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "requestId": "$ID:34_UnknownCredential_Request_Sid_requestId$",
+      "vpToken": "{\"unknown_credential_id\":[\"invalid-value\"]}"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "vp_token contains credential id(s) not present in the DCQL query."
+}'
+
+  DC_35_VpTokenNullString:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with a vp_token that is the string "null"; expected 400 Bad Request, with errorCode invalid_request and the error message "invalid_vp_token, not a valid JSON object".
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_VpTokenNullString_35
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "vpToken": "\"null\""
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token, not a valid JSON object"
+}'
+
+  DC_36_VpTokenJsonArray:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with a vp_token that is a JSON array instead of an object; expected 400 Bad Request, with errorCode invalid_request and the error message "invalid_vp_token, not a valid JSON object".
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_VpTokenJsonArray_36
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "vpToken": "[{\"type\":\"VP\"}]"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token, not a valid JSON object"
+}'
+
+  DC_37_EmptyObjectArrayElement:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with a vp_token whose credential array contains an empty object; expected 400 Bad Request, with errorCode invalid_request and the error message invalid_vp_token.
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_EmptyObjectArrayElement_37
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "vpToken": "{\"cred1\":[{}]}"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token: array elements must be non-empty JSON objects or non-empty SD-JWT strings"
+}'
+
+  DC_38_MixedObjectThenString:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with a vp_token whose credential array has a JSON object followed by an SD-JWT string; expected 400 Bad Request, with errorCode invalid_request and the error message "invalid_vp_token".
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_MixedObjectThenString_38
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "vpToken": "{\"cred1\":[{\"type\":\"VP\"},\"sd-jwt-string\"]}"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token: all elements must be non-empty JSON objects"
+}'
+
+  DC_44_MixedStringThenObject:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with a vp_token whose credential array has an SD-JWT string followed by a JSON object; expected 400 Bad Request, with errorCode invalid_request and the error message "invalid_vp_token".
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_MixedStringThenObject_44
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "vpToken": "{\"cred1\":[\"header.payload.sig~kb\",{\"type\":\"VP\"}]}"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token: all elements must be non-empty SD-JWT strings"
+}'
+
+  DC_45_EmptyVpTokenString:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with a vp_token that is an empty string; expected 400 Bad Request, with errorCode invalid_request and the error message "invalid_vp_token, not a valid JSON object".
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_EmptyVpTokenString_45
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "vpToken": "\"\""
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "invalid_vp_token, not a valid JSON object"
+}'
+
+  DC_48_UnknownBodyField:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with an unsupported extra field (presentation_submission) in the JSON body; expected 400 Bad Request with the framework error body, as unknown fields are rejected.
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_UnknownBodyField_48
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DCAPI/DcApiUnknownField
+      outputTemplate: injiverify/responseCode
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "error": "access_denied"
+      }'
+      output: '{
+        "responseCode": "400"
+}'
+
+  DC_49_RequestIdFieldAbsent:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a JSON body that has no requestId field at all (only an error); expected 400 Bad Request with the framework error body, as the field is required.
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_RequestIdFieldAbsent_49
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DCAPI/DcApiNoRequestId
+      outputTemplate: injiverify/responseCode
+      input: '{
+        "error": "access_denied"
+      }'
+      output: '{
+        "responseCode": "400"
+}'
+
+  DC_50_UnrecognizedErrorValue:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a wallet error with an error value that is not a standard code ("not_a_real_error") and an error description; expected 200 OK, as the wallet error is accepted and recorded.
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_UnrecognizedErrorValue_50
       role: noauth
       restMethod: post
       checkOnlyStatusCodeInResponse: true
       inputTemplate: injiverify/DCAPI/DcApiValidation
       outputTemplate: injiverify/responseCode
       input: '{
-      "requestId": "$ID:34_UnknownCredential_Request_Sid_requestId$",
-      "vpToken": "{\"unknown_credential_id\":[\"invalid-value\"]}"
+        "requestId": "$ID:50_UnrecognizedErrorValue_Request_Sid_requestId$",
+        "error": "not_a_real_error",
+        "errorDescription": "Unrecognized error value"
       }'
       output: '{
-      "responseCode": "400"
+        "responseCode": "200"
+}'
+
+  DC_51_VpTokenJsonNull:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a valid request ID with a vp_token that is JSON null and no error; expected 400 Bad Request, with errorCode invalid_request and the error message "Either vp_token or error must be provided."
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_VpTokenJsonNull_51
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:01_decentralized_identifier_vp_request_Sid_requestId$",
+        "vpToken": "null"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "Either vp_token or error must be provided."
+}'
+
+  DC_52_ThirdSubmit:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a third response for a request ID that already has a submission, after two earlier submissions; expected 400 Bad Request, with errorCode invalid_request and the error message "VP response has already been submitted."
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_ThirdSubmit_52
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/VpSubmission/VpSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "state": "$ID:52_ThirdSubmit_Request_Sid_requestId$"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "VP response has already been submitted."
+}'
+
+  DC_53_EmptyCredentialId:
+      endPoint: /v1/verify/vp-submission/dc-api
+      description: Submit a vp_token whose credential query ID is an empty string; expected 400 Bad Request, with errorCode invalid_request and the error message "vp_token contains credential id(s) not present in the DCQL query."
+      uniqueIdentifier: TC_InjiVerify_DcApiSubmission_EmptyCredentialId_53
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DCAPI/DcApiValidation
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+        "requestId": "$ID:53_EmptyCredentialId_Request_Sid_requestId$",
+        "vpToken": "{\"\":[{\"type\":\"VP\"}]}"
+      }'
+      output: '{
+        "errorCode": "invalid_request",
+        "errorMessage": "vp_token contains credential id(s) not present in the DCQL query."
 }'

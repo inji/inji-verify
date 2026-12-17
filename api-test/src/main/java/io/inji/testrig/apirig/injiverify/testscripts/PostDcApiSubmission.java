@@ -96,19 +96,19 @@ public class PostDcApiSubmission extends InjiVerifyUtil implements ITest {
         }
         Map<String, String> headers = getHeaders();
 
-        if (testCaseName.contains("DC_24")) {
-            Response firstResponse =
-                    submitRequest(
-                            body,
-                            testCaseDTO,
-                            headers);
+        int priorSubmissions = testCaseName.contains("DC_52") ? 2
+                : testCaseName.contains("DC_24") ? 1 : 0;
+        for (int i = 0; i < priorSubmissions; i++) {
+            Response priorResponse = submitRequest(body, testCaseDTO, headers);
 
-            Assert.assertEquals(
-                    firstResponse.getStatusCode(),
-                    200,
-                    "The first DC_24 submission must succeed");
+            if (i == 0) {
+                Assert.assertEquals(priorResponse.getStatusCode(), 200,
+                        "The first submission must succeed");
+            } else {
+                Assert.assertEquals(priorResponse.getStatusCode(), 400,
+                        "Subsequent submissions must be rejected as already submitted");
+            }
         }
-
         response =
                 submitRequest(
                         body,
@@ -190,7 +190,8 @@ public class PostDcApiSubmission extends InjiVerifyUtil implements ITest {
 
         if (testCaseName.contains("DC_13")
                 || testCaseName.contains("DC_14")
-                || testCaseName.contains("DC_15")) {
+                || testCaseName.contains("DC_15")
+                || testCaseName.contains("DC_50")) {
 
             Assert.assertEquals(status, 200);
 
@@ -208,10 +209,7 @@ public class PostDcApiSubmission extends InjiVerifyUtil implements ITest {
             return;
         }
 
-        if (testCaseName.contains("DC_16")
-                || testCaseName.contains("DC_17")
-                || testCaseName.contains("DC_23")
-                || testCaseName.contains("DC_28")
+        if (testCaseName.contains("DC_28")
                 || testCaseName.contains("DC_29")) {
 
             Assert.assertEquals(
@@ -275,7 +273,7 @@ public class PostDcApiSubmission extends InjiVerifyUtil implements ITest {
             return "Invalid state parameter: VP request has expired.";
         }
 
-        if (testCaseName.contains("DC_24")) {
+        if (testCaseName.contains("DC_24") || testCaseName.contains("DC_52")) {
             return "VP response has already been submitted.";
         }
 
@@ -285,6 +283,45 @@ public class PostDcApiSubmission extends InjiVerifyUtil implements ITest {
 
         if (testCaseName.contains("DC_26")) {
             return "Submission Origin is not in the authorization request expected_origins.";
+        }
+        
+        if (testCaseName.contains("DC_30")
+                || testCaseName.contains("DC_35")
+                || testCaseName.contains("DC_36")
+                || testCaseName.contains("DC_45")) {
+            return "invalid_vp_token, not a valid JSON object";
+        }
+
+        if (testCaseName.contains("DC_31")) {
+            return "invalid_vp_token: must contain at least one key-value pair";
+        }
+
+        if (testCaseName.contains("DC_32")) {
+            return "invalid_vp_token: all values must be arrays";
+        }
+
+        if (testCaseName.contains("DC_33")) {
+            return "invalid_vp_token: all arrays must have at least one element";
+        }
+
+        if (testCaseName.contains("DC_34") || testCaseName.contains("DC_53")) {
+            return "vp_token contains credential id(s) not present in the DCQL query.";
+        }
+
+        if (testCaseName.contains("DC_37")) {
+            return "invalid_vp_token: array elements must be non-empty JSON objects or non-empty SD-JWT strings";
+        }
+
+        if (testCaseName.contains("DC_38")) {
+            return "invalid_vp_token: all elements must be non-empty JSON objects";
+        }
+
+        if (testCaseName.contains("DC_44")) {
+            return "invalid_vp_token: all elements must be non-empty SD-JWT strings";
+        }
+
+        if (testCaseName.contains("DC_51")) {
+            return "Either vp_token or error must be provided.";
         }
 
         return null;
