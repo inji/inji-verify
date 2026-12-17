@@ -9,4 +9,5 @@ export type {
   DcqlTrustedAuthority,
   DcApiSubmissionData,
   ResponseMode,
+  DcApiFallbackResponseMode,
 } from './components/openid4vp-verification/OpenID4VPVerification.types';

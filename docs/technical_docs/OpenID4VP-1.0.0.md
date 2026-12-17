@@ -442,7 +442,7 @@ OpenID4VP Appendix A + W3C Digital Credentials API support in Inji Verify:
 
 Verify UI works out the SDK `responseMode` from its env flags, in this order. `direct_post.jwt` also needs a verify-service version with the `direct_post.jwt` submission endpoint ([inji-verify#2531](https://github.com/inji/inji-verify/issues/2531)); keep `ENABLE_DIRECT_POST_JWT=false` until then.
 
-1. Same-device, `ENABLE_DC_API=true` and no web wallet selected → `dc_api` (the SDK falls back to `direct_post` if the browser doesn't support the DC API).
+1. Same-device, `ENABLE_DC_API=true` and no web wallet selected → `dc_api`. If the browser doesn't support the DC API, the SDK falls back to `direct_post`. Verify UI doesn't pass `dcApiFallbackResponseMode` yet, so this fallback isn't encrypted even with `ENABLE_DIRECT_POST_JWT=true`.
 2. `ENABLE_DIRECT_POST_JWT=true` and a signed client ID (`decentralized_identifier:` / `x509_san_dns:`) → `direct_post.jwt`.
 3. Otherwise → `direct_post`. A single `pre_registered` claim stays on `direct_post` even when `ENABLE_DIRECT_POST_JWT=true`, and the UI logs that.
 

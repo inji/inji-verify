@@ -130,6 +130,8 @@ export interface VPRequestBody {
 /** OpenID4VP response_mode values supported by the SDK. */
 export type ResponseMode = "direct_post" | "direct_post.jwt" | "dc_api";
 
+export type DcApiFallbackResponseMode = Exclude<ResponseMode, "dc_api">;
+
 type ExclusiveCallbacks =
   /**
    * Callback triggered when the verification presentation (VP) is received.
@@ -199,9 +201,18 @@ export type OpenID4VPVerificationProps = ExclusiveCallbacks & {
    *   falls back to `direct_post`. On mobile the same-device fallback opens a native wallet
    *   without an error; on desktop, with no `webWalletBaseUrl`, it reports
    *   `MISSING_WEB_WALLET_BASE_URL`. Mutually exclusive with `webWalletBaseUrl` — passing both
-   *   throws on mount/update.
+   *   throws on mount/update. The fallback mode is set by `dcApiFallbackResponseMode`.
    */
   responseMode?: ResponseMode;
+
+  /**
+   * Response mode used instead of `dc_api` when `responseMode="dc_api"` can't use the Digital
+   * Credentials API: the cross-device QR, and same-device when the browser or `clientId` has no
+   * DC API support. Defaults to `direct_post`. Set `direct_post.jwt` to keep the wallet response
+   * encrypted on that path; it needs a signed-request `clientId`, like `responseMode="direct_post.jwt"`.
+   * Ignored unless `responseMode` is `dc_api`.
+   */
+  dcApiFallbackResponseMode?: DcApiFallbackResponseMode;
 
   /**
    * Application timeout (ms) for DC API JWT fetch and `navigator.credentials.get`.
