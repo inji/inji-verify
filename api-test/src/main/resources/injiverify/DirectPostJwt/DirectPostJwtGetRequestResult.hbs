@@ -1,0 +1,21 @@
+{
+  "payload": {
+    "client_id": "{{client_id}}",
+    "response_mode": "{{response_mode}}",
+    "client_metadata": {
+      "jwks": {
+        "keys": [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "alg": "ECDH-ES"
+          }
+        ]
+      },
+      "encrypted_response_enc_values_supported": [
+        "A128GCM",
+        "A256GCM"
+      ]
+    }
+  }
+}

@@ -701,4 +701,33 @@
         <class name="io.inji.testrig.apirig.injiverify.testscripts.SimplePostWithQrPdf" />
     </classes>
 </test>
+
+	<test name="DirectPostJwtCreate">
+		<parameter name="ymlFile"
+			value="injiverify/DirectPostJwt/DirectPostJwtCreate.yml" />
+		<parameter name="idKeyName"
+			value="transactionId,requestId,id,nonce" />
+		<classes>
+			<class
+				name="io.inji.testrig.apirig.injiverify.testscripts.SimplePostForAutoGenId" />
+		</classes>
+	</test>
+	<test name="DirectPostJwtGetRequest">
+		<parameter name="ymlFile"
+			value="injiverify/DirectPostJwt/DirectPostJwtGetRequest.yml" />
+		<parameter name="pathParams" value="requestId" />
+		<parameter name="headers" value="" />
+		<classes>
+			<class
+				name="io.inji.testrig.apirig.injiverify.testscripts.GetWithParamAndHeader" />
+		</classes>
+	</test>
+	<test name="DirectPostJwtStatus">
+		<parameter name="ymlFile"
+			value="injiverify/DirectPostJwt/DirectPostJwtStatus.yml" />
+		<classes>
+			<class
+				name="io.inji.testrig.apirig.injiverify.testscripts.GetWithParam" />
+		</classes>
+	</test>
 </suite>
