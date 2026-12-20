@@ -172,7 +172,7 @@ export type LdpVc = {
     verificationMethod: string;
   };
   type: string[];
-  renderMethod?: RenderMethod[];
+  renderMethod?: RenderMethod | RenderMethod[];
 };
 
 export type SdJwtVc = {
