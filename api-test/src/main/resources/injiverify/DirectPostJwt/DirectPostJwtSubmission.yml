@@ -11,7 +11,7 @@ DirectPostJwtSubmission:
       outputTemplate: injiverify/responseCode
       input: '{
       "response": "$REMOVE$",
-      "state": "$ID:DirectPostJwtCreate_ForWalletError_Valid_Sid_requestId$",
+      "state": "$ID:DirectPostJwtCreate_ForWalletError_Valid_Smoke_Sid_requestId$",
       "error": "access_denied",
       "error_description": "User denied the request",
       "foo": "$REMOVE$"
@@ -30,7 +30,7 @@ DirectPostJwtSubmission:
       outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "response": "$REMOVE$",
-      "state": "$ID:DirectPostJwtCreate_ForWalletError_Valid_Sid_requestId$",
+      "state": "$ID:DirectPostJwtCreate_ForWalletError_Valid_Smoke_Sid_requestId$",
       "error": "access_denied",
       "error_description": "User denied the request",
       "foo": "$REMOVE$"
@@ -40,7 +40,7 @@ DirectPostJwtSubmission:
       "errorMessage": "VP response has already been submitted."
       }'
 
-  Injiverify_DirectPostJwtSubmission_PlainEndpoint_ModeMismatch_Neg:
+  Injiverify_DirectPostJwtSubmission_PlainEndpoint_ModeMismatch_Smoke_Neg:
       endPoint: /v1/verify/v2/vp-submission/direct-post
       description: "Posts a wallet error (state, error, error_description) for a direct_post.jwt request to the plain /v2/vp-submission/direct-post endpoint instead of direct-post-jwt. A request may be answered only on the endpoint that matches its response_mode, so expects HTTP 400 with errorCode invalid_request and errorMessage \"The response_mode of this VP request does not match the endpoint used for the submission.\" The request must stay open (see the status test after the submissions)."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_37
@@ -240,7 +240,7 @@ DirectPostJwtSubmission:
       "responseCode": "200"
       }'
 
-  Injiverify_DirectPostJwtSubmission_PlainModeRequest_ModeMismatch_Neg:
+  Injiverify_DirectPostJwtSubmission_PlainModeRequest_ModeMismatch_Smoke_Neg:
       endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
       description: "Reverse of the plain-endpoint mismatch test. Posts a wallet error (state, error, error_description) for a plain direct_post request to the direct-post-jwt endpoint. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response_mode of this VP request does not match the endpoint used for the submission.\" The request must stay ACTIVE (see the status test after the submissions)."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_47
@@ -260,7 +260,7 @@ DirectPostJwtSubmission:
       "errorMessage": "The response_mode of this VP request does not match the endpoint used for the submission."
       }'
 
-  Injiverify_DirectPostJwtSubmission_NoModeRequest_ModeMismatch_Neg:
+  Injiverify_DirectPostJwtSubmission_NoModeRequest_ModeMismatch_Smoke_Neg:
       endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
       description: "Posts a wallet error (state, error, error_description) for a request created with no responseMode (which defaults to direct_post) to the direct-post-jwt endpoint. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response_mode of this VP request does not match the endpoint used for the submission.\" The request must stay ACTIVE."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_48
@@ -320,7 +320,7 @@ DirectPostJwtSubmission:
       "errorMessage": "\u0027response\u0027 must not be sent together with any other parameter"
       }'
 
-  Injiverify_DirectPostJwtSubmission_ErrorDescriptionOnly_Neg:
+  Injiverify_DirectPostJwtSubmission_ErrorDescriptionOnly_Smoke_Neg:
       endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
       description: "Posts state and error_description but no error and no response. error_description alone is not a result, so expects HTTP 400 with errorCode invalid_request and errorMessage \"Either vp_token or error must be provided.\" The request must stay open."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_51

@@ -94,7 +94,7 @@ DirectPostJwtCreate:
       "responseCode": "201"
       }'
 
-  Injiverify_DirectPostJwtCreate_ForWalletError_Valid_Sid:
+  Injiverify_DirectPostJwtCreate_ForWalletError_Valid_Smoke_Sid:
       endPoint: /v1/verify/v2/vp-request
       description: "Creates a direct_post.jwt request used only by the wallet-error submission tests (accepted, then repeated). Expects HTTP 201."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_06
