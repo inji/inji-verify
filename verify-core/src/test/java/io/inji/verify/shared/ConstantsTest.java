@@ -74,19 +74,34 @@ public class ConstantsTest {
 
         List<String> proofTypes = ldpVc.getProofType();
         assertNotNull(proofTypes);
-        assertEquals(3, proofTypes.size());
+        assertEquals(7, proofTypes.size());
 
         List<String> expectedOrder = Arrays.asList(
                 "Ed25519Signature2018",
                 "Ed25519Signature2020",
-                "RsaSignature2018"
+                "RsaSignature2018",
+                "EcdsaSecp256k1Signature2019",
+                "EcdsaSecp256r1Signature2019",
+                "JsonWebSignature2020",
+                "DataIntegrityProof"
         );
 
         assertEquals(expectedOrder, proofTypes);
 
+        List<String> cryptoSuites = ldpVc.getCryptoSuiteValues();
+        assertNotNull(cryptoSuites);
+        assertEquals(2, cryptoSuites.size());
+        assertEquals(Arrays.asList("eddsa-rdfc-2022", "ecdsa-rdfc-2019"), cryptoSuites);
+        assertTrue(cryptoSuites.contains(Constants.EDDSA_RDFC_2022));
+        assertTrue(cryptoSuites.contains(Constants.ECDSA_RDFC_2019));
+
+        assertNull(Constants.VP_FORMATS_SUPPORTED.getSdJwt());
+        assertNotNull(Constants.VP_FORMATS_SUPPORTED.getDcSdJwt());
+
         assertTrue(proofTypes.contains(Constants.ED25519_SIGNATURE_2018));
         assertTrue(proofTypes.contains(Constants.ED25519_SIGNATURE_2020));
         assertTrue(proofTypes.contains(Constants.RSA_SIGNATURE_2018));
+        assertTrue(proofTypes.contains(Constants.DATA_INTEGRITY_PROOF));
     }
 
     @Test

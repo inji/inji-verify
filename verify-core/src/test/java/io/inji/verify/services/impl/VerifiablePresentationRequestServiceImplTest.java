@@ -1513,8 +1513,10 @@ class VerifiablePresentationRequestServiceImplTest {
         String sdJwt = "{\"sd-jwt_alg_values\":" + algs + ",\"kb-jwt_alg_values\":" + algs + "}";
         assertEquals(
                 com.nimbusds.jose.util.JSONObjectUtils.parse("{\"vp_formats_supported\":{"
-                        + "\"ldp_vc\":{\"proof_type\":[\"Ed25519Signature2018\",\"Ed25519Signature2020\",\"RsaSignature2018\"]},"
-                        + "\"vc+sd-jwt\":" + sdJwt + ",\"dc+sd-jwt\":" + sdJwt + "}}"),
+                        + "\"ldp_vc\":{\"proof_type_values\":[\"Ed25519Signature2018\",\"Ed25519Signature2020\",\"RsaSignature2018\","
+                        + "\"EcdsaSecp256k1Signature2019\",\"EcdsaSecp256r1Signature2019\",\"JsonWebSignature2020\",\"DataIntegrityProof\"],"
+                        + "\"cryptosuite_values\":[\"eddsa-rdfc-2022\",\"ecdsa-rdfc-2019\"]},"
+                        + "\"dc+sd-jwt\":" + sdJwt + "}}"),
                 claims.getJSONObjectClaim("client_metadata"));
     }
 

@@ -66,12 +66,26 @@ public final class Constants {
     public static final String RSA_SIGNATURE_2018 = "RsaSignature2018";
     public static final String ED25519_SIGNATURE_2018 = "Ed25519Signature2018";
     public static final String ED25519_SIGNATURE_2020 = "Ed25519Signature2020";
+    public static final String ECDSA_SECP256K1_SIGNATURE_2019 = "EcdsaSecp256k1Signature2019";
+    public static final String ECDSA_SECP256R1_SIGNATURE_2019 = "EcdsaSecp256r1Signature2019";
+    public static final String JSON_WEB_SIGNATURE_2020 = "JsonWebSignature2020";
+    public static final String DATA_INTEGRITY_PROOF = "DataIntegrityProof";
+
+    public static final String EDDSA_RDFC_2022 = "eddsa-rdfc-2022";
+    public static final String ECDSA_RDFC_2019 = "ecdsa-rdfc-2019";
+
     public static final VpFormatsSupported VP_FORMATS_SUPPORTED = new VpFormatsSupported(new LdpVc(Arrays.asList(
             ED25519_SIGNATURE_2018,
             ED25519_SIGNATURE_2020,
-            RSA_SIGNATURE_2018
-    )), new SdJwt(SD_JWT_SUPPORTED_ALGORITHMS,
-            SD_JWT_SUPPORTED_ALGORITHMS), 
+            RSA_SIGNATURE_2018,
+            ECDSA_SECP256K1_SIGNATURE_2019,
+            ECDSA_SECP256R1_SIGNATURE_2019,
+            JSON_WEB_SIGNATURE_2020,
+            DATA_INTEGRITY_PROOF
+    ),Arrays.asList(
+            EDDSA_RDFC_2022,
+            ECDSA_RDFC_2019
+    )), null, // vc+sd-jwt is not defined by OpenID4VP 1.0, so it is not advertised
         new SdJwt(SD_JWT_SUPPORTED_ALGORITHMS,
             SD_JWT_SUPPORTED_ALGORITHMS));
 

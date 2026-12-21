@@ -57,17 +57,18 @@ export const DEFAULT_PROTOCOL = "openid4vp://";
 // for signed-request (DID / x509_san_dns) and redirect_uri client_ids.
 export const VP_FORMATS_SUPPORTED = {
   ldp_vp: {
-    proof_type: [
+    proof_type_values: [
       "Ed25519Signature2018",
       "Ed25519Signature2020",
       "RsaSignature2018",
+      "EcdsaSecp256k1Signature2019",
+      "EcdsaSecp256r1Signature2019",
+      "JsonWebSignature2020",
+      "DataIntegrityProof",
     ],
+    cryptosuite_values: ["eddsa-rdfc-2022", "ecdsa-rdfc-2019"],
   },
   "dc+sd-jwt": {
-    "sd-jwt_alg_values": ["RS256", "ES256", "ES256K", "EdDSA"],
-    "kb-jwt_alg_values": ["RS256", "ES256", "ES256K", "EdDSA"],
-  },
-  "vc+sd-jwt": {
     "sd-jwt_alg_values": ["RS256", "ES256", "ES256K", "EdDSA"],
     "kb-jwt_alg_values": ["RS256", "ES256", "ES256K", "EdDSA"],
   },

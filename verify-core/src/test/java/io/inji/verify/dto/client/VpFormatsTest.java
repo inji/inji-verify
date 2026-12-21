@@ -13,7 +13,8 @@ public class VpFormatsTest {
     @Test
     public void testVpFormats_WithLdpVp() {
         List<String> proofTypes = Arrays.asList("LdProof", "JsonWebSignature2020");
-        LdpVc ldpVc = new LdpVc(proofTypes);
+        List<String> cryptoSuites = Arrays.asList("eddsa-rdfc-2022", "ecdsa-rdfc-2019");
+        LdpVc ldpVc = new LdpVc(proofTypes, cryptoSuites);
 
         VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc,null,null);
 
@@ -25,6 +26,10 @@ public class VpFormatsTest {
         assertEquals(2, retrievedProofTypes.size(), "The proofType list should contain 2 elements.");
         assertTrue(retrievedProofTypes.contains("LdProof"), "The proofType list should contain 'LdProof'.");
         assertTrue(retrievedProofTypes.contains("JsonWebSignature2020"), "The proofType list should contain 'JsonWebSignature2020'.");
+
+        List<String> retrievedCryptoSuites = vpFormatsSupported.getLdpVc().getCryptoSuiteValues();
+        assertNotNull(retrievedCryptoSuites, "The cryptoSuiteValues list should not be null.");
+        assertEquals(cryptoSuites, retrievedCryptoSuites, "The cryptoSuiteValues list should match the one set in the constructor.");
     }
 
     @Test
@@ -37,7 +42,8 @@ public class VpFormatsTest {
     @Test
     public void testVpFormats_WithLdpVp_EmptyProofTypeList() {
         List<String> proofTypes = Arrays.asList();
-        LdpVc ldpVc = new LdpVc(proofTypes);
+        List<String> cryptoSuites = Arrays.asList();
+        LdpVc ldpVc = new LdpVc(proofTypes, cryptoSuites);
 
         VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc,null,null);
 
@@ -47,6 +53,10 @@ public class VpFormatsTest {
         List<String> retrievedProofTypes = vpFormatsSupported.getLdpVc().getProofType();
         assertNotNull(retrievedProofTypes, "The proofType list should not be null.");
         assertTrue(retrievedProofTypes.isEmpty(), "The proofType list should be empty.");
+
+        List<String> retrievedCryptoSuites = vpFormatsSupported.getLdpVc().getCryptoSuiteValues();
+        assertNotNull(retrievedCryptoSuites, "The cryptoSuiteValues list should not be null.");
+        assertTrue(retrievedCryptoSuites.isEmpty(), "The cryptoSuiteValues list should be empty.");
     }
     @Test
      void testVpFormats_WithSdJwt() {
