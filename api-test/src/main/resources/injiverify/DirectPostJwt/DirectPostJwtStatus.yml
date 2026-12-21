@@ -38,7 +38,7 @@ DirectPostJwtStatus:
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
       outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
       input: '{
-      "requestId": "$ID:DirectPostJwtCreate_PlainMode_Valid_Sid_requestId$"
+      "requestId": "$ID:DirectPostJwtCreate_PlainMode_Valid_Smoke_Sid_requestId$"
       }'
       output: '{
       "status": "ACTIVE"

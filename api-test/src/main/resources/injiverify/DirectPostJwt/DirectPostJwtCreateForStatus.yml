@@ -1,5 +1,5 @@
 DirectPostJwtCreateForStatus:
-  Injiverify_DirectPostJwtCreateForStatus_ModeMismatch_Valid_Sid:
+  Injiverify_DirectPostJwtCreateForStatus_ModeMismatch_Valid_Smoke_Sid:
       endPoint: /v1/verify/v2/vp-request
       description: "Creates a fresh direct_post.jwt request with a DID client id, used only by the status check that has to show ACTIVE for a direct_post.jwt request (TC_69). Expects HTTP 201 and captures the requestId. It is created right before the status checks because a request expires 300 seconds after creation and the earlier ACTIVE status checks each wait up to 55 seconds, so a request created at the start of the run would already be expired."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_65
@@ -18,7 +18,7 @@ DirectPostJwtCreateForStatus:
       "responseCode": "201"
       }'
 
-  Injiverify_DirectPostJwtCreateForStatus_PlainMode_Valid_Sid:
+  Injiverify_DirectPostJwtCreateForStatus_PlainMode_Valid_Smoke_Sid:
       endPoint: /v1/verify/v2/vp-request
       description: "Creates a fresh plain direct_post request with a DID client id, used only by the status check that has to show ACTIVE for a plain request (TC_70). Expects HTTP 201 and captures the requestId. It is created right before the status checks because a request expires 300 seconds after creation and the earlier ACTIVE status checks each wait up to 55 seconds, so a request created at the start of the run would already be expired."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_66
@@ -37,7 +37,7 @@ DirectPostJwtCreateForStatus:
       "responseCode": "201"
       }'
 
-  Injiverify_DirectPostJwtCreateForStatus_NoMode_Valid_Sid:
+  Injiverify_DirectPostJwtCreateForStatus_NoMode_Valid_Smoke_Sid:
       endPoint: /v1/verify/v2/vp-request
       description: "Creates a fresh request with a DID client id and no responseMode (defaults to direct_post), used only by the status check that has to show ACTIVE for a no-mode request (TC_71). Expects HTTP 201 and captures the requestId. It is created right before the status checks because a request expires 300 seconds after creation and the earlier ACTIVE status checks each wait up to 55 seconds, so a request created at the start of the run would already be expired."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_67
@@ -56,7 +56,7 @@ DirectPostJwtCreateForStatus:
       "responseCode": "201"
       }'
 
-  Injiverify_DirectPostJwtCreateForStatus_RejectedSubmissions_Valid_Sid:
+  Injiverify_DirectPostJwtCreateForStatus_RejectedSubmissions_Valid_Smoke_Sid:
       endPoint: /v1/verify/v2/vp-request
       description: "Creates a fresh direct_post.jwt request with a DID client id, used only by the final status check (TC_72). Expects HTTP 201 and captures the requestId. It is created right before the status checks because a request expires 300 seconds after creation and the earlier ACTIVE status checks each wait up to 55 seconds, so a request created at the start of the run would already be expired."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_68

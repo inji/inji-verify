@@ -56,7 +56,7 @@ DirectPostJwtCreate:
       "responseCode": "201"
       }'
 
-  Injiverify_DirectPostJwtCreate_PlainMode_Valid_Sid:
+  Injiverify_DirectPostJwtCreate_PlainMode_Valid_Smoke_Sid:
       endPoint: /v1/verify/v2/vp-request
       description: "Creates a VP request with the explicit responseMode direct_post (existing mode) and a DID client id. Expects HTTP 201. This request is the plain-mode comparison used by the Authorization Request regression test, the plain status test and the wallet-error mismatch test."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_04
@@ -132,7 +132,7 @@ DirectPostJwtCreate:
       "responseCode": "201"
       }'
 
-  Injiverify_DirectPostJwtCreate_NoMode_Valid_Sid:
+  Injiverify_DirectPostJwtCreate_NoMode_Valid_Smoke_Sid:
       endPoint: /v1/verify/v2/vp-request
       description: "Backward compatibility. Creates a VP request with a DID client id and no responseMode field at all. Existing integrations do not send this field, so the request must still be accepted with HTTP 201 and default to the plain direct_post mode. The Authorization Request test of this request confirms the default."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_08

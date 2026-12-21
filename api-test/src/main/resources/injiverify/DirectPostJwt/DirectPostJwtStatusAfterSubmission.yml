@@ -9,7 +9,7 @@ DirectPostJwtStatusAfterSubmission:
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
       outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
       input: '{
-      "requestId": "$ID:DirectPostJwtCreateForStatus_ModeMismatch_Valid_Sid_requestId$"
+      "requestId": "$ID:DirectPostJwtCreateForStatus_ModeMismatch_Valid_Smoke_Sid_requestId$"
       }'
       output: '{
       "status": "ACTIVE"
@@ -24,7 +24,7 @@ DirectPostJwtStatusAfterSubmission:
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
       outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
       input: '{
-      "requestId": "$ID:DirectPostJwtCreateForStatus_PlainMode_Valid_Sid_requestId$"
+      "requestId": "$ID:DirectPostJwtCreateForStatus_PlainMode_Valid_Smoke_Sid_requestId$"
       }'
       output: '{
       "status": "ACTIVE"
@@ -39,7 +39,7 @@ DirectPostJwtStatusAfterSubmission:
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
       outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
       input: '{
-      "requestId": "$ID:DirectPostJwtCreateForStatus_NoMode_Valid_Sid_requestId$"
+      "requestId": "$ID:DirectPostJwtCreateForStatus_NoMode_Valid_Smoke_Sid_requestId$"
       }'
       output: '{
       "status": "ACTIVE"
@@ -54,7 +54,7 @@ DirectPostJwtStatusAfterSubmission:
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
       outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
       input: '{
-      "requestId": "$ID:DirectPostJwtCreateForStatus_RejectedSubmissions_Valid_Sid_requestId$"
+      "requestId": "$ID:DirectPostJwtCreateForStatus_RejectedSubmissions_Valid_Smoke_Sid_requestId$"
       }'
       output: '{
       "status": "ACTIVE"

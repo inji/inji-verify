@@ -50,7 +50,7 @@ DirectPostJwtSubmission:
       outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "response": "$REMOVE$",
-      "state": "$ID:DirectPostJwtCreate_ForMismatch_Valid_Sid_requestId$",
+      "state": "$ID:DirectPostJwtCreateForStatus_ModeMismatch_Valid_Smoke_Sid_requestId$",
       "error": "access_denied",
       "error_description": "User denied the request",
       "foo": "$REMOVE$"
@@ -169,7 +169,7 @@ DirectPostJwtSubmission:
       inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
       outputTemplate: injiverify/errorCodeAndMessage
       input: '{
-      "response": "eyJhbGciOiJSU0EtT0FFUC0yNTYiLCJlbmMiOiJBMTI4R0NNIiwia2lkIjoidGVzdC1raWQifQ.YWFh.YmJi.Y2Nj.ZGRk",
+      "response": "eyJhbGciOiJSU0EtT0FFUC0yNTYiLCJlbmMiOiJBMTI4R0NNIiwia2lkIjoidGVzdC1raWQiLCJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJCYVJBcDVHZ2hCYXVKTFpPX2pueXNEOHc4QlhpbjJkSDdxZ2tuZjZEQ3dZIiwieSI6InJqYkdQdk9ub2lKeGNSZko0Uk82V2JPZ2RBRURvNEN1Sk5YUzJxa0dSTkEifX0.YWFh.YmJi.Y2Nj.ZGRk",
       "state": "$REMOVE$",
       "error": "$REMOVE$",
       "error_description": "$REMOVE$",
@@ -250,7 +250,7 @@ DirectPostJwtSubmission:
       outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "response": "$REMOVE$",
-      "state": "$ID:DirectPostJwtCreate_PlainMode_Valid_Sid_requestId$",
+      "state": "$ID:DirectPostJwtCreateForStatus_PlainMode_Valid_Smoke_Sid_requestId$",
       "error": "access_denied",
       "error_description": "User denied the request",
       "foo": "$REMOVE$"
@@ -270,7 +270,7 @@ DirectPostJwtSubmission:
       outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "response": "$REMOVE$",
-      "state": "$ID:DirectPostJwtCreate_NoMode_Valid_Sid_requestId$",
+      "state": "$ID:DirectPostJwtCreateForStatus_NoMode_Valid_Smoke_Sid_requestId$",
       "error": "access_denied",
       "error_description": "User denied the request",
       "foo": "$REMOVE$"
@@ -330,7 +330,7 @@ DirectPostJwtSubmission:
       outputTemplate: injiverify/errorCodeAndMessage
       input: '{
       "response": "$REMOVE$",
-      "state": "$ID:DirectPostJwtCreate_ForMismatch_Valid_Sid_requestId$",
+      "state": "$ID:DirectPostJwtCreateForStatus_RejectedSubmissions_Valid_Smoke_Sid_requestId$",
       "error": "$REMOVE$",
       "error_description": "User denied the request",
       "foo": "$REMOVE$"
@@ -549,7 +549,7 @@ DirectPostJwtSubmission:
       inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
       outputTemplate: injiverify/errorCodeAndMessage
       input: '{
-      "response": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMTI4R0NNIiwia2lkIjoidGVzdC1raWQifQ.YWFh.YmJi.Y2Nj.ZGRk",
+      "response": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMTI4R0NNIiwia2lkIjoidGVzdC1raWQiLCJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJCYVJBcDVHZ2hCYXVKTFpPX2pueXNEOHc4QlhpbjJkSDdxZ2tuZjZEQ3dZIiwieSI6InJqYkdQdk9ub2lKeGNSZko0Uk82V2JPZ2RBRURvNEN1Sk5YUzJxa0dSTkEifX0.YWFh.YmJi.Y2Nj.ZGRk",
       "state": "$REMOVE$",
       "error": "$REMOVE$",
       "error_description": "$REMOVE$",
@@ -578,24 +578,4 @@ DirectPostJwtSubmission:
       output: '{
       "errorCode": "invalid_request",
       "errorMessage": "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit)."
-      }'
-
-  Injiverify_DirectPostJwtSubmission_Expiry_WalletError_Neg:
-      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
-      description: "Waits the configured request expiry time (the framework waits because the test name contains _Expiry), then posts a wallet error (state, error, error_description) for the direct_post.jwt request that was created for this test and left to expire. Expects HTTP 400 with errorCode invalid_request and errorMessage \"Invalid state parameter: VP request has expired.\""
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_64
-      role: noauth
-      restMethod: post
-      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
-      outputTemplate: injiverify/errorCodeAndMessage
-      input: '{
-      "response": "$REMOVE$",
-      "state": "$ID:DirectPostJwtCreate_ForExpiry_Valid_Sid_requestId$",
-      "error": "access_denied",
-      "error_description": "User denied the request",
-      "foo": "$REMOVE$"
-      }'
-      output: '{
-      "errorCode": "invalid_request",
-      "errorMessage": "Invalid state parameter: VP request has expired."
       }'

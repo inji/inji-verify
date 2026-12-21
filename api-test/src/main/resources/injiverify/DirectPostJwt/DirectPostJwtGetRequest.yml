@@ -59,7 +59,7 @@ DirectPostJwtGetRequest:
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
       outputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDIDResult
       input: '{
-      "requestId": "$ID:DirectPostJwtCreate_PlainMode_Valid_Sid_requestId$",
+      "requestId": "$ID:DirectPostJwtCreate_PlainMode_Valid_Smoke_Sid_requestId$",
       "acceptHeader": "*/*"
       }'
       output: '{
@@ -68,14 +68,14 @@ DirectPostJwtGetRequest:
 
   Injiverify_GetVpRequestWithDID_DirectPostJwt_NoMode_Default_Smoke:
       endPoint: /v1/verify/v2/vp-request/{requestId}
-      description: "Backward compatibility. Fetches the Authorization Request of the request that was created without a responseMode. Expects HTTP 200 and the plain-mode structure (client_id is the DID, response_mode direct_post, EdDSA header), which proves the default mode is still direct_post and no encryption key is added."
+      description: "Backward compatibility. Fetches the Authorization Request of the request that was created without a responseMode. Expects HTTP 200 and the plain-mode structure (client_id is the DID, response_mode direct_post, EdDSA header), which proves the default mode is still direct_post."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_28
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
       outputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDIDResult
       input: '{
-      "requestId": "$ID:DirectPostJwtCreate_NoMode_Valid_Sid_requestId$",
+      "requestId": "$ID:DirectPostJwtCreate_NoMode_Valid_Smoke_Sid_requestId$",
       "acceptHeader": "*/*"
       }'
       output: '{
