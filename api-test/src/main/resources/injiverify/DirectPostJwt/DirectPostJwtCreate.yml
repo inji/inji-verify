@@ -153,7 +153,7 @@ DirectPostJwtCreate:
 
   Injiverify_DirectPostJwtCreate_ResponseCodeRequired_Valid:
       endPoint: /v1/verify/v2/vp-request
-      description: "Creates a direct_post.jwt request with responseCodeValidationRequired true and a DID client id. Expects HTTP 201, so the response code option is accepted together with the encrypted mode (DC API refuses it, direct_post.jwt is expected not to). If the service refuses it, change this test to the actual behaviour after the first run."
+      description: "Creates a direct_post.jwt request with responseCodeValidationRequired true and a DID client id. Expects HTTP 201, so the response code option is accepted together with the encrypted mode (DC API refuses it, direct_post.jwt is expected not to)."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_09
       role: noauth
       restMethod: post
@@ -396,4 +396,42 @@ DirectPostJwtCreate:
       output: '{
       "errorCode": "invalid_request",
       "errorMessage": "Unsupported response mode: direct.post_jwt. Supported: direct_post, direct_post.jwt, dc_api."
+      }'
+
+  Injiverify_DirectPostJwtCreate_ForWalletErrorNoDesc_Valid_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request with a DID client id, used only by the wallet-error submission test that sends error without error_description (TC_45). Expects HTTP 201 and captures the requestId."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_22
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_ForWalletErrorInvalidRequest_Valid_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request with a DID client id, used only by the wallet-error submission test that sends a different OAuth error code, invalid_request (TC_46). Expects HTTP 201 and captures the requestId."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_23
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
       }'

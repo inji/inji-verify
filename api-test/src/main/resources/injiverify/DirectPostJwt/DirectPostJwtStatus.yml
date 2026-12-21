@@ -2,7 +2,7 @@ DirectPostJwtStatus:
   Injiverify_DirectPostJwtStatus_Did_Active_Smoke:
       endPoint: /v1/verify/vp-request/{requestId}/status
       description: "Reads the status of the freshly created DID direct_post.jwt request before any wallet interaction. Expects HTTP 200 and status ACTIVE, the same initial state as a plain request."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_29
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_31
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
@@ -17,7 +17,7 @@ DirectPostJwtStatus:
   Injiverify_DirectPostJwtStatus_X509_Active_Smoke:
       endPoint: /v1/verify/vp-request/{requestId}/status
       description: "Reads the status of the freshly created x509_san_dns direct_post.jwt request. Expects HTTP 200 and status ACTIVE."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_30
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_32
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
@@ -32,7 +32,7 @@ DirectPostJwtStatus:
   Injiverify_DirectPostJwtStatus_PlainMode_Active_Regression_Smoke:
       endPoint: /v1/verify/vp-request/{requestId}/status
       description: "Regression check. Reads the status of the freshly created plain direct_post request. Expects HTTP 200 and status ACTIVE, which shows the status endpoint behaves the same for plain requests after the new mode was added."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_31
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_33
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
@@ -47,7 +47,7 @@ DirectPostJwtStatus:
   Injiverify_DirectPostJwtStatus_InvalidRequestId_Neg:
       endPoint: /v1/verify/vp-request/{requestId}/status
       description: "Reads the status with a request id that does not exist. Expects the service to refuse it with errorCode NO_AUTH_REQUEST and the message that no Authorization request was found for the given request ID. This is the same error the existing status endpoint returns for any unknown id."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_32
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_34
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus

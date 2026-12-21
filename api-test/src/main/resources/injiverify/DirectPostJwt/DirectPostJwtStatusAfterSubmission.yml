@@ -1,0 +1,61 @@
+DirectPostJwtStatusAfterSubmission:
+
+  Injiverify_DirectPostJwtStatusAfterSubmission_AfterModeMismatch_Active_Smoke:
+      endPoint: /v1/verify/vp-request/{requestId}/status
+      description: "Reads the status of the fresh direct_post.jwt request created for this check (CreateForStatus_ModeMismatch, TC_65). No submission has been made for it, so expects HTTP 200 and status ACTIVE, the initial state of a direct_post.jwt request."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_69
+      role: noauth
+      restMethod: get
+      inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
+      outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
+      input: '{
+      "requestId": "$ID:DirectPostJwtCreateForStatus_ModeMismatch_Valid_Sid_requestId$"
+      }'
+      output: '{
+      "status": "ACTIVE"
+      }'
+
+  Injiverify_DirectPostJwtStatusAfterSubmission_AfterPlainModeMismatch_Active_Smoke:
+      endPoint: /v1/verify/vp-request/{requestId}/status
+      description: "Reads the status of the fresh plain direct_post request created for this check (CreateForStatus_PlainMode, TC_66). Expects HTTP 200 and status ACTIVE, the initial state of a plain request."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_70
+      role: noauth
+      restMethod: get
+      inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
+      outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
+      input: '{
+      "requestId": "$ID:DirectPostJwtCreateForStatus_PlainMode_Valid_Sid_requestId$"
+      }'
+      output: '{
+      "status": "ACTIVE"
+      }'
+
+  Injiverify_DirectPostJwtStatusAfterSubmission_AfterNoModeMismatch_Active_Smoke:
+      endPoint: /v1/verify/vp-request/{requestId}/status
+      description: "Reads the status of the fresh request created without a responseMode for this check (CreateForStatus_NoMode, TC_67). Expects HTTP 200 and status ACTIVE."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_71
+      role: noauth
+      restMethod: get
+      inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
+      outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
+      input: '{
+      "requestId": "$ID:DirectPostJwtCreateForStatus_NoMode_Valid_Sid_requestId$"
+      }'
+      output: '{
+      "status": "ACTIVE"
+      }'
+
+  Injiverify_DirectPostJwtStatusAfterSubmission_AfterRejectedSubmissions_Active_Smoke:
+      endPoint: /v1/verify/vp-request/{requestId}/status
+      description: "Reads the status of the fresh direct_post.jwt request created for this check (CreateForStatus_RejectedSubmissions, TC_68). Expects HTTP 200 and status ACTIVE."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_72
+      role: noauth
+      restMethod: get
+      inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
+      outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
+      input: '{
+      "requestId": "$ID:DirectPostJwtCreateForStatus_RejectedSubmissions_Valid_Sid_requestId$"
+      }'
+      output: '{
+      "status": "ACTIVE"
+      }'

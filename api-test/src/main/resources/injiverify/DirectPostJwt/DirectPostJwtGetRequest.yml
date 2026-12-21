@@ -2,7 +2,7 @@ DirectPostJwtGetRequest:
   Injiverify_GetVpRequestWithDID_DirectPostJwt_Did_Valid_Smoke:
       endPoint: /v1/verify/v2/vp-request/{requestId}
       description: "Fetches the Authorization Request of the DID direct_post.jwt request created earlier. Expects HTTP 200 and a decoded request object whose client_id is the DID, response_mode is direct_post.jwt, client_metadata.jwks carries one EC P-256 key with alg ECDH-ES, and encrypted_response_enc_values_supported is A128GCM and A256GCM."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_22
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_24
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
@@ -19,7 +19,7 @@ DirectPostJwtGetRequest:
   Injiverify_GetVpRequestWithX509SanDns_DirectPostJwt_X509_Valid_Smoke:
       endPoint: /v1/verify/v2/vp-request/{requestId}
       description: "Fetches the Authorization Request of the x509_san_dns direct_post.jwt request. Expects HTTP 200 and a decoded request object with client_id x509_san_dns:test.example.com, response_mode direct_post.jwt, the EC P-256 ECDH-ES public key in client_metadata.jwks and the A128GCM and A256GCM enc list."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_23
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_25
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
@@ -36,7 +36,7 @@ DirectPostJwtGetRequest:
   Injiverify_GetVpRequestWithDID_DirectPostJwt_Session_Valid_Smoke:
       endPoint: /v1/verify/v2/vp-request/{requestId}
       description: "Fetches the Authorization Request of the direct_post.jwt request created through the session endpoint (the QR code and deep link path). Expects HTTP 200 with response_mode direct_post.jwt and the encryption key and enc list in client_metadata."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_24
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_26
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
@@ -53,7 +53,7 @@ DirectPostJwtGetRequest:
   Injiverify_GetVpRequestWithDID_DirectPostJwt_PlainMode_Regression_Smoke:
       endPoint: /v1/verify/v2/vp-request/{requestId}
       description: "Regression check. Fetches the Authorization Request of the explicit direct_post request. Expects HTTP 200 and the existing plain-mode structure (client_id is the DID, response_mode direct_post, EdDSA header), so the new mode has not changed the plain flow."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_25
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_27
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
@@ -69,7 +69,7 @@ DirectPostJwtGetRequest:
   Injiverify_GetVpRequestWithDID_DirectPostJwt_NoMode_Default_Smoke:
       endPoint: /v1/verify/v2/vp-request/{requestId}
       description: "Backward compatibility. Fetches the Authorization Request of the request that was created without a responseMode. Expects HTTP 200 and the plain-mode structure (client_id is the DID, response_mode direct_post, EdDSA header), which proves the default mode is still direct_post and no encryption key is added."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_26
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_28
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
@@ -85,7 +85,7 @@ DirectPostJwtGetRequest:
   Injiverify_GetVpRequestWithX509SanDns_DirectPostJwt_Session_X509_Valid_Smoke:
       endPoint: /v1/verify/v2/vp-request/{requestId}
       description: "Fetches the Authorization Request of the x509_san_dns direct_post.jwt request created through the session endpoint. Expects HTTP 200 and a decoded request object with client_id x509_san_dns:test.example.com, response_mode direct_post.jwt, the EC P-256 ECDH-ES public key in client_metadata.jwks and the A128GCM and A256GCM enc list."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_27
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_29
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID
@@ -101,8 +101,8 @@ DirectPostJwtGetRequest:
 
   Injiverify_DirectPostJwtGetRequest_InvalidRequestId_Neg:
       endPoint: /v1/verify/v2/vp-request/{requestId}
-      description: "Fetches the Authorization Request with a request id that does not exist. Expects the service to refuse it with errorCode NO_AUTH_REQUEST and the message that no Authorization request was found for the given request ID. If the actual code or message differs, copy the values from the first run."
-      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_28
+      description: "Fetches the Authorization Request with a request id that does not exist. Expects the service to refuse it with errorCode NO_AUTH_REQUEST and the message that no Authorization request was found for the given request ID."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_30
       role: noauth
       restMethod: get
       inputTemplate: injiverify/GetVpRequestWithDID/GetVpRequestWithDID

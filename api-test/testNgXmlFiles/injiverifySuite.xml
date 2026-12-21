@@ -730,4 +730,33 @@
 				name="io.inji.testrig.apirig.injiverify.testscripts.GetWithParam" />
 		</classes>
 	</test>
+	
+		<test name="DirectPostJwtSubmission">
+		<parameter name="ymlFile"
+			value="injiverify/DirectPostJwt/DirectPostJwtSubmission.yml" />
+		<parameter name="idKeyName"
+			value="transactionId,redirect_uri,response_code" />
+		<classes>
+			<class
+				name="io.inji.testrig.apirig.injiverify.testscripts.SimplePostForAutoGenIdForUrlEncoded" />
+		</classes>
+	</test>
+	<test name="DirectPostJwtCreateForStatus">
+		<parameter name="ymlFile"
+			value="injiverify/DirectPostJwt/DirectPostJwtCreateForStatus.yml" />
+		<parameter name="idKeyName"
+			value="transactionId,requestId,id,nonce" />
+		<classes>
+			<class
+				name="io.inji.testrig.apirig.injiverify.testscripts.SimplePostForAutoGenId" />
+		</classes>
+	</test>
+	<test name="DirectPostJwtStatusAfterSubmission">
+		<parameter name="ymlFile"
+			value="injiverify/DirectPostJwt/DirectPostJwtStatusAfterSubmission.yml" />
+		<classes>
+			<class
+				name="io.inji.testrig.apirig.injiverify.testscripts.GetWithParam" />
+		</classes>
+	</test>
 </suite>
