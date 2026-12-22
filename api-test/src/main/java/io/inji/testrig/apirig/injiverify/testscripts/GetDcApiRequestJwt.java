@@ -132,6 +132,17 @@ public class GetDcApiRequestJwt extends InjiVerifyUtil implements ITest {
 
         if (testCaseName.contains("DC_12")) {
             Assert.assertEquals(response.getStatusCode(), 404);
+
+            JSONObject expected = new JSONObject(testCaseDTO.getOutput());
+            JSONObject actual = new JSONObject(response.asString());
+
+            Assert.assertEquals(
+                    actual.getString("errorCode"),
+                    expected.getString("errorCode"));
+
+            Assert.assertEquals(
+                    actual.getString("errorMessage"),
+                    expected.getString("errorMessage"));
         }
     }
 

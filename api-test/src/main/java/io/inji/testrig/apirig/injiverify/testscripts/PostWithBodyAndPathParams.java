@@ -115,6 +115,12 @@ public class PostWithBodyAndPathParams extends InjiVerifyUtil implements ITest {
 			
 			response = postWithPathParamsBodyAndCookie(injiVerifyBaseUrl + testCaseDTO.getEndPoint(), inputJson,
 					COOKIENAME, testCaseDTO.getRole(), testCaseDTO.getTestCaseName(), pathParams);
+			if (testCaseDTO.getEndPoint().equals("/v1/verify/v2/vp-results/{transactionId}")
+			        && (testCaseName.contains("DC_41")
+			        || testCaseName.contains("DC_42")
+			        || testCaseName.contains("DC_43"))) {
+			    org.testng.Assert.assertEquals(response.getStatusCode(), 404);
+			}
 
 			Map<String, List<OutputValidationDto>> ouputValid = OutputValidationUtil
 					.doJsonOutputValidation(response.asString(), outputJson, testCaseDTO, response.getStatusCode());
