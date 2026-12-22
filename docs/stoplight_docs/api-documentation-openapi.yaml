@@ -1989,7 +1989,6 @@ components:
           example: age_credential_query
         format:
           type: string
-          description: 'Credential format to request. Supported values: `ldp_vc`, `dc+sd-jwt`, `vc+sd-jwt`.'
           enum:
             - ldp_vc
             - dc+sd-jwt

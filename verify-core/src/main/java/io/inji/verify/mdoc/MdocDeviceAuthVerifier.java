@@ -191,7 +191,7 @@ public final class MdocDeviceAuthVerifier {
         if (alg == null) {
             throw unsupportedAlgorithm("none");
         }
-        if (alg.getType() != CBORType.Integer || !alg.AsNumber().CanFitInInt32()) {
+        if (alg.getType() != CBORType.Integer || !alg.isNumber() || !alg.AsNumber().CanFitInInt32()) {
             throw unsupportedAlgorithm(alg.getType() == CBORType.TextString ? alg.AsString() : String.valueOf(alg));
         }
         return alg.AsInt32Value();
@@ -238,7 +238,7 @@ public final class MdocDeviceAuthVerifier {
 
     private static int intParam(CBORObject map, int label) {
         CBORObject value = map.get(CBORObject.FromObject(label));
-        if (value == null || value.getType() != CBORType.Integer || !value.AsNumber().CanFitInInt32()) {
+        if (value == null || value.getType() != CBORType.Integer || !value.isNumber() || !value.AsNumber().CanFitInInt32()) {
             throw malformed("deviceKey parameter " + label + " is missing or not an integer");
         }
         return value.AsInt32Value();

@@ -899,6 +899,16 @@ describe("isSignedRequestScheme / getResponseMode / getDcApiFallbackResponseMode
     expect(getResponseMode(did, false)).toBe("direct_post.jwt");
   });
 
+  it("never returns dc_api when the query requests an mso_mdoc credential", () => {
+    (window as any)._env_.ENABLE_DC_API = "true";
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "true";
+    expect(getResponseMode(did, true, undefined, true)).toBe("direct_post.jwt");
+    expect(getResponseMode(did, true, undefined, false)).toBe("dc_api");
+
+    (window as any)._env_.ENABLE_DIRECT_POST_JWT = "false";
+    expect(getResponseMode(did, true, undefined, true)).toBe("direct_post");
+  });
+
   it("returns direct_post when neither flag is true", () => {
     expect(getResponseMode(did, true)).toBe("direct_post");
     expect(getResponseMode(did, false)).toBe("direct_post");

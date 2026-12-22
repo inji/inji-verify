@@ -119,9 +119,10 @@ const DisplayActiveStep = () => {
 
   const clientId = getVpClientId(isSingleVc, selectedCredentials[0]?.clientIdPrefix);
   // Only the SDK instance for the current flow is rendered, so compute just that mode.
+  const requestsMdoc = dcqlQuery?.credentials?.some((c) => c.format === "mso_mdoc") ?? false;
   const responseMode = useMemo(
-    () => getResponseMode(clientId, flowType === "sameDevice", selectedWalletBaseUrl),
-    [clientId, flowType, selectedWalletBaseUrl]
+    () => getResponseMode(clientId, flowType === "sameDevice", selectedWalletBaseUrl, requestsMdoc),
+    [clientId, flowType, selectedWalletBaseUrl, requestsMdoc]
   );
   // Keeps the response encrypted when the SDK falls back from dc_api (no browser DC API support).
   const dcApiFallbackResponseMode = useMemo(

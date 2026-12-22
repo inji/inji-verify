@@ -62,7 +62,8 @@ public final class MdocDeviceResponse {
         }
         String version = requireText(root, Constants.KEY_VERSION, "DeviceResponse");
         CBORObject statusItem = root.get(Constants.KEY_STATUS);
-        if (statusItem == null || statusItem.getType() != CBORType.Integer || !statusItem.AsNumber().CanFitInInt64()
+        if (statusItem == null || statusItem.getType() != CBORType.Integer || !statusItem.isNumber()
+                || !statusItem.AsNumber().CanFitInInt64()
                 || statusItem.AsNumber().IsNegative()) {
             throw new MdocFormatException("DeviceResponse status must be an unsigned integer");
         }
@@ -136,7 +137,7 @@ public final class MdocDeviceResponse {
             for (CBORObject key : entry.getKeys()) {
                 CBORObject code = entry.get(key);
                 if (key.getType() != CBORType.TextString || code.getType() != CBORType.Integer
-                        || !code.AsNumber().CanFitInInt64()) {
+                        || !code.isNumber() || !code.AsNumber().CanFitInInt64()) {
                     throw new MdocFormatException("DeviceResponse documentErrors must map a docType to an error code");
                 }
                 errors.put(key.AsString(), code.AsNumber().ToInt64Checked());
@@ -345,7 +346,7 @@ public final class MdocDeviceResponse {
                 for (CBORObject elementKey : items.getKeys()) {
                     CBORObject code = items.get(elementKey);
                     if (elementKey.getType() != CBORType.TextString || code.getType() != CBORType.Integer
-                            || !code.AsNumber().CanFitInInt64()) {
+                            || !code.isNumber() || !code.AsNumber().CanFitInInt64()) {
                         throw new MdocFormatException(where + " errors must map a data element to an error code");
                     }
                     codes.put(elementKey.AsString(), code.AsNumber().ToInt64Checked());

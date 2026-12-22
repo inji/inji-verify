@@ -125,15 +125,26 @@ public final class MdocPresentationValidator {
 
     /**
      * Elements the query is checked against: issuer-signed ones, plus device-signed ones when holder
-     * binding is required (only then is the device signature over them verified).
+     * binding is required (only then is the device signature over them verified). An element may not
+     * be both issuer-signed and device-signed: the query would otherwise be checked against one value
+     * while the result shows the other.
      */
     private static Map<String, Map<String, CBORObject>> elementsOf(MdocDeviceResponse.Document document,
                                                                    boolean includeDeviceSigned) {
         Map<String, Map<String, CBORObject>> elements = new LinkedHashMap<>();
         document.getIssuerSignedElements().forEach((ns, items) -> elements.put(ns, new LinkedHashMap<>(items)));
         if (includeDeviceSigned) {
-            document.getDeviceSignedElements().forEach((ns, items) ->
-                    elements.computeIfAbsent(ns, k -> new LinkedHashMap<>()).putAll(items));
+            document.getDeviceSignedElements().forEach((ns, items) -> {
+                Map<String, CBORObject> target = elements.computeIfAbsent(ns, k -> new LinkedHashMap<>());
+                for (Map.Entry<String, CBORObject> item : items.entrySet()) {
+                    if (target.putIfAbsent(item.getKey(), item.getValue()) != null) {
+                        throw new VPRequestValidationException(ErrorCode.VP_TOKEN_CREDENTIAL_FORMAT_MISMATCH,
+                                ErrorCode.VP_TOKEN_CREDENTIAL_FORMAT_MISMATCH.getErrorMessage()
+                                        + " Data element is both issuer-signed and device-signed: ["
+                                        + sanitize(ns) + ", " + sanitize(item.getKey()) + "].");
+                    }
+                }
+            });
         }
         return elements;
     }
@@ -241,7 +252,7 @@ public final class MdocPresentationValidator {
             return f.nullNode();
         }
         if (value.isTagged()) {
-            if ((value.HasMostOuterTag(2) || value.HasMostOuterTag(3)) && value.getType() == CBORType.Integer) {
+            if ((value.HasMostOuterTag(2) || value.HasMostOuterTag(3)) && value.isNumber()) {
                 return f.numberNode(new BigInteger(value.AsNumber().toString()));
             }
             if (value.HasMostOuterTag(24) && value.UntagOne().getType() == CBORType.ByteString) {
