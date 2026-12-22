@@ -2,7 +2,7 @@ DirectPostJwtStatusAfterSubmission:
 
   Injiverify_DirectPostJwtStatusAfterSubmission_AfterModeMismatch_Active_Smoke:
       endPoint: /v1/verify/vp-request/{requestId}/status
-      description: "Reads the status of the fresh direct_post.jwt request created for this check (CreateForStatus_ModeMismatch, TC_65). No submission has been made for it, so expects HTTP 200 and status ACTIVE, the initial state of a direct_post.jwt request."
+      description: "Reads the status of the direct_post.jwt request created in TC_65 after the submission to the wrong endpoint in TC_37. Expects HTTP 200 and status ACTIVE."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_69
       role: noauth
       restMethod: get
@@ -17,7 +17,7 @@ DirectPostJwtStatusAfterSubmission:
 
   Injiverify_DirectPostJwtStatusAfterSubmission_AfterPlainModeMismatch_Active_Smoke:
       endPoint: /v1/verify/vp-request/{requestId}/status
-      description: "Reads the status of the fresh plain direct_post request created for this check (CreateForStatus_PlainMode, TC_66). Expects HTTP 200 and status ACTIVE, the initial state of a plain request."
+      description: "Reads the status of the plain direct_post request created in TC_66 after the submission to the wrong endpoint in TC_47. Expects HTTP 200 and status ACTIVE."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_70
       role: noauth
       restMethod: get
@@ -32,7 +32,7 @@ DirectPostJwtStatusAfterSubmission:
 
   Injiverify_DirectPostJwtStatusAfterSubmission_AfterNoModeMismatch_Active_Smoke:
       endPoint: /v1/verify/vp-request/{requestId}/status
-      description: "Reads the status of the fresh request created without a responseMode for this check (CreateForStatus_NoMode, TC_67). Expects HTTP 200 and status ACTIVE."
+      description: "Reads the status of the request created without a responseMode in TC_67 after the submission to the wrong endpoint in TC_48. Expects HTTP 200 and status ACTIVE."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_71
       role: noauth
       restMethod: get
@@ -47,7 +47,7 @@ DirectPostJwtStatusAfterSubmission:
 
   Injiverify_DirectPostJwtStatusAfterSubmission_AfterRejectedSubmissions_Active_Smoke:
       endPoint: /v1/verify/vp-request/{requestId}/status
-      description: "Reads the status of the fresh direct_post.jwt request created for this check (CreateForStatus_RejectedSubmissions, TC_68). Expects HTTP 200 and status ACTIVE."
+      description: "Reads the status of the direct_post.jwt request created in TC_68 after the incomplete wallet error in TC_51 was rejected. Expects HTTP 200 and status ACTIVE."
       uniqueIdentifier: TC_InjiVerify_DirectPostJwt_72
       role: noauth
       restMethod: get
@@ -58,4 +58,49 @@ DirectPostJwtStatusAfterSubmission:
       }'
       output: '{
       "status": "ACTIVE"
+      }'
+
+  Injiverify_DirectPostJwtStatusAfterSubmission_WalletError_Accepted:
+      endPoint: /v1/verify/vp-request/{requestId}/status
+      description: "After TC_35 accepts the wallet error, verify that the request status is VP_SUBMITTED."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_73
+      role: noauth
+      restMethod: get
+      inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
+      outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
+      input: '{
+      "requestId": "$ID:DirectPostJwtCreate_ForWalletError_Valid_Smoke_Sid_requestId$"
+      }'
+      output: '{
+      "status": "VP_SUBMITTED"
+      }'
+
+  Injiverify_DirectPostJwtStatusAfterSubmission_WalletError_NoDescription:
+      endPoint: /v1/verify/vp-request/{requestId}/status
+      description: "After TC_45 accepts a wallet error without error_description, verify that the request status is VP_SUBMITTED."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_74
+      role: noauth
+      restMethod: get
+      inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
+      outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
+      input: '{
+      "requestId": "$ID:DirectPostJwtCreate_ForWalletErrorNoDesc_Valid_Sid_requestId$"
+      }'
+      output: '{
+      "status": "VP_SUBMITTED"
+      }'
+
+  Injiverify_DirectPostJwtStatusAfterSubmission_WalletError_InvalidRequestCode:
+      endPoint: /v1/verify/vp-request/{requestId}/status
+      description: "After TC_46 accepts the wallet error invalid_request, verify that the request status is VP_SUBMITTED."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_75
+      role: noauth
+      restMethod: get
+      inputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatus
+      outputTemplate: injiverify/GetVpRequestStatus/GetVpRequestStatusResult
+      input: '{
+      "requestId": "$ID:DirectPostJwtCreate_ForWalletErrorInvalidRequest_Valid_Sid_requestId$"
+      }'
+      output: '{
+      "status": "VP_SUBMITTED"
       }'
