@@ -1,0 +1,437 @@
+DirectPostJwtCreate:
+  Injiverify_DirectPostJwtCreate_Did_Valid_Smoke_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a VP request with responseMode direct_post.jwt and a decentralized_identifier client id (the signed-request prefix this mode supports). Expects HTTP 201 and the generated requestId and transactionId are captured for the Authorization Request, status and submission tests."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_01
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_X509_Valid_Smoke_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a VP request with responseMode direct_post.jwt and an x509_san_dns client id (the second supported signed-request prefix). Expects HTTP 201 and captures the requestId for the Authorization Request and status tests."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_02
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "x509_san_dns:test.example.com",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_Did_Valid_Smoke_Sid:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Creates a VP session request (the endpoint the Verify UI uses for the QR code and deep link) with responseMode direct_post.jwt and a decentralized_identifier client id. Expects HTTP 201 and captures the requestId for the Authorization Request test."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_03
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_PlainMode_Valid_Smoke_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a VP request with the explicit responseMode direct_post (existing mode) and a DID client id. Expects HTTP 201. This request is the plain-mode comparison used by the Authorization Request regression test, the plain status test and the wallet-error mismatch test."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_04
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_ForMismatch_Valid_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request used only by the mode-mismatch test and the status-after-mismatch test, so no other test consumes it. Expects HTTP 201."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_05
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_ForWalletError_Valid_Smoke_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request used only by the wallet-error submission tests (accepted, then repeated). Expects HTTP 201."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_06
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_ForExpiry_Valid_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request that is left to expire. The expiry status test and the expiry submission test wait the configured expiry time and then check this request. Expects HTTP 201."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_07
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_NoMode_Valid_Smoke_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Backward compatibility. Creates a VP request with a DID client id and no responseMode field at all. Existing integrations do not send this field, so the request must still be accepted with HTTP 201 and default to the plain direct_post mode. The Authorization Request test of this request confirms the default."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_08
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "$REMOVE$",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_ResponseCodeRequired_Valid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request with responseCodeValidationRequired true and a DID client id. Expects HTTP 201, so the response code option is accepted together with the encrypted mode (DC API refuses it, direct_post.jwt is expected not to)."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_09
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_X509_Valid_Smoke_Sid:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Creates a VP session request with responseMode direct_post.jwt and an x509_san_dns client id on the endpoint the Verify UI uses. Expects HTTP 201 and captures the requestId for the session x509 Authorization Request test."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_10
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "x509_san_dns:test.example.com",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_PlainMode_Valid:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Regression check. Creates a VP session request with the explicit existing responseMode direct_post and a DID client id. Expects HTTP 201, so the plain session flow is unchanged by the new mode."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_11
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_NoMode_Valid:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Backward compatibility. Creates a VP session request with a DID client id and no responseMode field. Existing UI clients do not send it, so the request must still be accepted with HTTP 201 and default to the plain direct_post mode."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_12
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "$REMOVE$",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_PreRegistered_Neg:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Tries to create a direct_post.jwt request with a pre_registered client id. This mode needs a signed Authorization Request, which pre_registered cannot provide. Expects HTTP 400 with errorCode invalid_request and a message naming the rejected prefix and the supported prefixes. No request is created."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_13
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "injiverify.dev-int-inji.mosip.net/",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Response mode direct_post.jwt is not supported with client identifier prefix pre_registered. Supported: decentralized_identifier, x509_san_dns."
+      }'
+
+  Injiverify_DirectPostJwtCreate_RedirectUri_Neg:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Tries to create a direct_post.jwt request with a valid redirect_uri client id (the existing placeholder). redirect_uri produces an unsigned request, so it cannot carry the encryption parameters. Expects HTTP 400 with errorCode invalid_request and a message naming redirect_uri and the supported prefixes."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_14
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "$REDIRECT_URI_CLIENT_ID$",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Response mode direct_post.jwt is not supported with client identifier prefix redirect_uri. Supported: decentralized_identifier, x509_san_dns."
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_PreRegistered_Neg:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Same unsupported-prefix check on the session endpoint used by the UI. A direct_post.jwt session request with a pre_registered client id must be refused with HTTP 400, errorCode invalid_request and the prefix message, and no session or cookie is created."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_15
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "injiverify.dev-int-inji.mosip.net/",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Response mode direct_post.jwt is not supported with client identifier prefix pre_registered. Supported: decentralized_identifier, x509_san_dns."
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_RedirectUri_Neg:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Tries to create a direct_post.jwt session request with a valid redirect_uri client id. redirect_uri produces an unsigned request, so it cannot carry the encryption parameters. Expects HTTP 400 with errorCode invalid_request and a message naming redirect_uri and the supported prefixes."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_16
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "$REDIRECT_URI_CLIENT_ID$",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Response mode direct_post.jwt is not supported with client identifier prefix redirect_uri. Supported: decentralized_identifier, x509_san_dns."
+      }'
+
+  Injiverify_DirectPostJwtCreate_UnknownMode_Neg:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a request with an unknown responseMode value foo and a valid DID client id. Expects HTTP 400 with errorCode invalid_request and a message that names the value supplied and lists the supported modes (direct_post, direct_post.jwt, dc_api)."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_17
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "foo",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Unsupported response mode: foo. Supported: direct_post, direct_post.jwt, dc_api."
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_UnknownMode_Neg:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Creates a session request with an unknown responseMode value foo and a valid DID client id. Expects HTTP 400 with errorCode invalid_request and a message that names the value supplied and lists the supported modes."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_18
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "foo",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Unsupported response mode: foo. Supported: direct_post, direct_post.jwt, dc_api."
+      }'
+
+  Injiverify_DirectPostJwtCreate_UpperCaseMode_Neg:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a request with responseMode DIRECT_POST.JWT in upper case. Mode values are case sensitive, so it must be refused with HTTP 400, errorCode invalid_request and the unsupported-mode message echoing the value supplied."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_19
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "DIRECT_POST.JWT",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Unsupported response mode: DIRECT_POST.JWT. Supported: direct_post, direct_post.jwt, dc_api."
+      }'
+
+  Injiverify_DirectPostJwtCreate_Session_UpperCaseMode_Neg:
+      endPoint: /v1/verify/v2/vp-session-request
+      description: "Creates a session request with responseMode DIRECT_POST.JWT in upper case. Mode values are case sensitive, so it must be refused with HTTP 400, errorCode invalid_request and the unsupported-mode message echoing the value supplied."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_20
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "DIRECT_POST.JWT",
+      "responseCodeValidationRequired": true
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Unsupported response mode: DIRECT_POST.JWT. Supported: direct_post, direct_post.jwt, dc_api."
+      }'
+
+  Injiverify_DirectPostJwtCreate_TypoMode_Neg:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a request with the misspelt mode direct.post_jwt (the spelling used in the ticket title). It must be refused with HTTP 400, errorCode invalid_request and the unsupported-mode message echoing the value supplied."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_21
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct.post_jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Unsupported response mode: direct.post_jwt. Supported: direct_post, direct_post.jwt, dc_api."
+      }'
+
+  Injiverify_DirectPostJwtCreate_ForWalletErrorNoDesc_Valid_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request with a DID client id, used only by the wallet-error submission test that sends error without error_description (TC_45). Expects HTTP 201 and captures the requestId."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_22
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
+
+  Injiverify_DirectPostJwtCreate_ForWalletErrorInvalidRequest_Valid_Sid:
+      endPoint: /v1/verify/v2/vp-request
+      description: "Creates a direct_post.jwt request with a DID client id, used only by the wallet-error submission test that sends a different OAuth error code, invalid_request (TC_46). Expects HTTP 201 and captures the requestId."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_23
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtCreate
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "clientId": "decentralized_identifier:did:web:mosip.github.io:inji-mock-services:openid4vp-service:docs",
+      "nonce": "NkdHJkBIbdOdQaAjWm8gpA",
+      "responseMode": "direct_post.jwt",
+      "responseCodeValidationRequired": false
+      }'
+      output: '{
+      "responseCode": "201"
+      }'
