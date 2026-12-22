@@ -17,7 +17,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(description = "Represents the metadata of a credential in DCQL, including SD-JWT VC vct values and W3C VC expanded type values.")
+@Schema(description = "Represents the metadata of a credential in DCQL, including SD-JWT VC vct values, W3C VC expanded type values and the ISO mdoc doctype value.")
 public class CredentialMetaDto {
 
     /**
@@ -42,4 +42,18 @@ public class CredentialMetaDto {
             @NotEmpty(message = "DCQL_META_INVALID")
             List<@NotBlank(message = "DCQL_META_INVALID") String>
             > typeValues;
+
+    /**
+     * ISO mdoc (mso_mdoc): the doctype of the requested document (OpenID4VP 1.0 Appendix B.2.3).
+     * Required for mso_mdoc and not allowed with any other format.
+     */
+    @JsonProperty("doctype_value")
+    @SerializedName("doctype_value")
+    @Schema(description = "ISO mdoc doctype of the requested document, e.g. 'org.iso.18013.5.1.mDL'. Required when format is 'mso_mdoc'; not allowed with any other format.")
+    private String doctypeValue;
+
+    /** SD-JWT VC / W3C VC metadata, without an mdoc doctype. */
+    public CredentialMetaDto(List<String> vctValues, List<List<String>> typeValues) {
+        this(vctValues, typeValues, null);
+    }
 }

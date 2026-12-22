@@ -1508,13 +1508,15 @@ class VerifiablePresentationRequestServiceImplTest {
 
         var claims = SignedJWT.parse(service.getVPRequestJwt(requestId)).getJWTClaimsSet();
 
-        // Exactly what was sent before direct_post.jwt support: only vp_formats_supported, no null fields.
+        // Only vp_formats_supported, no null fields and no direct_post.jwt fields (jwks, enc values).
+        // mso_mdoc is advertised alongside the other formats (OpenID4VP 1.0 Appendix B.2.2).
         String algs = "[\"RS256\",\"ES256\",\"ES256K\",\"EdDSA\"]";
         String sdJwt = "{\"sd-jwt_alg_values\":" + algs + ",\"kb-jwt_alg_values\":" + algs + "}";
+        String msoMdoc = "{\"issuerauth_alg_values\":[-7],\"deviceauth_alg_values\":[-7,-9,-35,-51,-36,-52,-8,-19]}";
         assertEquals(
                 com.nimbusds.jose.util.JSONObjectUtils.parse("{\"vp_formats_supported\":{"
                         + "\"ldp_vc\":{\"proof_type\":[\"Ed25519Signature2018\",\"Ed25519Signature2020\",\"RsaSignature2018\"]},"
-                        + "\"vc+sd-jwt\":" + sdJwt + ",\"dc+sd-jwt\":" + sdJwt + "}}"),
+                        + "\"vc+sd-jwt\":" + sdJwt + ",\"dc+sd-jwt\":" + sdJwt + ",\"mso_mdoc\":" + msoMdoc + "}}"),
                 claims.getJSONObjectClaim("client_metadata"));
     }
 

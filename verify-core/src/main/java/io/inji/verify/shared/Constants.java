@@ -1,6 +1,7 @@
 package io.inji.verify.shared;
 
 import io.inji.verify.dto.client.LdpVc;
+import io.inji.verify.dto.client.MsoMdoc;
 import io.inji.verify.dto.client.VpFormatsSupported;
 import io.inji.verify.dto.client.SdJwt;
 
@@ -18,6 +19,25 @@ public final class Constants {
             "ES256",
             "ES256K",
             "EdDSA");
+
+    // COSE algorithm identifiers (RFC 9053 / RFC 9864).
+    public static final int COSE_ALG_ES256 = -7;
+    public static final int COSE_ALG_ES384 = -35;
+    public static final int COSE_ALG_ES512 = -36;
+    public static final int COSE_ALG_EDDSA = -8;
+    public static final int COSE_ALG_ESP256 = -9;
+    public static final int COSE_ALG_ESP384 = -51;
+    public static final int COSE_ALG_ESP512 = -52;
+    public static final int COSE_ALG_ED25519 = -19;
+
+    /** Issuer signature algorithms the mdoc credential verifier (vc-verifier) checks. */
+    private static final List<Integer> MDOC_ISSUERAUTH_ALG_VALUES = List.of(COSE_ALG_ES256);
+    /** Holder (DeviceSignature) algorithms checked by MdocDeviceAuthVerifier. deviceMac is not supported. */
+    public static final List<Integer> MDOC_DEVICEAUTH_ALG_VALUES = List.of(
+            COSE_ALG_ES256, COSE_ALG_ESP256,
+            COSE_ALG_ES384, COSE_ALG_ESP384,
+            COSE_ALG_ES512, COSE_ALG_ESP512,
+            COSE_ALG_EDDSA, COSE_ALG_ED25519);
 
     public static final int DEFAULT_EXPIRY = 300;
 
@@ -73,12 +93,14 @@ public final class Constants {
     )), new SdJwt(SD_JWT_SUPPORTED_ALGORITHMS,
             SD_JWT_SUPPORTED_ALGORITHMS), 
         new SdJwt(SD_JWT_SUPPORTED_ALGORITHMS,
-            SD_JWT_SUPPORTED_ALGORITHMS));
+            SD_JWT_SUPPORTED_ALGORITHMS),
+        new MsoMdoc(MDOC_ISSUERAUTH_ALG_VALUES, MDOC_DEVICEAUTH_ALG_VALUES));
 
     // Credential formats
     public static final String FORMAT_LDP_VC = "ldp_vc";
     public static final String FORMAT_DC_SD_JWT = "dc+sd-jwt";
     public static final String FORMAT_VC_SD_JWT = "vc+sd-jwt";
+    public static final String FORMAT_MSO_MDOC = "mso_mdoc";
 
     // LDP VC type values
     public static final String LDP_TYPE_VERIFIABLE_PRESENTATION = "VerifiablePresentation";
@@ -98,6 +120,19 @@ public final class Constants {
     public static final String KEY_DOCUMENTS = "documents";
     public static final String KEY_ELEMENT_IDENTIFIER = "elementIdentifier";
     public static final String KEY_ELEMENT_VALUE = "elementValue";
+    public static final String KEY_DOC_TYPE = "docType";
+    public static final String KEY_DEVICE_SIGNED = "deviceSigned";
+    public static final String KEY_DEVICE_AUTH = "deviceAuth";
+    public static final String KEY_DEVICE_SIGNATURE = "deviceSignature";
+    public static final String KEY_DEVICE_MAC = "deviceMac";
+    public static final String KEY_DEVICE_KEY_INFO = "deviceKeyInfo";
+    public static final String KEY_DEVICE_KEY = "deviceKey";
+    public static final String KEY_KEY_AUTHORIZATIONS = "keyAuthorizations";
+    public static final String KEY_DATA_ELEMENTS = "dataElements";
+    public static final String KEY_VERSION = "version";
+    public static final String KEY_STATUS = "status";
+    public static final String KEY_ERRORS = "errors";
+    public static final String KEY_DOCUMENT_ERRORS = "documentErrors";
 
     // STATUS PURPOSE
     public static final String STATUS_PURPOSE_REVOKED = "revocation";

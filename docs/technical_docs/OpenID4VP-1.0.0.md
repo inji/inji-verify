@@ -55,7 +55,7 @@ Each entry in `credentials` supports:
 | Field | Description |
 |---|---|
 | `id` | Unique identifier for this credential query (alphanumeric, `_`, `-`) |
-| `format` | VC format: `ldp_vc`, `dc+sd-jwt`, `vc+sd-jwt`, etc. |
+| `format` | VC format: `ldp_vc`, `dc+sd-jwt`, `vc+sd-jwt` or `mso_mdoc` (ISO mdoc / mDL, see [VC_Format_ISO_MSO_MDOC.md](./VC_Format_ISO_MSO_MDOC.md#openid4vp-presentation)) |
 | `meta` | Format-specific type constraints (see below) |
 | `claims` | List of specific claim paths to request from the credential |
 | `claim_sets` | Alternative sets of claims — wallet must satisfy at least one set |
@@ -70,6 +70,7 @@ This field controls whether the wallet is required to prove it holds the private
 |---|---|---|
 | `ldp_vc` | Wallet must submit a **VerifiablePresentation** wrapping the VC, with a valid Linked Data Proof signed by the holder's key. | Wallet submits a bare **VerifiableCredential** — no VP wrapper or proof required. |
 | `dc+sd-jwt` / `vc+sd-jwt` | SD-JWT must include a `cnf` claim and a **KB-JWT**. The KB-JWT `aud` must match the expected audience (`clientId` for `direct_post`, `origin:…` for `dc_api`) and `nonce` must match the auth request nonce. | No KB-JWT required. The SD-JWT is accepted without key binding. |
+| `mso_mdoc` | Each document must carry a `deviceSigned.deviceAuth.deviceSignature` (`deviceMac` is refused), verified with the MSO `deviceKey` over a `SessionTranscript` built from this request's recorded `client_id`, `nonce`, encryption-key thumbprint and `response_uri`. Reported in `holderProofCheck`. | `deviceSigned` is ignored and `holderProofCheck` is absent. |
 
 Set `require_cryptographic_holder_binding: false` only when issuing or verifying credentials that do not support key binding (e.g. bearer credentials with no `cnf` claim).
 
@@ -79,6 +80,7 @@ Set `require_cryptographic_holder_binding: false` only when issuing or verifying
 |---|---|---|
 | `type_values` | `ldp_vc` | Array of required `type` arrays. Each inner array is an AND condition; outer array is OR. |
 | `vct_values` | `dc+sd-jwt`, `vc+sd-jwt` | Array of acceptable `vct` (Verifiable Credential Type) strings. |
+| `doctype_value` | `mso_mdoc` | Required. The ISO mdoc `docType`, e.g. `org.iso.18013.5.1.mDL`. `mso_mdoc` claim paths are exactly `[namespace, element]`, and the request must use `direct_post.jwt` with an `x509_san_dns` or `decentralized_identifier` client. |
 
 ### `credential_sets`
 
@@ -393,7 +395,7 @@ The submitted `vp_token` is validated against the DCQL query declared in the VP 
 
 - No unknown credential IDs — every key in `vp_token` must correspond to a declared credential `id`
 - All declared credential IDs must be present, unless `credential_sets` is used — in that case every required credential set must have at least one option fully satisfied
-- Each submitted credential must match its declared `format` — `ldp_vc` must be a JSON object VP or VC; SD-JWT must be a textual SD-JWT string
+- Each submitted credential must match its declared `format` — `ldp_vc` must be a JSON object VP or VC; SD-JWT must be a textual SD-JWT string; `mso_mdoc` must be a base64url `DeviceResponse` with `status` 0 (its documents are counted for `multiple`, and checked for `doctype_value`, requested and unrequested elements; see [VC_Format_ISO_MSO_MDOC.md](./VC_Format_ISO_MSO_MDOC.md#response))
 - If `multiple=false` (default), each credential array must contain exactly one element
 - `type_values` (`ldp_vc`): at least one inner type array must be fully present in the credential's `type` field (OR-of-ANDs). When holder binding is required, this check applies to each inner VC inside the VP
 - `vct_values` (SD-JWT): the `vct` claim must be present and exactly match one of the declared values

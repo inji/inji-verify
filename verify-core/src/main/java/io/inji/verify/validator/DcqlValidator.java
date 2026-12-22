@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.inji.verify.dto.dcql.*;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.VPRequestValidationException;
+import io.inji.verify.mdoc.MdocPresentationValidator;
 import io.inji.verify.shared.Constants;
 import io.inji.verify.utils.Utils;
 import org.springframework.stereotype.Component;
@@ -33,7 +34,8 @@ public class DcqlValidator {
     private static final Set<String> SUPPORTED_FORMATS = Set.of(
             Constants.FORMAT_DC_SD_JWT,
             Constants.FORMAT_VC_SD_JWT,
-            Constants.FORMAT_LDP_VC
+            Constants.FORMAT_LDP_VC,
+            Constants.FORMAT_MSO_MDOC
     );
 
     private static boolean isSdJwtFormat(String format) {
@@ -159,7 +161,11 @@ public class DcqlValidator {
             return;
         }
         Set<List<Object>> seenPaths = new HashSet<>();
+        boolean isMdoc = Constants.FORMAT_MSO_MDOC.equals(credential.getFormat());
         for (ClaimQueryDto claim : credential.getClaims()) {
+            if (isMdoc) {
+                validateMdocClaimPath(claim.getPath());
+            }
             for (Object element : claim.getPath()) {
                 if (element == null) continue; // null is valid (wildcard)
                 if (element instanceof String) {
@@ -188,6 +194,20 @@ public class DcqlValidator {
         }
     }
 
+    /**
+     * OpenID4VP 1.0 Section 7.2: a claims path pointer into an mdoc is exactly
+     * {@code [namespace, data element identifier]}, both non-blank strings. No wildcard, no index
+     * and no addressing into a structured value.
+     */
+    private static void validateMdocClaimPath(List<Object> path) {
+        boolean valid = path != null && path.size() == 2
+                && path.stream().allMatch(e -> e instanceof String str && !str.isBlank());
+        if (!valid) {
+            throw new VPRequestValidationException(ErrorCode.DCQL_CLAIM_PATH_INVALID,
+                    "Invalid claim path: " + path + ". An mso_mdoc claim path must be exactly [namespace, element identifier].");
+        }
+    }
+
     private static void validateSupportedFormat(CredentialQueryDto credential) {
         if (!SUPPORTED_FORMATS.contains(credential.getFormat())) {
             throw new VPRequestValidationException(ErrorCode.DCQL_CREDENTIAL_FORMAT_INVALID);
@@ -200,16 +220,26 @@ public class DcqlValidator {
         switch (credential.getFormat()) {
             case Constants.FORMAT_DC_SD_JWT:
             case Constants.FORMAT_VC_SD_JWT:
-                if (meta.getTypeValues() != null) {
+                if (meta.getTypeValues() != null || meta.getDoctypeValue() != null) {
                     throw new VPRequestValidationException(
                             ErrorCode.DCQL_META_NOT_MATCHING_FORMAT);
                 }
                 break;
 
             case Constants.FORMAT_LDP_VC:
-                if (meta.getVctValues() != null) {
+                if (meta.getVctValues() != null || meta.getDoctypeValue() != null) {
                     throw new VPRequestValidationException(
                             ErrorCode.DCQL_META_NOT_MATCHING_FORMAT);
+                }
+                break;
+
+            case Constants.FORMAT_MSO_MDOC:
+                if (meta.getVctValues() != null || meta.getTypeValues() != null) {
+                    throw new VPRequestValidationException(
+                            ErrorCode.DCQL_META_NOT_MATCHING_FORMAT);
+                }
+                if (meta.getDoctypeValue() == null || meta.getDoctypeValue().isBlank()) {
+                    throw new VPRequestValidationException(ErrorCode.DCQL_META_DOCTYPE_REQUIRED);
                 }
                 break;
         }
@@ -362,6 +392,7 @@ public class DcqlValidator {
      *      - path is resolved at the top level of the disclosed claims (no credentialSubject wrapper).
      *      - value matching uses the same type-exact rules as H.
      *      - when claim_sets is present, at least one option must be fully satisfied (OR-of-ANDs).
+     * J: each mso_mdoc element must be a base64url DeviceResponse (see {@link MdocPresentationValidator}).
      */
     public void validateVpTokenAgainstDcql(DCQLQueryDto dcqlQuery, JsonNode vpTokenNode) {
         Map<String, CredentialQueryDto> dcqlCredentialQueries = dcqlQuery.getCredentials().stream()
@@ -380,10 +411,15 @@ public class DcqlValidator {
             }
             JsonNode submittedCredentials = vpTokenNode.get(credentialId);
             try {
+                boolean holderBindingRequired = isHolderBindingRequired(matchingQuery);
+                if (Constants.FORMAT_MSO_MDOC.equals(matchingQuery.getFormat())) {
+                    // J: one DeviceResponse per entry, documents counted across entries for
+                    // multiple; doctype, holder-binding structure and claims per document.
+                    MdocPresentationValidator.validate(matchingQuery, submittedCredentials, holderBindingRequired);
+                    continue;
+                }
                 validateCredentialFormat(matchingQuery, submittedCredentials);
                 validateMultipleConstraint(matchingQuery, submittedCredentials);
-
-                boolean holderBindingRequired = isHolderBindingRequired(matchingQuery);
 
                 validateHolderBinding(matchingQuery, submittedCredentials, holderBindingRequired);
                 validateTypeValues(matchingQuery, submittedCredentials, holderBindingRequired);

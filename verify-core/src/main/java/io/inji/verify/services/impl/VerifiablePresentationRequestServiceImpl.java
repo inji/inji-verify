@@ -20,6 +20,9 @@ import io.inji.verify.dto.authorizationrequest.VPRequestCreateDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestResponseDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.dto.client.ClientMetadataDto;
+import io.inji.verify.dto.dcql.ClaimQueryDto;
+import io.inji.verify.dto.dcql.CredentialQueryDto;
+import io.inji.verify.dto.dcql.DCQLQueryDto;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.enums.VPRequestStatus;
 import io.inji.verify.exception.JWTCreationException;
@@ -155,6 +158,8 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
         // dc_api: the wallet must be able to authenticate the verifier through a signed request.
         // direct_post.jwt: the public encryption key goes in client_metadata of the signed Request
         // Object; an unsigned request could have that key swapped by an attacker.
+        validateMdocRequirements(vpRequestCreate.getDcqlQuery(), vpRequestCreate.getClientId(), isDirectPostJwt);
+        applyIntentToRetain(vpRequestCreate.getDcqlQuery());
         if (isDcApi) {
             requireSignedClientId(vpRequestCreate.getClientId(), responseMode, ErrorCode.DC_API_REQUIRES_SIGNED_CLIENT_ID);
         } else if (isDirectPostJwt) {
@@ -214,6 +219,49 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
             return new VPRequestResponseDto(transactionId, requestId, null, expiresAt, requestUri, isDcApi ? responseUri : null);
         }
         return new VPRequestResponseDto(transactionId, requestId, authorizationRequestResponseDto, expiresAt, null, null);
+    }
+
+    private static boolean requestsMdoc(DCQLQueryDto dcqlQuery) {
+        return dcqlQuery != null && dcqlQuery.getCredentials() != null && dcqlQuery.getCredentials().stream()
+                .anyMatch(cq -> Constants.FORMAT_MSO_MDOC.equals(cq.getFormat()));
+    }
+
+    /**
+     * An mso_mdoc request needs a cryptographically identified client (its holder proof is bound to
+     * the client_id) and an encrypted response (the encryption key's thumbprint is part of the
+     * session transcript). Anything else, redirect_uri and dc_api included, is refused by name.
+     */
+    private static void validateMdocRequirements(DCQLQueryDto dcqlQuery, String clientId, boolean isDirectPostJwt) {
+        if (!requestsMdoc(dcqlQuery)) {
+            return;
+        }
+        if (!isSignedRequestScheme(clientId)) {
+            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_SIGNED_CLIENT_ID,
+                    ErrorCode.MDOC_REQUIRES_SIGNED_CLIENT_ID.getErrorMessage() + " Client identifier prefix: "
+                            + sanitizeForMessage(getClientIdPrefix(clientId)) + ".");
+        }
+        if (!isDirectPostJwt) {
+            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_ENCRYPTED_RESPONSE);
+        }
+    }
+
+    /**
+     * intent_to_retain is set by the service, not the caller: true on every mso_mdoc claim, and
+     * removed from claims of other formats, for which it is not defined.
+     */
+    private static void applyIntentToRetain(DCQLQueryDto dcqlQuery) {
+        if (dcqlQuery == null || dcqlQuery.getCredentials() == null) {
+            return;
+        }
+        for (CredentialQueryDto credential : dcqlQuery.getCredentials()) {
+            if (credential.getClaims() == null) {
+                continue;
+            }
+            boolean isMdoc = Constants.FORMAT_MSO_MDOC.equals(credential.getFormat());
+            for (ClaimQueryDto claim : credential.getClaims()) {
+                claim.setIntentToRetain(isMdoc ? Boolean.TRUE : null);
+            }
+        }
     }
 
     private static boolean isSignedRequestScheme(String clientId) {
