@@ -17,7 +17,8 @@ public final class Constants {
             "RS256",
             "ES256",
             "ES256K",
-            "EdDSA");
+            "EdDSA",
+            "PS256");
 
     public static final int DEFAULT_EXPIRY = 300;
 
@@ -63,31 +64,30 @@ public final class Constants {
     // Method's wallet_metadata, which we don't implement). Not configurable — this is a spec-fixed
     // constant, not deployment-specific data.
     public static final String AUD_SELF_ISSUED = "https://self-issued.me/v2";
-    public static final String RSA_SIGNATURE_2018 = "RsaSignature2018";
-    public static final String ED25519_SIGNATURE_2018 = "Ed25519Signature2018";
-    public static final String ED25519_SIGNATURE_2020 = "Ed25519Signature2020";
-    public static final String ECDSA_SECP256K1_SIGNATURE_2019 = "EcdsaSecp256k1Signature2019";
-    public static final String ECDSA_SECP256R1_SIGNATURE_2019 = "EcdsaSecp256r1Signature2019";
-    public static final String JSON_WEB_SIGNATURE_2020 = "JsonWebSignature2020";
-    public static final String DATA_INTEGRITY_PROOF = "DataIntegrityProof";
 
-    public static final String EDDSA_RDFC_2022 = "eddsa-rdfc-2022";
-    public static final String ECDSA_RDFC_2019 = "ecdsa-rdfc-2019";
+    private static final List<String> LDP_VC_SUPPORTED_PROOF_TYPES = Arrays.asList(
+            "Ed25519Signature2018",
+            "Ed25519Signature2020",
+            "RsaSignature2018",
+            "EcdsaSecp256k1Signature2019",
+            "EcdsaSecp256r1Signature2019",
+            "JsonWebSignature2020",
+            "DataIntegrityProof"
+    );
 
-    public static final VpFormatsSupported VP_FORMATS_SUPPORTED = new VpFormatsSupported(new LdpVc(Arrays.asList(
-            ED25519_SIGNATURE_2018,
-            ED25519_SIGNATURE_2020,
-            RSA_SIGNATURE_2018,
-            ECDSA_SECP256K1_SIGNATURE_2019,
-            ECDSA_SECP256R1_SIGNATURE_2019,
-            JSON_WEB_SIGNATURE_2020,
-            DATA_INTEGRITY_PROOF
-    ),Arrays.asList(
-            EDDSA_RDFC_2022,
-            ECDSA_RDFC_2019
-    )), null, // vc+sd-jwt is not defined by OpenID4VP 1.0, so it is not advertised
-        new SdJwt(SD_JWT_SUPPORTED_ALGORITHMS,
-            SD_JWT_SUPPORTED_ALGORITHMS));
+    private static final List<String> LDP_VC_SUPPORTED_CRYPTOSUITES = Arrays.asList(
+            "eddsa-rdfc-2022",
+            "ecdsa-rdfc-2019"
+    );
+
+    public static final VpFormatsSupported VP_FORMATS_SUPPORTED = new VpFormatsSupported(
+        new LdpVc(
+                LDP_VC_SUPPORTED_PROOF_TYPES,
+                LDP_VC_SUPPORTED_CRYPTOSUITES),
+        new SdJwt(
+                SD_JWT_SUPPORTED_ALGORITHMS,
+                SD_JWT_SUPPORTED_ALGORITHMS)
+        );
 
     // Credential formats
     public static final String FORMAT_LDP_VC = "ldp_vc";

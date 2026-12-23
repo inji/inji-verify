@@ -1,6 +1,7 @@
 package io.inji.verify.shared;
 
 import io.inji.verify.dto.client.LdpVc;
+import io.inji.verify.dto.client.SdJwt;
 import io.inji.verify.dto.client.VpFormatsSupported;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,14 +46,6 @@ public class ConstantsTest {
     }
 
     @Test
-    @DisplayName("Verify signature constants")
-    void testSignatureTypeConstants() {
-        assertEquals("RsaSignature2018", Constants.RSA_SIGNATURE_2018);
-        assertEquals("Ed25519Signature2018", Constants.ED25519_SIGNATURE_2018);
-        assertEquals("Ed25519Signature2020", Constants.ED25519_SIGNATURE_2020);
-    }
-
-    @Test
     @DisplayName("Verify JSON key constants")
     void testJsonKeyConstants() {
         assertEquals("proof", Constants.KEY_PROOF);
@@ -72,7 +65,7 @@ public class ConstantsTest {
         LdpVc ldpVc = Constants.VP_FORMATS_SUPPORTED.getLdpVc();
         assertNotNull(ldpVc);
 
-        List<String> proofTypes = ldpVc.getProofType();
+        List<String> proofTypes = ldpVc.getProofTypeValues();
         assertNotNull(proofTypes);
         assertEquals(7, proofTypes.size());
 
@@ -92,16 +85,19 @@ public class ConstantsTest {
         assertNotNull(cryptoSuites);
         assertEquals(2, cryptoSuites.size());
         assertEquals(Arrays.asList("eddsa-rdfc-2022", "ecdsa-rdfc-2019"), cryptoSuites);
-        assertTrue(cryptoSuites.contains(Constants.EDDSA_RDFC_2022));
-        assertTrue(cryptoSuites.contains(Constants.ECDSA_RDFC_2019));
+        assertTrue(cryptoSuites.contains("eddsa-rdfc-2022"));
+        assertTrue(cryptoSuites.contains("ecdsa-rdfc-2019"));
 
-        assertNull(Constants.VP_FORMATS_SUPPORTED.getSdJwt());
-        assertNotNull(Constants.VP_FORMATS_SUPPORTED.getDcSdJwt());
+        SdJwt sdJwt = Constants.VP_FORMATS_SUPPORTED.getDcSdJwt();
+        assertNotNull(sdJwt);
+        List<String> expectedSdJwtAlgs = Arrays.asList("RS256", "ES256", "ES256K", "EdDSA", "PS256");
+        assertEquals(expectedSdJwtAlgs, sdJwt.getSdAlgValues());
+        assertEquals(expectedSdJwtAlgs, sdJwt.getKbAlgValues());
 
-        assertTrue(proofTypes.contains(Constants.ED25519_SIGNATURE_2018));
-        assertTrue(proofTypes.contains(Constants.ED25519_SIGNATURE_2020));
-        assertTrue(proofTypes.contains(Constants.RSA_SIGNATURE_2018));
-        assertTrue(proofTypes.contains(Constants.DATA_INTEGRITY_PROOF));
+        assertTrue(proofTypes.contains("Ed25519Signature2018"));
+        assertTrue(proofTypes.contains("Ed25519Signature2020"));
+        assertTrue(proofTypes.contains("RsaSignature2018"));
+        assertTrue(proofTypes.contains("DataIntegrityProof"));
     }
 
     @Test

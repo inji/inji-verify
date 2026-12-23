@@ -2217,8 +2217,8 @@ components:
               - eddsa-rdfc-2022
               - ecdsa-rdfc-2019
           dc+sd-jwt:
-            sd-jwt_alg_values: [RS256, ES256, ES256K, EdDSA]
-            kb-jwt_alg_values: [RS256, ES256, ES256K, EdDSA]
+            sd-jwt_alg_values: [RS256, ES256, ES256K, EdDSA, PS256]
+            kb-jwt_alg_values: [RS256, ES256, ES256K, EdDSA, PS256]
     VPRequestStatus:
       type: object
       description: Status of a VP request transaction.

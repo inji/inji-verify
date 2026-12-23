@@ -455,6 +455,68 @@ describe("OpenID4VPVerification UI Tests", () => {
     });
   });
 
+  it("should include the full client_metadata in the QR for the redirect_uri client_id flow", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        status: 201,
+        json: async () => ({
+          transactionId: "txn-redirect",
+          requestId: "req-redirect",
+          authorizationDetails: authorizationDetails(),
+        }),
+      })
+      .mockResolvedValue({
+        status: 200,
+        json: async () => ({ status: "PENDING" }),
+      }) as jest.Mock;
+
+    render(
+      <OpenID4VPVerification
+        verifyServiceUrl="https://example.com"
+        clientId="redirect_uri:https://example.com/response"
+        protocol="testopenid4vp://"
+        dcqlQuery={dcqlQuery}
+        isSameDeviceFlowEnabled={false}
+        onVPProcessed={onVPProcessed}
+        onQrCodeExpired={jest.fn()}
+        onError={jest.fn()}
+        triggerElement={<button>Verify</button>}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+    const qrValue = await waitFor(() => {
+      const value = screen.getByTestId("ovp-qr").getAttribute("data-qr");
+      expect(value).toBeTruthy();
+      return value as string;
+    });
+
+    const params = new URLSearchParams(qrValue.split("?")[1]);
+    expect(params.get("client_id")).toBe("redirect_uri:https://example.com/response");
+    expect(JSON.parse(params.get("client_metadata") as string)).toEqual({
+      vp_formats_supported: {
+        ldp_vc: {
+          proof_type_values: [
+            "Ed25519Signature2018",
+            "Ed25519Signature2020",
+            "RsaSignature2018",
+            "EcdsaSecp256k1Signature2019",
+            "EcdsaSecp256r1Signature2019",
+            "JsonWebSignature2020",
+            "DataIntegrityProof",
+          ],
+          cryptosuite_values: ["eddsa-rdfc-2022", "ecdsa-rdfc-2019"],
+        },
+        "dc+sd-jwt": {
+          "sd-jwt_alg_values": ["RS256", "ES256", "ES256K", "EdDSA", "PS256"],
+          "kb-jwt_alg_values": ["RS256", "ES256", "ES256K", "EdDSA", "PS256"],
+        },
+      },
+    });
+  });
+
   describe("cross-device QR", () => {
     const didClientId = "decentralized_identifier:did:web:example.com";
     const originalUserAgent = navigator.userAgent;

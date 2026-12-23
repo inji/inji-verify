@@ -16,12 +16,12 @@ public class VpFormatsTest {
         List<String> cryptoSuites = Arrays.asList("eddsa-rdfc-2022", "ecdsa-rdfc-2019");
         LdpVc ldpVc = new LdpVc(proofTypes, cryptoSuites);
 
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc,null,null);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc, null);
 
         assertNotNull(vpFormatsSupported.getLdpVc(), "The LdpVp object should not be null.");
         assertEquals(ldpVc, vpFormatsSupported.getLdpVc(), "The LdpVp object should match the one set in the constructor.");
 
-        List<String> retrievedProofTypes = vpFormatsSupported.getLdpVc().getProofType();
+        List<String> retrievedProofTypes = vpFormatsSupported.getLdpVc().getProofTypeValues();
         assertNotNull(retrievedProofTypes, "The proofType list should not be null.");
         assertEquals(2, retrievedProofTypes.size(), "The proofType list should contain 2 elements.");
         assertTrue(retrievedProofTypes.contains("LdProof"), "The proofType list should contain 'LdProof'.");
@@ -34,7 +34,7 @@ public class VpFormatsTest {
 
     @Test
     public void testVpFormats_WithNullLdpVp() {
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null,null,null);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null, null);
 
         assertNull(vpFormatsSupported.getLdpVc(), "The LdpVp object should be null when initialized with null.");
     }
@@ -45,12 +45,12 @@ public class VpFormatsTest {
         List<String> cryptoSuites = Arrays.asList();
         LdpVc ldpVc = new LdpVc(proofTypes, cryptoSuites);
 
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc,null,null);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc, null);
 
         assertNotNull(vpFormatsSupported.getLdpVc(), "The LdpVp object should not be null.");
         assertEquals(ldpVc, vpFormatsSupported.getLdpVc(), "The LdpVp object should match the one set in the constructor.");
 
-        List<String> retrievedProofTypes = vpFormatsSupported.getLdpVc().getProofType();
+        List<String> retrievedProofTypes = vpFormatsSupported.getLdpVc().getProofTypeValues();
         assertNotNull(retrievedProofTypes, "The proofType list should not be null.");
         assertTrue(retrievedProofTypes.isEmpty(), "The proofType list should be empty.");
 
@@ -65,9 +65,11 @@ public class VpFormatsTest {
 
         SdJwt sdJwt = new SdJwt(algs, proofTypes);
 
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null, sdJwt, null);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null, sdJwt);
 
-        assertNotNull(vpFormatsSupported.getSdJwt(), "The SdJwt object should not be null.");
-        assertEquals(sdJwt, vpFormatsSupported.getSdJwt(), "The SdJwt object should match the one set in the constructor.");
+        assertNotNull(vpFormatsSupported.getDcSdJwt(), "The SdJwt object should not be null.");
+        assertEquals(sdJwt, vpFormatsSupported.getDcSdJwt(), "The SdJwt object should match the one set in the constructor.");
+                assertEquals(algs, vpFormatsSupported.getDcSdJwt().getSdAlgValues(), "The sd-jwt_alg_values should match the one set in the constructor.");
+                assertEquals(proofTypes, vpFormatsSupported.getDcSdJwt().getKbAlgValues(), "The kb-jwt_alg_values should match the one set in the constructor.");
     }
 }

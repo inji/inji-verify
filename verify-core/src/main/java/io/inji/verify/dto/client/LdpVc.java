@@ -12,7 +12,7 @@ import java.util.List;
 public class LdpVc {
     @JsonProperty("proof_type_values")
     @SerializedName("proof_type_values")
-    private List<String> proofType;
+    private List<String> proofTypeValues;
 
     @JsonProperty("cryptosuite_values")
     @SerializedName("cryptosuite_values")

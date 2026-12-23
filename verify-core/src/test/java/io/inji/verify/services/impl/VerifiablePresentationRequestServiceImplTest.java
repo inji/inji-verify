@@ -1497,7 +1497,7 @@ class VerifiablePresentationRequestServiceImplTest {
     }
 
     @Test
-    void getVPRequestJwt_DirectPost_ClientMetadataUnchanged() throws Exception {
+    void getVPRequestJwt_DirectPost_ClientMetadataHasOnlyVpFormatsSupported() throws Exception {
         String requestId = "reqDirectPostClientMetadata";
         AuthorizationRequestResponseDto authzDto = new AuthorizationRequestResponseDto(DID_CLIENT_ID,
                 DcqlTestFixtures.minimalDcqlDto(), null, "nonce", "https://resp.example/post", false, false,
@@ -1508,8 +1508,8 @@ class VerifiablePresentationRequestServiceImplTest {
 
         var claims = SignedJWT.parse(service.getVPRequestJwt(requestId)).getJWTClaimsSet();
 
-        // Exactly what was sent before direct_post.jwt support: only vp_formats_supported, no null fields.
-        String algs = "[\"RS256\",\"ES256\",\"ES256K\",\"EdDSA\"]";
+        // direct_post advertises only vp_formats_supported (ldp_vc and dc+sd-jwt, including PS256), with no null fields.
+        String algs = "[\"RS256\",\"ES256\",\"ES256K\",\"EdDSA\",\"PS256\"]";
         String sdJwt = "{\"sd-jwt_alg_values\":" + algs + ",\"kb-jwt_alg_values\":" + algs + "}";
         assertEquals(
                 com.nimbusds.jose.util.JSONObjectUtils.parse("{\"vp_formats_supported\":{"
