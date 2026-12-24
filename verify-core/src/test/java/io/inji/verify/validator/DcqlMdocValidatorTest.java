@@ -70,15 +70,29 @@ class DcqlMdocValidatorTest {
                     assertThrows(VPRequestValidationException.class, () -> validator.validate(q)).getErrorCode());
         }
 
-        @Test
-        void mdocQuery_withAnotherFormatsMetadata_isAMetadataMismatch() throws Exception {
-            DCQLQueryDto q = query("{\"credentials\":[{\"id\":\"mdl\",\"format\":\"mso_mdoc\",\"meta\":{\"doctype_value\":\"x\",\"vct_values\":[\"y\"]}}]}");
+        @ParameterizedTest
+        @ValueSource(strings = {"\"vct_values\":[\"y\"]", "\"type_values\":[[\"y\"]]"})
+        void mdocQuery_withAnotherFormatsMetadata_isAMetadataMismatch(String otherMeta) throws Exception {
+            DCQLQueryDto q = query("{\"credentials\":[{\"id\":\"mdl\",\"format\":\"mso_mdoc\",\"meta\":{\"doctype_value\":\"x\"," + otherMeta + "}}]}");
             assertEquals(ErrorCode.DCQL_META_NOT_MATCHING_FORMAT,
                     assertThrows(VPRequestValidationException.class, () -> validator.validate(q)).getErrorCode());
         }
 
+        @Test
+        void mdocQuery_withHolderBindingWaived_isRefused() throws Exception {
+            DCQLQueryDto q = query(mdlQuery("[" + claim("family_name") + "]", "\"require_cryptographic_holder_binding\":false"));
+            VPRequestValidationException e = assertThrows(VPRequestValidationException.class, () -> validator.validate(q));
+            assertEquals(ErrorCode.MDOC_REQUIRES_HOLDER_BINDING, e.getErrorCode());
+        }
+
+        @Test
+        void mdocQuery_withHolderBindingRequiredExplicitly_isAccepted() throws Exception {
+            DCQLQueryDto q = query(mdlQuery("[" + claim("family_name") + "]", "\"require_cryptographic_holder_binding\":true"));
+            assertDoesNotThrow(() -> validator.validate(q));
+        }
+
         @ParameterizedTest
-        @ValueSource(strings = {"dc+sd-jwt", "ldp_vc"})
+        @ValueSource(strings = {"dc+sd-jwt", "vc+sd-jwt", "ldp_vc"})
         void doctypeOnAnotherFormat_isAMetadataMismatch(String format) throws Exception {
             DCQLQueryDto q = query("{\"credentials\":[{\"id\":\"c\",\"format\":\"" + format + "\",\"meta\":{\"doctype_value\":\"" + MDL_DOCTYPE + "\"}}]}");
             assertEquals(ErrorCode.DCQL_META_NOT_MATCHING_FORMAT,
@@ -97,6 +111,15 @@ class DcqlMdocValidatorTest {
             VPRequestValidationException e = assertThrows(VPRequestValidationException.class, () -> validator.validate(q));
             assertEquals(ErrorCode.DCQL_CLAIM_PATH_INVALID, e.getErrorCode());
             assertTrue(e.getMessage().startsWith("Invalid claim path:"));
+        }
+
+        @Test
+        void mdocClaimPath_inTheError_isOnOneLineAndCapped() throws Exception {
+            String longElement = "line1\\nline2" + "x".repeat(500);
+            DCQLQueryDto q = query(mdlQuery("[{\"path\":[\"" + MDL_NAMESPACE + "\",\"" + longElement + "\",\"extra\"]}]", null));
+            String message = assertThrows(VPRequestValidationException.class, () -> validator.validate(q)).getMessage();
+            assertFalse(message.contains("\n"));
+            assertFalse(message.contains("xxxxxxxxxx"), "the caller's path is capped, not echoed in full");
         }
     }
 }

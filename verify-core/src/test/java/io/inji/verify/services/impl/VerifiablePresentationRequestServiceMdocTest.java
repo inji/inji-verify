@@ -17,6 +17,7 @@ import io.inji.verify.repository.AuthorizationRequestCreateResponseRepository;
 import io.inji.verify.repository.VPSubmissionRepository;
 import io.inji.verify.services.KeyManagementService;
 import io.inji.verify.shared.Constants;
+import io.inji.verify.testsupport.TestCertUtil;
 import io.inji.verify.validator.DcqlValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
+import java.security.KeyPairGenerator;
+import java.security.cert.X509Certificate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,12 +35,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** Request creation for mso_mdoc: direct_post.jwt with a signed client, holder binding, intent_to_retain, client metadata. */
+/** Request creation for mso_mdoc: direct_post.jwt with a signed (DID or x509_san_dns) client, holder binding, intent_to_retain, client metadata. */
 class VerifiablePresentationRequestServiceMdocTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String TEST_WRAPPING_KEY = "VU38wtjQqpoYu4I4C/Uy9fcLcJmlpiNm6kgE9dRZRR0=";
     private static final String DID_CLIENT_ID = "decentralized_identifier:did:web:verify.example.com";
+    // Matches service.x509SanDnsHost's default.
+    private static final String X509_CLIENT_ID = "x509_san_dns:test.example.com";
 
     private AuthorizationRequestCreateResponseRepository repository;
     private KeyManagementService<OctetKeyPair> keyManagementService;
@@ -139,6 +144,20 @@ class VerifiablePresentationRequestServiceMdocTest {
         assertEquals(DID_CLIENT_ID, saved.getAuthorizationDetails().getClientId());
         assertNotNull(saved.getAuthorizationDetails().getNonce());
         assertNotNull(saved.getAuthorizationDetails().getResponseUri());
+    }
+
+    @Test
+    void mdoc_withDirectPostJwtAndAnX509SanDnsClient_isCreated_andDeliveredByRequestUri() throws Exception {
+        when(keyManagementService.getCertificateChain()).thenReturn(new X509Certificate[]{
+                TestCertUtil.generateSelfSignedCert(KeyPairGenerator.getInstance("Ed25519").generateKeyPair(), "test.example.com")});
+
+        VPRequestResponseDto response = create(X509_CLIENT_ID, Constants.RESPONSE_MODE_DIRECT_POST_JWT, mdlQuery(null));
+
+        assertNotNull(response.getRequestUri());
+        assertNull(response.getAuthorizationDetails(), "a signed request is never sent by value");
+        AuthorizationRequestCreateResponse saved = saved();
+        assertNotNull(saved.getResponseEncryptionPublicJwk());
+        assertEquals(X509_CLIENT_ID, saved.getAuthorizationDetails().getClientId());
     }
 
     @Test

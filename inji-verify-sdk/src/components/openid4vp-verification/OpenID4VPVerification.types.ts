@@ -66,7 +66,7 @@ export interface DcqlCredentialMeta {
 export interface DcqlCredentialQuery {
   /** Unique identifier for this credential within the request and response. */
   id: string;
-  /** Credential format (e.g., "dc+sd-jwt", "vc+sd-jwt"). */
+  /** Credential format: "dc+sd-jwt", "vc+sd-jwt", "ldp_vc" or "mso_mdoc". */
   format: string;
   /** Whether multiple credentials of this type can be returned. Defaults to false. */
   multiple?: boolean;

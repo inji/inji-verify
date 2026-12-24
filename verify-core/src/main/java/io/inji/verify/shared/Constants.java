@@ -22,7 +22,7 @@ public final class Constants {
             "PS256");
 
     // COSE algorithm identifier for ES256 (RFC 9053), the only mdoc algorithm vc-verifier supports.
-    public static final int COSE_ALG_ES256 = -7;
+    private static final int COSE_ALG_ES256 = -7;
 
     /** mdoc issuer signature (IssuerAuth) algorithms vc-verifier checks. */
     private static final List<Integer> MDOC_ISSUERAUTH_ALG_VALUES = List.of(COSE_ALG_ES256);

@@ -103,7 +103,6 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
 
     ConcurrentHashMap<String, DeferredResult<VPRequestStatusDto>> vpRequestStatusListeners = new ConcurrentHashMap<>();
 
-    private static final int MAX_ECHOED_VALUE_LENGTH = 32;
     private static final Pattern NONCE_PATTERN = Pattern.compile("^[A-Za-z0-9\\-._~]{16,}$");
     private static final Set<String> LOCAL_HOSTS = Set.of("localhost", "127.0.0.1", "::1", "0.0.0.0");
     private static final Pattern DNS_NAME_PATTERN = Pattern.compile(
@@ -149,17 +148,17 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
                 : Constants.RESPONSE_MODE_DIRECT_POST;
         if (!Constants.SUPPORTED_RESPONSE_MODES.contains(responseMode)) {
             throw new VPRequestValidationException(ErrorCode.INVALID_RESPONSE_MODE,
-                    "Unsupported response mode: " + sanitizeForMessage(responseMode) + ". Supported: "
+                    "Unsupported response mode: " + Utils.sanitizeForMessage(responseMode) + ". Supported: "
                             + String.join(", ", Constants.SUPPORTED_RESPONSE_MODES) + ".");
         }
 
         boolean isDcApi = Constants.RESPONSE_MODE_DC_API.equals(responseMode);
         boolean isDirectPostJwt = Constants.RESPONSE_MODE_DIRECT_POST_JWT.equals(responseMode);
+        validateMdocResponseMode(vpRequestCreate.getDcqlQuery(), isDirectPostJwt);
+        applyIntentToRetain(vpRequestCreate.getDcqlQuery());
         // dc_api: the wallet must be able to authenticate the verifier through a signed request.
         // direct_post.jwt: the public encryption key goes in client_metadata of the signed Request
         // Object; an unsigned request could have that key swapped by an attacker.
-        validateMdocRequirements(vpRequestCreate.getDcqlQuery(), isDirectPostJwt);
-        applyIntentToRetain(vpRequestCreate.getDcqlQuery());
         if (isDcApi) {
             requireSignedClientId(vpRequestCreate.getClientId(), responseMode, ErrorCode.DC_API_REQUIRES_SIGNED_CLIENT_ID);
         } else if (isDirectPostJwt) {
@@ -230,21 +229,10 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
      * An mso_mdoc request needs an encrypted response: the encryption key's thumbprint is part of the
      * session transcript the holder signs. direct_post, dc_api and a missing response mode are refused.
      * The signed client_id this needs is enforced by the existing direct_post.jwt rule.
-     * An ISO 18013-5 DeviceResponse always carries the holder proof, so
-     * require_cryptographic_holder_binding: false is refused for mso_mdoc.
      */
-    private static void validateMdocRequirements(DCQLQueryDto dcqlQuery, boolean isDirectPostJwt) {
-        if (!requestsMdoc(dcqlQuery)) {
-            return;
-        }
-        if (!isDirectPostJwt) {
+    private static void validateMdocResponseMode(DCQLQueryDto dcqlQuery, boolean isDirectPostJwt) {
+        if (requestsMdoc(dcqlQuery) && !isDirectPostJwt) {
             throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_ENCRYPTED_RESPONSE);
-        }
-        boolean holderBindingWaived = dcqlQuery.getCredentials().stream()
-                .anyMatch(cq -> Constants.FORMAT_MSO_MDOC.equals(cq.getFormat())
-                        && Boolean.FALSE.equals(cq.getRequire_cryptographic_holder_binding()));
-        if (holderBindingWaived) {
-            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_HOLDER_BINDING);
         }
     }
 
@@ -282,16 +270,8 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
         }
         throw new VPRequestValidationException(errorCode,
                 "Response mode " + responseMode + " is not supported with client identifier prefix "
-                        + sanitizeForMessage(getClientIdPrefix(clientId)) + ". Supported: "
+                        + Utils.sanitizeForMessage(getClientIdPrefix(clientId)) + ". Supported: "
                         + String.join(", ", Constants.SIGNED_CLIENT_ID_PREFIXES) + ".");
-    }
-
-    /** Caller-supplied value for error messages and logs: CR/LF removed and length capped. */
-    private static String sanitizeForMessage(String value) {
-        String singleLine = value.replaceAll("[\r\n]", "_");
-        return singleLine.length() > MAX_ECHOED_VALUE_LENGTH
-                ? singleLine.substring(0, MAX_ECHOED_VALUE_LENGTH) + "..."
-                : singleLine;
     }
 
     /**

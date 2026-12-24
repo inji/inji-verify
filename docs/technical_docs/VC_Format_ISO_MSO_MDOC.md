@@ -180,7 +180,7 @@ These apply when any credential in the query is `mso_mdoc`. Each is checked when
 | Rule | Refusal (`errorCode`, message) |
 |---|---|
 | `responseMode` must be `direct_post.jwt`. `direct_post`, `dc_api` or no response mode is refused | `invalid_request`, *This credential format requires an encrypted response...* |
-| `clientId` must be `x509_san_dns` or `decentralized_identifier` (the existing `direct_post.jwt` rule) | `invalid_request`, *Response mode direct_post.jwt requires a signed-request client_id.* |
+| `clientId` must be `x509_san_dns` or `decentralized_identifier` (the existing `direct_post.jwt` rule) | `invalid_request`, *Response mode direct_post.jwt is not supported with client identifier prefix ...* |
 | `require_cryptographic_holder_binding: false` is refused: an ISO 18013-5 `DeviceResponse` always carries the holder proof (`deviceSigned`) | `invalid_request`, *This credential format requires holder binding...* |
 
 The service sets `intent_to_retain: true` on every `mso_mdoc` claim, because Inji Verify stores the submission. A value sent by the caller is ignored, and the field is never sent for other formats.

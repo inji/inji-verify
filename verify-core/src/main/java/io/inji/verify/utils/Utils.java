@@ -50,6 +50,7 @@ import static io.ipfs.multibase.Base16.bytesToHex;
 public final class Utils {
 
     private static final Set<String> VALID_SD_JWT_TYPES = Set.of(Constants.FORMAT_DC_SD_JWT, Constants.FORMAT_VC_SD_JWT);
+    private static final int MAX_ECHOED_VALUE_LENGTH = 32;
 
     public static String generateID(String prefix) {
         return prefix + "_" + UUID.randomUUID();
@@ -58,6 +59,14 @@ public final class Utils {
     /** Replaces control characters so untrusted values (e.g. a JWE kid) cannot forge log lines. */
     public static String sanitizeForLog(String value) {
         return value == null ? null : value.replaceAll("[\\p{Cntrl}]", "_");
+    }
+
+    /** Caller-supplied value for error messages and logs: CR/LF removed and length capped. */
+    public static String sanitizeForMessage(String value) {
+        String singleLine = value.replaceAll("[\r\n]", "_");
+        return singleLine.length() > MAX_ECHOED_VALUE_LENGTH
+                ? singleLine.substring(0, MAX_ECHOED_VALUE_LENGTH) + "..."
+                : singleLine;
     }
 
     public static boolean isSdJwt(String vpToken) {

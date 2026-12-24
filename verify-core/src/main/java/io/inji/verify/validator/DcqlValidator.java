@@ -48,6 +48,7 @@ public class DcqlValidator {
         for (CredentialQueryDto credential : query.getCredentials()) {
             validateSupportedFormat(credential);
             validateCredentialMeta(credential);
+            validateMdocHolderBinding(credential);
             validateMetaValues(credential.getMeta());
             validateClaimIds(credential);
             validateClaimPaths(credential);
@@ -203,7 +204,19 @@ public class DcqlValidator {
                 && path.stream().allMatch(e -> e instanceof String str && !str.isBlank());
         if (!valid) {
             throw new VPRequestValidationException(ErrorCode.DCQL_CLAIM_PATH_INVALID,
-                    "Invalid claim path: " + path + ". An mso_mdoc claim path must be exactly [namespace, element identifier].");
+                    "Invalid claim path: " + Utils.sanitizeForMessage(String.valueOf(path))
+                            + ". An mso_mdoc claim path must be exactly [namespace, element identifier].");
+        }
+    }
+
+    /**
+     * An ISO 18013-5 DeviceResponse always carries the holder proof, so
+     * require_cryptographic_holder_binding: false is refused for mso_mdoc.
+     */
+    private static void validateMdocHolderBinding(CredentialQueryDto credential) {
+        if (Constants.FORMAT_MSO_MDOC.equals(credential.getFormat())
+                && Boolean.FALSE.equals(credential.getRequire_cryptographic_holder_binding())) {
+            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_HOLDER_BINDING);
         }
     }
 
