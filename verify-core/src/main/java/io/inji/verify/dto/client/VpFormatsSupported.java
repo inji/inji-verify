@@ -19,8 +19,4 @@ public class VpFormatsSupported {
     @JsonProperty("mso_mdoc")
     @SerializedName("mso_mdoc")
     private MsoMdoc msoMdoc;
-
-    public VpFormatsSupported(LdpVc ldpVc, SdJwt dcSdJwt) {
-        this(ldpVc, dcSdJwt, null);
-    }
 }

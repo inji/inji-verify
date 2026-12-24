@@ -85,7 +85,7 @@ class DirectPostJwtSubmissionIntegrationTest {
     private ECKey givenStoredRequest(String requestId, String kid) throws Exception {
         ECKey verifierKey = new ECKeyGenerator(Curve.P_256).keyID(kid).generate();
         CredentialQueryDto query = new CredentialQueryDto("vc1", "ldp_vc",
-                new CredentialMetaDto(null, null), false, false, null, null);
+                new CredentialMetaDto(null, null, null), false, false, null, null);
         AuthorizationRequestResponseDto details = new AuthorizationRequestResponseDto(
                 CLIENT_ID, new DCQLQueryDto(List.of(query), null), null, "nonce-" + requestId,
                 "https://resp.example/post", false, false, Constants.RESPONSE_MODE_DIRECT_POST_JWT, null);

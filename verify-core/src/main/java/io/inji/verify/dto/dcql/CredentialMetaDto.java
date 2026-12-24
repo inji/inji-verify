@@ -51,9 +51,4 @@ public class CredentialMetaDto {
     @SerializedName("doctype_value")
     @Schema(description = "ISO mdoc doctype of the requested document, e.g. 'org.iso.18013.5.1.mDL'. Required when format is 'mso_mdoc'; not allowed with any other format.")
     private String doctypeValue;
-
-    /** SD-JWT VC / W3C VC metadata, without an mdoc doctype. */
-    public CredentialMetaDto(List<String> vctValues, List<List<String>> typeValues) {
-        this(vctValues, typeValues, null);
-    }
 }

@@ -1886,7 +1886,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             DCQLQueryDto dcql = new DCQLQueryDto(
                     List.of(new CredentialQueryDto(
                             "cred1", "dc+sd-jwt",
-                            new CredentialMetaDto(List.of("cred1"), null),
+                            new CredentialMetaDto(List.of("cred1"), null, null),
                             holderBinding, false, null, null)),
                     null);
             return new AuthorizationRequestResponseDto("clientId", dcql, null, "nonce", "responseUri", false, false, Constants.RESPONSE_MODE_DIRECT_POST, null);
@@ -1966,7 +1966,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             io.inji.verify.dto.dcql.DCQLQueryDto dcql = new io.inji.verify.dto.dcql.DCQLQueryDto(
                     List.of(new io.inji.verify.dto.dcql.CredentialQueryDto(
                             "age_credential", "ldp_vc",
-                            new io.inji.verify.dto.dcql.CredentialMetaDto(null, List.of(List.of("VerifiableCredential"))),
+                            new io.inji.verify.dto.dcql.CredentialMetaDto(null, List.of(List.of("VerifiableCredential")), null),
                             false, false, null, null)),
                     null);
             AuthorizationRequestResponseDto authDetails = new AuthorizationRequestResponseDto(
@@ -2446,7 +2446,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             DCQLQueryDto dcql = new DCQLQueryDto(
                     List.of(new CredentialQueryDto(
                             "cred1", "dc+sd-jwt",
-                            new CredentialMetaDto(List.of("cred1"), null),
+                            new CredentialMetaDto(List.of("cred1"), null, null),
                             true, false, null, null)),
                     null);
             return new AuthorizationRequestResponseDto(EXPECTED_CLIENT_ID, dcql, null, EXPECTED_NONCE, "responseUri", false, false, Constants.RESPONSE_MODE_DIRECT_POST, null);
@@ -2496,7 +2496,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             DCQLQueryDto dcql = new DCQLQueryDto(
                     List.of(new CredentialQueryDto(
                             "cred1", "dc+sd-jwt",
-                            new CredentialMetaDto(List.of("cred1"), null),
+                            new CredentialMetaDto(List.of("cred1"), null, null),
                             false, false, null, null)),
                     null);
             AuthorizationRequestResponseDto authRequest = new AuthorizationRequestResponseDto(
@@ -2534,7 +2534,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             DCQLQueryDto dcql = new DCQLQueryDto(
                     List.of(new CredentialQueryDto(
                             "cred1", "dc+sd-jwt",
-                            new CredentialMetaDto(List.of("cred1"), null),
+                            new CredentialMetaDto(List.of("cred1"), null, null),
                             true, false, null, null)),
                     null);
             AuthorizationRequestResponseDto authRequest = new AuthorizationRequestResponseDto(
@@ -2557,7 +2557,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
         private AuthorizationRequestResponseDto buildAuthRequest() {
             DCQLQueryDto dcql = new DCQLQueryDto(
-                    List.of(new CredentialQueryDto("cred1", "ldp_vc", new CredentialMetaDto(null, null), true, false, null, null)),
+                    List.of(new CredentialQueryDto("cred1", "ldp_vc", new CredentialMetaDto(null, null, null), true, false, null, null)),
                     null);
             return new AuthorizationRequestResponseDto(
                     EXPECTED_CLIENT_ID, dcql, null, EXPECTED_NONCE, "responseUri", false, false,
@@ -2662,7 +2662,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             DCQLQueryDto dcql = new DCQLQueryDto(
                     List.of(new CredentialQueryDto(
                             "cred1", "dc+sd-jwt",
-                            new CredentialMetaDto(List.of("cred1"), null),
+                            new CredentialMetaDto(List.of("cred1"), null, null),
                             true, false, null, null)),
                     null);
             return new AuthorizationRequestResponseDto(EXPECTED_CLIENT_ID, dcql, null, EXPECTED_NONCE, "responseUri", false, false, Constants.RESPONSE_MODE_DIRECT_POST, null);
@@ -2721,7 +2721,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             DCQLQueryDto dcql = new DCQLQueryDto(
                     List.of(new CredentialQueryDto(
                             "cred1", "dc+sd-jwt",
-                            new CredentialMetaDto(List.of("cred1"), null),
+                            new CredentialMetaDto(List.of("cred1"), null, null),
                             false, false, null, null)),
                     null);
             AuthorizationRequestResponseDto authRequest = new AuthorizationRequestResponseDto(
@@ -2778,7 +2778,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
         private AuthorizationRequestCreateResponse authRequestWithDcql(String credentialId) {
             DCQLQueryDto dcqlQuery = new DCQLQueryDto(
-                    List.of(new CredentialQueryDto(credentialId, "ldp_vc", new CredentialMetaDto(null, null), true, false, null, null)),
+                    List.of(new CredentialQueryDto(credentialId, "ldp_vc", new CredentialMetaDto(null, null, null), true, false, null, null)),
                     null);
             AuthorizationRequestResponseDto authDetails = new AuthorizationRequestResponseDto(
                     CLIENT_ID, dcqlQuery, null, NONCE, "https://resp.example/post", false, false,
@@ -2990,7 +2990,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
         private AuthorizationRequestCreateResponse dcApiAuthRequestWithLdp(String credentialId) {
             DCQLQueryDto dcqlQuery = new DCQLQueryDto(
-                    List.of(new CredentialQueryDto(credentialId, "ldp_vc", new CredentialMetaDto(null, null), true, false, null, null)),
+                    List.of(new CredentialQueryDto(credentialId, "ldp_vc", new CredentialMetaDto(null, null, null), true, false, null, null)),
                     null);
             AuthorizationRequestResponseDto authDetails = new AuthorizationRequestResponseDto(
                     CLIENT_ID, dcqlQuery, null, NONCE, null, false, false,
@@ -3364,7 +3364,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
             AuthorizationRequestResponseDto details = new AuthorizationRequestResponseDto(
                     "https://verifier.example.com",
                     new DCQLQueryDto(List.of(new CredentialQueryDto("query1", "ldp_vc",
-                            new CredentialMetaDto(null, null), true, false, null, null)), null),
+                            new CredentialMetaDto(null, null, null), true, false, null, null)), null),
                     null, "nonce", "https://resp.example/post", false, false,
                     Constants.RESPONSE_MODE_DIRECT_POST_JWT, null);
             stubActiveRequest(new AuthorizationRequestCreateResponse(STATE, "tx", details,
@@ -3891,7 +3891,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void should_beValid_when_encryptedLdpVcIsSubmittedEndToEnd() throws Exception {
             givenStoredRequest(new CredentialQueryDto("vc1", "ldp_vc",
-                    new CredentialMetaDto(null, null), false, false, null, null));
+                    new CredentialMetaDto(null, null, null), false, false, null, null));
             Map<String, Object> vc = new LinkedHashMap<>();
             vc.put("type", List.of("VerifiableCredential"));
             vc.put("credentialSubject", Map.of("name", "Alice"));
@@ -3909,7 +3909,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void should_acceptAndTreatErrorAsAbsent_when_encryptedPayloadHasVpTokenAndBlankError() throws Exception {
             givenStoredRequest(new CredentialQueryDto("vc1", "ldp_vc",
-                    new CredentialMetaDto(null, null), false, false, null, null));
+                    new CredentialMetaDto(null, null, null), false, false, null, null));
             Map<String, Object> vc = new LinkedHashMap<>();
             vc.put("type", List.of("VerifiableCredential"));
             vc.put("credentialSubject", Map.of("name", "Alice"));
@@ -3924,7 +3924,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         @Test
         void should_beValid_when_encryptedSdJwtIsSubmittedEndToEnd() throws Exception {
             givenStoredRequest(new CredentialQueryDto("sd1", "dc+sd-jwt",
-                    new CredentialMetaDto(List.of("e2e-vct"), null), true, false, null, null));
+                    new CredentialMetaDto(List.of("e2e-vct"), null, null), true, false, null, null));
             long now = System.currentTimeMillis() / 1000;
             String sdJwt = b64("{\"typ\":\"dc+sd-jwt\"}") + "."
                     + b64("{\"vct\":\"e2e-vct\",\"cnf\":{\"kid\":\"k1\"}}") + "." + b64("sig")
@@ -3960,7 +3960,7 @@ public class VerifiablePresentationSubmissionServiceImplTest {
 
         private void assertTamperRefusedAndRetryAccepted(int part) throws Exception {
             givenStoredRequest(new CredentialQueryDto("vc1", "ldp_vc",
-                    new CredentialMetaDto(null, null), false, false, null, null));
+                    new CredentialMetaDto(null, null, null), false, false, null, null));
             Map<String, Object> vc = new LinkedHashMap<>();
             vc.put("type", List.of("VerifiableCredential"));
             vc.put("credentialSubject", Map.of("name", "Alice"));
@@ -4161,12 +4161,12 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         private CredentialQueryDto ldpQuery() {
-            return new CredentialQueryDto("vc1", "ldp_vc", new CredentialMetaDto(null, null), false, false, null, null);
+            return new CredentialQueryDto("vc1", "ldp_vc", new CredentialMetaDto(null, null, null), false, false, null, null);
         }
 
         private CredentialQueryDto sdJwtQuery() {
             return new CredentialQueryDto("sd1", "dc+sd-jwt",
-                    new CredentialMetaDto(List.of("parity-vct"), null), true, false, null, null);
+                    new CredentialMetaDto(List.of("parity-vct"), null, null), true, false, null, null);
         }
 
         @Test
@@ -4591,12 +4591,12 @@ public class VerifiablePresentationSubmissionServiceImplTest {
         }
 
         private CredentialQueryDto ldpQuery() {
-            return new CredentialQueryDto("vc1", "ldp_vc", new CredentialMetaDto(null, null), false, false, null, null);
+            return new CredentialQueryDto("vc1", "ldp_vc", new CredentialMetaDto(null, null, null), false, false, null, null);
         }
 
         private CredentialQueryDto sdJwtQuery() {
             return new CredentialQueryDto("sd1", "dc+sd-jwt",
-                    new CredentialMetaDto(List.of(VCT), null), true, false, null, null);
+                    new CredentialMetaDto(List.of(VCT), null, null), true, false, null, null);
         }
 
         private Map<String, Object> ldpVc() {

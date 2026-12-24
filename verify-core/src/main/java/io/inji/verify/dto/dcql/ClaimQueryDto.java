@@ -42,8 +42,4 @@ public class ClaimQueryDto {
     @SerializedName("intent_to_retain")
     @Schema(description = "ISO mdoc only. Set to true by the service on every mso_mdoc claim; any value sent by the caller is ignored.", accessMode = Schema.AccessMode.READ_ONLY)
     private Boolean intentToRetain;
-
-    public ClaimQueryDto(String id, List<Object> path, List<Object> values) {
-        this(id, path, values, null);
-    }
 }
