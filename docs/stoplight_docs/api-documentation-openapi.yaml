@@ -356,7 +356,7 @@ paths:
             | `invalid_request` | Unable to determine verifier origin from Origin or Referer headers. |
             | `invalid_request` | For the redirect_uri client_id scheme, the value after the prefix must be a non-empty, well-formed absolute https URI. |
             | `invalid_request` | This credential format requires an encrypted response: mso_mdoc is only supported with response_mode direct_post.jwt. |
-            | `invalid_request` | This credential format requires a cryptographically identified client: mso_mdoc is only supported with an x509_san_dns or decentralized_identifier client_id. Client identifier prefix: {prefix}. |
+            | `invalid_request` | This credential format requires holder binding: require_cryptographic_holder_binding must not be false for mso_mdoc. |
 
             **DCQL structure validation errors:**
 
@@ -1030,21 +1030,6 @@ paths:
             | `invalid_request` | vp_token ldp_vc credential does not contain a required claim path declared in the DCQL query. |
             | `invalid_request` | vp_token ldp_vc credential claim value does not match any of the declared values in the DCQL query. |
             | `invalid_request` | vp_token credential does not satisfy any of the claim_sets options declared in the DCQL query. |
-
-            **mso_mdoc** (one base64url DeviceResponse per entry; claim values are never echoed):
-
-            | errorCode | errorMessage |
-            |---|---|
-            | `invalid_request` | vp_token credential format does not match the format declared in the DCQL query. Presentation could not be processed: {reason}. |
-            | `invalid_request` | Wallet reported status {status}. [Wallet documentErrors: {docType}={code};] |
-            | `invalid_request` | vp_token mso_mdoc DeviceResponse version is not supported. Version: {version}. Supported: 1.0. |
-            | `invalid_request` | vp_token mso_mdoc DeviceResponse contains no documents. [Wallet documentErrors: ...] |
-            | `invalid_request` | vp_token mso_mdoc document {n} docType '{docType}' does not match the requested doctype_value '{doctype}'. / ... does not match the docType in its Mobile Security Object. |
-            | `invalid_request` | vp_token mso_mdoc document {n}: required data element [{namespace}, {element}] not found [(wallet reported error code {code})] |
-            | `invalid_request` | vp_token mso_mdoc document {n}: value of data element [{namespace}, {element}] does not match any of the requested values |
-            | `invalid_request` | vp_token mso_mdoc document contains a data element that was not requested in the DCQL query. Path: [{namespace}, {element}] |
-            | `invalid_request` | vp_token mso_mdoc document has no deviceSigned signature, which is required when require_cryptographic_holder_binding is true. |
-            | `invalid_request` | Device binding method not supported: deviceMac. |
 
             **Client ID / Nonce validation** (KB-JWT and ldp_vc proof):
 
@@ -1996,8 +1981,9 @@ components:
             - mso_mdoc
           description: |-
             Credential format. `mso_mdoc` (ISO/IEC 18013-5 mdoc, e.g. an mDL) requires `meta.doctype_value`,
-            claim paths of exactly `[namespace, element]`, `responseMode` `direct_post.jwt` and an
-            `x509_san_dns` or `decentralized_identifier` `clientId`.
+            claim paths of exactly `[namespace, element]`, `responseMode` `direct_post.jwt`, an
+            `x509_san_dns` or `decentralized_identifier` `clientId`, and holder binding
+            (`require_cryptographic_holder_binding: false` is refused).
           example: ldp_vc
         meta:
           $ref: '#/components/schemas/DcqlMeta'
@@ -2058,7 +2044,7 @@ components:
               - AgeCredential
         doctype_value:
           type: string
-          description: '`mso_mdoc` only, and required for it. The ISO mdoc `docType` of the requested document. The returned document''s `docType` must equal it and the `docType` in its Mobile Security Object.'
+          description: '`mso_mdoc` only, and required for it. The ISO mdoc `docType` of the requested document.'
           example: org.iso.18013.5.1.mDL
     DcqlClaim:
       type: object
@@ -2089,12 +2075,12 @@ components:
             - first_name
         values:
           type: array
-          description: 'Optional. The resolved claim value must type-and-value match at least one declared value (OR). Supported types: null, string, boolean, integer. For `mso_mdoc` the CBOR value is converted to JSON (RFC 8949 Section 6.1) before matching.'
+          description: 'Optional. The resolved claim value must type-and-value match at least one declared value (OR). Supported types: null, string, boolean, integer.'
           items: {}
         intent_to_retain:
           type: boolean
           readOnly: true
-          description: '`mso_mdoc` only. Set to `true` by the service on every `mso_mdoc` claim; any value sent by the caller is ignored, and it is removed from claims of other formats.'
+          description: '`mso_mdoc` only. Set to `true` by the service on every `mso_mdoc` claim, because Inji Verify stores the submission; any value sent by the caller is ignored, and it is never sent for other formats.'
 
     DcqlCredentialSet:
       type: object
@@ -2287,6 +2273,22 @@ components:
                   example:
                     - ES256
                     - ES384
+            mso_mdoc:
+              type: object
+              description: ISO mdoc (OpenID4VP 1.0 Appendix B.2.2). COSE algorithm identifiers; `-7` is ES256, the only algorithm supported. `deviceMac` is not supported.
+              properties:
+                issuerauth_alg_values:
+                  type: array
+                  items:
+                    type: integer
+                  example:
+                    - -7
+                deviceauth_alg_values:
+                  type: array
+                  items:
+                    type: integer
+                  example:
+                    - -7
       example:
         vp_formats_supported:
           ldp_vc:
@@ -2306,6 +2308,11 @@ components:
             kb-jwt_alg_values:
               - ES256
               - ES384
+          mso_mdoc:
+            issuerauth_alg_values:
+              - -7
+            deviceauth_alg_values:
+              - -7
     VPRequestStatus:
       type: object
       description: Status of a VP request transaction.
@@ -2525,7 +2532,6 @@ components:
             Holder binding validation result. Format-specific:
             - JSON-LD: verifies VP signature; `null` if `require_cryptographic_holder_binding` was explicitly skipped
             - SD-JWT: verifies KB-JWT `nonce` against Authorization Request nonce and `aud` against `client_id`; `null` if not supported
-            - mso_mdoc: verifies `deviceSignature` with the MSO `deviceKey` over a SessionTranscript built from the request's recorded `client_id`, `nonce`, encryption-key thumbprint and `response_uri`, and checks device-signed elements against `keyAuthorizations`. Error codes: `MDOC_DEVICE_SIGNATURE_INVALID`, `MDOC_DEVICE_SIGNED_MISSING`, `MDOC_DEVICE_AUTH_METHOD_UNSUPPORTED`, `MDOC_DEVICE_SIGNATURE_ALG_UNSUPPORTED`, `MDOC_DEVICE_KEY_UNSUPPORTED`, `MDOC_DEVICE_KEY_NOT_AUTHORIZED`, `MDOC_DEVICE_AUTH_MALFORMED`, `MDOC_SESSION_TRANSCRIPT_UNSUPPORTED`, `RESPONSE_ENCRYPTION_KEY_UNAVAILABLE`. `null` when `require_cryptographic_holder_binding` is `false`. One result is returned per mdoc document.
             - CWT: not currently supported; always `null`
         schemaAndSignatureCheck:
           $ref: '#/components/schemas/ValidationResult'

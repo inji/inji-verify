@@ -402,11 +402,6 @@ public final class Utils {
         Utils.maxMdocSizeBytes = maxMdocSizeBytes;
     }
 
-    /** Maximum decoded mdoc size in bytes ({@code inji.verify.mso-mdoc.max-size}). */
-    public static int getMaxMdocSizeBytes() {
-        return maxMdocSizeBytes;
-    }
-
     /**
      * Data elements from an ISO mdoc, grouped by namespace then element identifier, without the
      * configured meta elements. The verifier only returns whether the signature and digests matched.

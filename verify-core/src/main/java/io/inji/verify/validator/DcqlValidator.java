@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.inji.verify.dto.dcql.*;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.exception.VPRequestValidationException;
-import io.inji.verify.mdoc.MdocPresentationValidator;
 import io.inji.verify.shared.Constants;
 import io.inji.verify.utils.Utils;
 import org.springframework.stereotype.Component;
@@ -392,7 +391,6 @@ public class DcqlValidator {
      *      - path is resolved at the top level of the disclosed claims (no credentialSubject wrapper).
      *      - value matching uses the same type-exact rules as H.
      *      - when claim_sets is present, at least one option must be fully satisfied (OR-of-ANDs).
-     * J: each mso_mdoc element must be a base64url DeviceResponse (see {@link MdocPresentationValidator}).
      */
     public void validateVpTokenAgainstDcql(DCQLQueryDto dcqlQuery, JsonNode vpTokenNode) {
         Map<String, CredentialQueryDto> dcqlCredentialQueries = dcqlQuery.getCredentials().stream()
@@ -411,15 +409,10 @@ public class DcqlValidator {
             }
             JsonNode submittedCredentials = vpTokenNode.get(credentialId);
             try {
-                boolean holderBindingRequired = isHolderBindingRequired(matchingQuery);
-                if (Constants.FORMAT_MSO_MDOC.equals(matchingQuery.getFormat())) {
-                    // J: one DeviceResponse per entry, documents counted across entries for
-                    // multiple; doctype, holder-binding structure and claims per document.
-                    MdocPresentationValidator.validate(matchingQuery, submittedCredentials, holderBindingRequired);
-                    continue;
-                }
                 validateCredentialFormat(matchingQuery, submittedCredentials);
                 validateMultipleConstraint(matchingQuery, submittedCredentials);
+
+                boolean holderBindingRequired = isHolderBindingRequired(matchingQuery);
 
                 validateHolderBinding(matchingQuery, submittedCredentials, holderBindingRequired);
                 validateTypeValues(matchingQuery, submittedCredentials, holderBindingRequired);

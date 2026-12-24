@@ -11,7 +11,7 @@ import {
   verificationSubmissionComplete,
   OVP_SESSION_SELECTED_CREDENTIALS_KEY,
 } from "../../../redux/features/verify/vpVerificationState";
-import { DcqlCredentialQuery, VCShareType, VpSubmissionResultInt, VpSummarisedVerificationResponse } from "../../../types/data-types";
+import { VCShareType, VpSubmissionResultInt, VpSummarisedVerificationResponse } from "../../../types/data-types";
 import { closeAlert, raiseAlert } from "../../../redux/features/alerts/alerts.slice";
 import { AlertMessages, getWalletErrorAlert } from "../../../utils/config";
 import { OpenID4VPVerification } from "@injistack/react-inji-verify-sdk";
@@ -119,10 +119,9 @@ const DisplayActiveStep = () => {
 
   const clientId = getVpClientId(isSingleVc, selectedCredentials[0]?.clientIdPrefix);
   // Only the SDK instance for the current flow is rendered, so compute just that mode.
-  const requestsMdoc = dcqlQuery?.credentials?.some((c: DcqlCredentialQuery) => c.format === "mso_mdoc") ?? false;
   const responseMode = useMemo(
-    () => getResponseMode(clientId, flowType === "sameDevice", selectedWalletBaseUrl, requestsMdoc),
-    [clientId, flowType, selectedWalletBaseUrl, requestsMdoc]
+    () => getResponseMode(clientId, flowType === "sameDevice", selectedWalletBaseUrl),
+    [clientId, flowType, selectedWalletBaseUrl]
   );
   // Keeps the response encrypted when the SDK falls back from dc_api (no browser DC API support).
   const dcApiFallbackResponseMode = useMemo(

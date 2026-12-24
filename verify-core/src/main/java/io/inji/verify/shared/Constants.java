@@ -20,24 +20,13 @@ public final class Constants {
             "ES256K",
             "EdDSA");
 
-    // COSE algorithm identifiers (RFC 9053 / RFC 9864).
+    // COSE algorithm identifier for ES256 (RFC 9053), the only mdoc algorithm vc-verifier supports.
     public static final int COSE_ALG_ES256 = -7;
-    public static final int COSE_ALG_ES384 = -35;
-    public static final int COSE_ALG_ES512 = -36;
-    public static final int COSE_ALG_EDDSA = -8;
-    public static final int COSE_ALG_ESP256 = -9;
-    public static final int COSE_ALG_ESP384 = -51;
-    public static final int COSE_ALG_ESP512 = -52;
-    public static final int COSE_ALG_ED25519 = -19;
 
-    /** Issuer signature algorithms the mdoc credential verifier (vc-verifier) checks. */
+    /** mdoc issuer signature (IssuerAuth) algorithms vc-verifier checks. */
     private static final List<Integer> MDOC_ISSUERAUTH_ALG_VALUES = List.of(COSE_ALG_ES256);
-    /** Holder (DeviceSignature) algorithms checked by MdocDeviceAuthVerifier. deviceMac is not supported. */
-    public static final List<Integer> MDOC_DEVICEAUTH_ALG_VALUES = List.of(
-            COSE_ALG_ES256, COSE_ALG_ESP256,
-            COSE_ALG_ES384, COSE_ALG_ESP384,
-            COSE_ALG_ES512, COSE_ALG_ESP512,
-            COSE_ALG_EDDSA, COSE_ALG_ED25519);
+    /** mdoc holder signature (DeviceSignature) algorithms vc-verifier checks. deviceMac is not supported. */
+    private static final List<Integer> MDOC_DEVICEAUTH_ALG_VALUES = List.of(COSE_ALG_ES256);
 
     public static final int DEFAULT_EXPIRY = 300;
 
@@ -120,19 +109,6 @@ public final class Constants {
     public static final String KEY_DOCUMENTS = "documents";
     public static final String KEY_ELEMENT_IDENTIFIER = "elementIdentifier";
     public static final String KEY_ELEMENT_VALUE = "elementValue";
-    public static final String KEY_DOC_TYPE = "docType";
-    public static final String KEY_DEVICE_SIGNED = "deviceSigned";
-    public static final String KEY_DEVICE_AUTH = "deviceAuth";
-    public static final String KEY_DEVICE_SIGNATURE = "deviceSignature";
-    public static final String KEY_DEVICE_MAC = "deviceMac";
-    public static final String KEY_DEVICE_KEY_INFO = "deviceKeyInfo";
-    public static final String KEY_DEVICE_KEY = "deviceKey";
-    public static final String KEY_KEY_AUTHORIZATIONS = "keyAuthorizations";
-    public static final String KEY_DATA_ELEMENTS = "dataElements";
-    public static final String KEY_VERSION = "version";
-    public static final String KEY_STATUS = "status";
-    public static final String KEY_ERRORS = "errors";
-    public static final String KEY_DOCUMENT_ERRORS = "documentErrors";
 
     // STATUS PURPOSE
     public static final String STATUS_PURPOSE_REVOKED = "revocation";

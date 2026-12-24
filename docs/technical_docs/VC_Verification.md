@@ -107,9 +107,9 @@ Passed via the `vcVerificationV2Request` prop on `QRCodeVerification`:
 | `ldp_vc` | JSON-LD proof | `expirationDate` / `validUntil` | BitstringStatusList | VP proof |
 | `dc+sd-jwt` / `vc+sd-jwt` | JWT signature + disclosures | `exp` claim | Not applicable | KB-JWT (aud, nonce, iat, sd_hash, signature) |
 | CWT (Claim 169) | COSE signature | CWT `exp` claim | Not applicable | Not applicable |
-| `mso_mdoc` | COSE `issuerAuth` | MSO `validityInfo` | Not supported | Not applicable on scan and upload; `deviceSignature` over OpenID4VP |
+| `mso_mdoc` | COSE `issuerAuth` | MSO `validityInfo` | Not supported | Not applicable |
 
-Scan and upload accept an ISO 18013-5 mdoc, including an mDL (`docType` `org.iso.18013.5.1.mDL`). OpenID4VP presentation of an mdoc is a separate path, described in [VC_Format_ISO_MSO_MDOC.md](./VC_Format_ISO_MSO_MDOC.md#openid4vp-presentation).
+Scan and upload accept an ISO 18013-5 mdoc, including an mDL (`docType` `org.iso.18013.5.1.mDL`). This path does not cover OpenID4VP presentation.
 
 The backend detects the credential before the CWT and JSON-LD checks: a base64url string whose first CBOR map contains `documents`, `issuerSigned`, or both `issuerAuth` and `nameSpaces`. Claims extraction prefers that same order. It verifies that credential as `mso_mdoc`. Revocation is not checked, so `statusCheck` is empty.
 

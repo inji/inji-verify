@@ -395,10 +395,8 @@ const getDirectPostResponseMode = (clientId: string | undefined): DcApiFallbackR
 
 /**
  * OpenID4VP response_mode to pass to the SDK, checked in this order:
- * 1. Same-device, ENABLE_DC_API "true", no web wallet selected and no mso_mdoc credential
- *    requested: `dc_api`. The SDK checks browser support and falls back to the mode from
- *    getDcApiFallbackResponseMode itself. The service accepts mso_mdoc only over
- *    `direct_post.jwt`, so a query with mso_mdoc never uses `dc_api`.
+ * 1. Same-device, ENABLE_DC_API "true" and no web wallet selected: `dc_api`. The SDK checks
+ *    browser support and falls back to the mode from getDcApiFallbackResponseMode itself.
  * 2. ENABLE_DIRECT_POST_JWT "true" and a signed client_id: `direct_post.jwt` (encrypted wallet
  *    response). An unsigned (pre_registered) client_id can't carry the encryption key, so it
  *    stays on `direct_post`.
@@ -407,10 +405,9 @@ const getDirectPostResponseMode = (clientId: string | undefined): DcApiFallbackR
 export const getResponseMode = (
   clientId: string | undefined,
   isSameDevice: boolean,
-  webWalletBaseUrl?: string,
-  requestsMdoc = false
+  webWalletBaseUrl?: string
 ): ResponseMode => {
-  if (isSameDevice && globalThis._env_?.ENABLE_DC_API === "true" && !webWalletBaseUrl && !requestsMdoc) {
+  if (isSameDevice && globalThis._env_?.ENABLE_DC_API === "true" && !webWalletBaseUrl) {
     return "dc_api";
   }
   return getDirectPostResponseMode(clientId);

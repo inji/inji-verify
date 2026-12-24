@@ -158,7 +158,7 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
         // dc_api: the wallet must be able to authenticate the verifier through a signed request.
         // direct_post.jwt: the public encryption key goes in client_metadata of the signed Request
         // Object; an unsigned request could have that key swapped by an attacker.
-        validateMdocRequirements(vpRequestCreate.getDcqlQuery(), vpRequestCreate.getClientId(), isDirectPostJwt);
+        validateMdocRequirements(vpRequestCreate.getDcqlQuery(), isDirectPostJwt);
         applyIntentToRetain(vpRequestCreate.getDcqlQuery());
         if (isDcApi) {
             requireSignedClientId(vpRequestCreate.getClientId(), responseMode, ErrorCode.DC_API_REQUIRES_SIGNED_CLIENT_ID);
@@ -227,21 +227,24 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
     }
 
     /**
-     * An mso_mdoc request needs a cryptographically identified client (its holder proof is bound to
-     * the client_id) and an encrypted response (the encryption key's thumbprint is part of the
-     * session transcript). Anything else, redirect_uri and dc_api included, is refused by name.
+     * An mso_mdoc request needs an encrypted response: the encryption key's thumbprint is part of the
+     * session transcript the holder signs. direct_post, dc_api and a missing response mode are refused.
+     * The signed client_id this needs is enforced by the existing direct_post.jwt rule.
+     * An ISO 18013-5 DeviceResponse always carries the holder proof, so
+     * require_cryptographic_holder_binding: false is refused for mso_mdoc.
      */
-    private static void validateMdocRequirements(DCQLQueryDto dcqlQuery, String clientId, boolean isDirectPostJwt) {
+    private static void validateMdocRequirements(DCQLQueryDto dcqlQuery, boolean isDirectPostJwt) {
         if (!requestsMdoc(dcqlQuery)) {
             return;
         }
-        if (!isSignedRequestScheme(clientId)) {
-            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_SIGNED_CLIENT_ID,
-                    ErrorCode.MDOC_REQUIRES_SIGNED_CLIENT_ID.getErrorMessage() + " Client identifier prefix: "
-                            + sanitizeForMessage(getClientIdPrefix(clientId)) + ".");
-        }
         if (!isDirectPostJwt) {
             throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_ENCRYPTED_RESPONSE);
+        }
+        boolean holderBindingWaived = dcqlQuery.getCredentials().stream()
+                .anyMatch(cq -> Constants.FORMAT_MSO_MDOC.equals(cq.getFormat())
+                        && Boolean.FALSE.equals(cq.getRequire_cryptographic_holder_binding()));
+        if (holderBindingWaived) {
+            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_HOLDER_BINDING);
         }
     }
 

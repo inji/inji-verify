@@ -53,6 +53,11 @@ export interface DcqlCredentialMeta {
   vct_values?: string[];
   /** W3C VC (JSON-LD): expanded type values. */
   type_values?: string[][];
+  /**
+   * ISO mdoc (`mso_mdoc`): doctype of the requested document, e.g. `org.iso.18013.5.1.mDL`.
+   * Required for `mso_mdoc` and not allowed with any other format.
+   */
+  doctype_value?: string;
 }
 
 /**

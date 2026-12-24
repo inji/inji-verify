@@ -60,12 +60,6 @@ import io.inji.verify.utils.OriginAudienceResolver;
 import io.inji.verify.utils.Utils;
 
 import io.inji.verify.validator.DcqlValidator;
-import io.inji.verify.mdoc.MdocDeviceAuthVerifier;
-import io.inji.verify.mdoc.MdocDeviceResponse;
-import io.inji.verify.mdoc.MdocHolderBindingException;
-import io.inji.verify.mdoc.MdocPresentationValidator;
-import io.inji.verify.mdoc.MdocSessionTranscripts;
-import com.upokecenter.cbor.CBORObject;
 import io.inji.verify.dto.dcql.DCQLQueryDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.enums.VPRequestStatus;
@@ -560,7 +554,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
         Map<String, List<JSONObject>> ldpVpTokens = new HashMap<String, List<JSONObject>>();
         Map<String, List<JSONObject>> ldpVcTokens = new HashMap<String, List<JSONObject>>();
         Map<String, List<String>> sdJwtTokens = new HashMap<String, List<String>>();
-        Map<String, List<String>> mdocTokens = new HashMap<String, List<String>>();
         log.debug("Extracting VP tokens from input string");
         try {
             JsonNode root = objectMapper.readTree(vpTokenString);
@@ -576,22 +569,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
                 if (!value.isArray()) {
                     log.warn("Unexpected JSON node type for query ID {}: {}", queryId, value.getNodeType());
                     throw new InvalidVpTokenException();
-                }
-                // mso_mdoc is routed by the format the query declared, never by guessing from the
-                // content: a DeviceResponse must not reach the SD-JWT or LDP paths.
-                if (Constants.FORMAT_MSO_MDOC.equals(getQueryFormat(authRequest, queryId))) {
-                    for (JsonNode item : value) {
-                        try {
-                            MdocPresentationValidator.parseAndCheckContainer(item);
-                        } catch (VPRequestValidationException e) {
-                            String errorMessage = String.format("mso_mdoc element is not an acceptable DeviceResponse for query ID %s: %s",
-                                    queryId, e.getMessage());
-                            log.warn(errorMessage);
-                            throw new InvalidVpTokenException(errorMessage);
-                        }
-                        mdocTokens.computeIfAbsent(queryId, k -> new ArrayList<>()).add(item.asText());
-                    }
-                    continue;
                 }
                 for (JsonNode item : value) {
                     if (item.isTextual()) {
@@ -659,18 +636,7 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             log.warn(errorMessage);
             throw new InvalidVpTokenException(errorMessage);
         }
-        return new DcqlTokensDto(ldpVpTokens, ldpVcTokens, sdJwtTokens, mdocTokens);
-    }
-
-    private String getQueryFormat(AuthorizationRequestResponseDto authRequest, String queryId) {
-        if (authRequest == null || authRequest.getDcqlQuery() == null || authRequest.getDcqlQuery().getCredentials() == null) {
-            return null;
-        }
-        return authRequest.getDcqlQuery().getCredentials().stream()
-                .filter(cq -> queryId.equals(cq.getId()))
-                .map(io.inji.verify.dto.dcql.CredentialQueryDto::getFormat)
-                .findFirst()
-                .orElse(null);
+        return new DcqlTokensDto(ldpVpTokens, ldpVcTokens, sdJwtTokens);
     }
 
     private boolean isCryptographicHolderBindingRequired(AuthorizationRequestResponseDto authRequest, String queryId) {
@@ -1083,22 +1049,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
                         verifyAndGetCredentialStatus(sdJwtToken, verificationResults, CredentialFormat.DC_SD_JWT, requireCryptographicHolderBinding);
                     }
                 }
-                for (Map.Entry<String, List<String>> entry : dcqlTokensDto.getMdocTokens().entrySet()) {
-                    String queryId = entry.getKey();
-                    log.info("Processing mso_mdoc tokens for query ID: {}", queryId);
-                    boolean requireCryptographicHolderBinding = isCryptographicHolderBindingRequired(authRequest.getAuthorizationDetails(), queryId);
-                    for (String mdocToken : entry.getValue()) {
-                        verifyMdocPresentation(mdocToken, requireCryptographicHolderBinding, authRequest, (document, credential, holderProof) -> {
-                            List<VCResultDto> single = new ArrayList<>();
-                            verifyAndGetCredentialStatus(credential, single, CredentialFormat.MSO_MDOC, false);
-                            for (VCResultDto result : single) {
-                                VerificationStatus status = holderProof != null && !holderProof.isValid()
-                                        ? VerificationStatus.INVALID : result.getVerificationStatus();
-                                verificationResults.add(new VCResultDto(result.getVc(), status));
-                            }
-                        });
-                    }
-                }
             }
             log.info("VP submission processing done");
             return new VPTokenResultDto(transactionId, getCombinedVerificationStatus(vpVerificationStatuses, verificationResults), verificationResults);
@@ -1187,20 +1137,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
                         credentialResults.add(verifyAndGetCredentialStatusV2(request, sdJwtToken, true, requireCryptographicHolderBinding));
                     }
                 }
-                for (Map.Entry<String, List<String>> entry : dcqlTokensDto.getMdocTokens().entrySet()) {
-                    String queryId = entry.getKey();
-                    log.info("Processing mso_mdoc tokens for query ID: {}", queryId);
-                    boolean requireCryptographicHolderBinding = isCryptographicHolderBindingRequired(authRequest.getAuthorizationDetails(), queryId);
-                    for (String mdocToken : entry.getValue()) {
-                        verifyMdocPresentation(mdocToken, requireCryptographicHolderBinding, authRequest, (document, credential, holderProof) -> {
-                            CredentialResultsDto result = verifyAndGetCredentialStatusV2(request, credential, false, false);
-                            result.setHolderProofCheck(holderProof);
-                            result.setAllChecksSuccessful(populateAllChecksSuccessful(result.getSchemaAndSignatureCheck(),
-                                    result.getExpiryCheck(), result.getStatusCheck(), holderProof));
-                            credentialResults.add(result);
-                        });
-                    }
-                }
             }
             boolean allChecksSuccessful = credentialResults.stream().allMatch(CredentialResultsDto::isAllChecksSuccessful);
             log.info("VP submission processing done V2");
@@ -1212,71 +1148,6 @@ public class VerifiablePresentationSubmissionServiceImpl implements VerifiablePr
             log.error("Failed to process VP submission V2", ex);
             throw new VPVerificationException(ex);
         }
-    }
-
-    @FunctionalInterface
-    private interface MdocDocumentResultSink {
-        /**
-         * @param credential  the document as a base64url DeviceResponse: the vp_token entry as
-         *                    received when it holds one document, else a DeviceResponse holding
-         *                    only this document
-         * @param holderProof the holder-proof outcome, or null when the query waived holder binding
-         */
-        void accept(MdocDeviceResponse.Document document, String credential, HolderProofCheckDto holderProof);
-    }
-
-    /**
-     * One result per document of an mso_mdoc vp_token entry. The issuer proof goes through the
-     * existing credential verification for each document on its own (the verifier reads only the
-     * first document of a DeviceResponse). The holder proof is the deviceSignature, verified over a
-     * SessionTranscript rebuilt from this request's own recorded values; it is null, not passed,
-     * when the query does not require holder binding (BR-6).
-     */
-    private void verifyMdocPresentation(String mdocToken, boolean requireCryptographicHolderBinding,
-                                        AuthorizationRequestCreateResponse authRequest, MdocDocumentResultSink sink) {
-        MdocDeviceResponse deviceResponse = MdocPresentationValidator.parseAndCheckContainer(
-                com.fasterxml.jackson.databind.node.TextNode.valueOf(mdocToken));
-
-        CBORObject sessionTranscript = null;
-        HolderProofCheckDto transcriptFailure = null;
-        if (requireCryptographicHolderBinding) {
-            try {
-                sessionTranscript = MdocSessionTranscripts.forAuthorizationRequest(authRequest);
-            } catch (MdocHolderBindingException e) {
-                log.warn("mso_mdoc holder proof cannot be checked for request {}: {}",
-                        Utils.sanitizeForLog(authRequest.getRequestId()), e.getErrorCode().name());
-                transcriptFailure = holderProofFailure(e);
-            }
-        }
-
-        List<MdocDeviceResponse.Document> documents = deviceResponse.getDocuments();
-        for (MdocDeviceResponse.Document document : documents) {
-            String credential = documents.size() == 1
-                    ? mdocToken
-                    : document.toSingleDocumentDeviceResponse(deviceResponse.getVersion());
-            HolderProofCheckDto holderProof = null;
-            if (requireCryptographicHolderBinding) {
-                holderProof = transcriptFailure != null ? transcriptFailure : verifyDeviceSignature(document, sessionTranscript);
-            }
-            sink.accept(document, credential, holderProof);
-        }
-    }
-
-    private HolderProofCheckDto verifyDeviceSignature(MdocDeviceResponse.Document document, CBORObject sessionTranscript) {
-        try {
-            MdocDeviceAuthVerifier.verify(document, sessionTranscript);
-            return new HolderProofCheckDto(true, null);
-        } catch (MdocHolderBindingException e) {
-            log.warn("mso_mdoc holder proof failed for document {}: {}", document.getIndex(), e.getErrorCode().name());
-            return holderProofFailure(e);
-        } catch (RuntimeException e) {
-            log.warn("mso_mdoc holder proof could not be checked for document {}: {}", document.getIndex(), e.getClass().getSimpleName());
-            return new HolderProofCheckDto(false, new ErrorDto(ErrorCode.MDOC_DEVICE_AUTH_MALFORMED));
-        }
-    }
-
-    private static HolderProofCheckDto holderProofFailure(MdocHolderBindingException e) {
-        return new HolderProofCheckDto(false, new ErrorDto(e.getErrorCode().getErrorCode(), e.getMessage()));
     }
 
     private List<Object> getListOfVerifiableCredentials(Object verifiableCredential) {

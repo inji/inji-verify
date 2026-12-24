@@ -137,42 +137,6 @@
           }
         ]
       }
-    },
-    {
-      "logo": "/assets/cert.png",
-      "name": "Mobile Driving Licence (mDL)",
-      "clientIdPrefix": "x509_san_dns",
-      "purpose": "Request an ISO/IEC 18013-5 mobile driving licence (mso_mdoc) via OpenID4VP. Asks for family name, given name, birth date, and age 18 or over. Needs an x509_san_dns client_id and ENABLE_DIRECT_POST_JWT=true (encrypted response).",
-      "dcqlQuery": {
-        "credentials": [
-          {
-            "id": "mdl_mso_mdoc",
-            "format": "mso_mdoc",
-            "meta": {
-              "doctype_value": "org.iso.18013.5.1.mDL"
-            },
-            "claims": [
-              {
-                "id": "family_name",
-                "path": ["org.iso.18013.5.1", "family_name"]
-              },
-              {
-                "id": "given_name",
-                "path": ["org.iso.18013.5.1", "given_name"]
-              },
-              {
-                "id": "birth_date",
-                "path": ["org.iso.18013.5.1", "birth_date"]
-              },
-              {
-                "id": "age_over_18",
-                "path": ["org.iso.18013.5.1", "age_over_18"],
-                "values": [true]
-              }
-            ]
-          }
-        ]
-      }
     }
   ],
   "VCRenderOrders": {
