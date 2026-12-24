@@ -12,10 +12,6 @@ public class VpFormatsSupported {
     @SerializedName("ldp_vc")
     private LdpVc ldpVc;
 
-    @JsonProperty("vc+sd-jwt")
-    @SerializedName("vc+sd-jwt")
-    private SdJwt sdJwt;
-
     @JsonProperty("dc+sd-jwt")
     @SerializedName("dc+sd-jwt")
     private SdJwt dcSdJwt;

@@ -2172,12 +2172,18 @@ components:
               type: object
               description: Linked Data Proof credential format support.
               properties:
-                proof_type:
+                proof_type_values:
                   type: array
                   items:
                     type: string
                   example:
                     - Ed25519Signature2020
+                cryptosuite_values:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - eddsa-rdfc-2022
             dc+sd-jwt:
               type: object
               description: SD-JWT VC (draft-10) format support.
@@ -2188,51 +2194,31 @@ components:
                     type: string
                   example:
                     - ES256
-                    - ES384
+                    - EdDSA
                 kb-jwt_alg_values:
                   type: array
                   items:
                     type: string
                   example:
                     - ES256
-                    - ES384
-            vc+sd-jwt:
-              type: object
-              description: SD-JWT VC (draft-04, legacy) format support.
-              properties:
-                sd-jwt_alg_values:
-                  type: array
-                  items:
-                    type: string
-                  example:
-                    - ES256
-                    - ES384
-                kb-jwt_alg_values:
-                  type: array
-                  items:
-                    type: string
-                  example:
-                    - ES256
-                    - ES384
+                    - EdDSA
       example:
         vp_formats_supported:
           ldp_vc:
-            proof_type:
+            proof_type_values:
+              - Ed25519Signature2018
               - Ed25519Signature2020
+              - RsaSignature2018
+              - EcdsaSecp256k1Signature2019
+              - EcdsaSecp256r1Signature2019
+              - JsonWebSignature2020
+              - DataIntegrityProof
+            cryptosuite_values:
+              - eddsa-rdfc-2022
+              - ecdsa-rdfc-2019
           dc+sd-jwt:
-            sd-jwt_alg_values:
-              - ES256
-              - ES384
-            kb-jwt_alg_values:
-              - ES256
-              - ES384
-          vc+sd-jwt:
-            sd-jwt_alg_values:
-              - ES256
-              - ES384
-            kb-jwt_alg_values:
-              - ES256
-              - ES384
+            sd-jwt_alg_values: [RS256, ES256, ES256K, EdDSA, PS256]
+            kb-jwt_alg_values: [RS256, ES256, ES256K, EdDSA, PS256]
     VPRequestStatus:
       type: object
       description: Status of a VP request transaction.
