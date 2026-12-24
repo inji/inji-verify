@@ -69,7 +69,7 @@ public class VpFormatsTest {
 
         assertNotNull(vpFormatsSupported.getDcSdJwt(), "The SdJwt object should not be null.");
         assertEquals(sdJwt, vpFormatsSupported.getDcSdJwt(), "The SdJwt object should match the one set in the constructor.");
-                assertEquals(algs, vpFormatsSupported.getDcSdJwt().getSdAlgValues(), "The sd-jwt_alg_values should match the one set in the constructor.");
-                assertEquals(proofTypes, vpFormatsSupported.getDcSdJwt().getKbAlgValues(), "The kb-jwt_alg_values should match the one set in the constructor.");
+        assertEquals(algs, vpFormatsSupported.getDcSdJwt().getSdAlgValues(), "The sd-jwt_alg_values should match the one set in the constructor.");
+        assertEquals(proofTypes, vpFormatsSupported.getDcSdJwt().getKbAlgValues(), "The kb-jwt_alg_values should match the one set in the constructor.");
     }
 }

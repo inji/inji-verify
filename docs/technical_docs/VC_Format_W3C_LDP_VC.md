@@ -98,10 +98,10 @@ Inji Verify (via the [vc-verifier](https://github.com/inji/vc-verifier) Kotlin l
 
 For `DataIntegrityProof`, the `proof.cryptosuite` value selects the cryptosuite. Inji Verify supports:
 
-| Cryptosuite (`proof.cryptosuite`) |
-|---|
-| `eddsa-rdfc-2022` |
-| `ecdsa-rdfc-2019` |
+| Cryptosuite (`proof.cryptosuite`) | Algorithm | Key type |
+|---|---|---|
+| `eddsa-rdfc-2022` | EdDSA | Ed25519 |
+| `ecdsa-rdfc-2019` | ES256 (ECDSA with SHA-256) | P-256 |
 
 ### Credential Example (Ed25519Signature2020)
 
