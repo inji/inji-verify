@@ -1,0 +1,581 @@
+DirectPostJwtSubmission:
+
+  Injiverify_DirectPostJwtSubmission_WalletError_Accepted_Smoke:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Wallet refuses the request and answers on the direct-post-jwt endpoint without a JWE, sending the plain form parameters state, error=access_denied and error_description. The state is the requestId of a direct_post.jwt request created only for this test (DirectPostJwtCreate_ForWalletError). Expects HTTP 200, which shows an unencrypted wallet error is accepted in this mode and the request is closed."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_35
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreate_ForWalletError_Valid_Smoke_Sid_requestId$",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "responseCode": "200"
+      }'
+
+  Injiverify_DirectPostJwtSubmission_WalletError_Repeated_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a second wallet error (state, error=access_denied, error_description) for the same direct_post.jwt request that the previous test already answered. A request can be answered only once, so expects HTTP 400 with errorCode invalid_request and errorMessage \"VP response has already been submitted.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_36
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreate_ForWalletError_Valid_Smoke_Sid_requestId$",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "VP response has already been submitted."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_PlainEndpoint_ModeMismatch_Smoke_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post
+      description: "Posts a wallet error (state, error, error_description) for a direct_post.jwt request to the plain /v2/vp-submission/direct-post endpoint instead of direct-post-jwt. A request may be answered only on the endpoint that matches its response_mode, so expects HTTP 400 with errorCode invalid_request and errorMessage \"The response_mode of this VP request does not match the endpoint used for the submission.\" The request must stay open (see the status test after the submissions)."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_37
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreateForStatus_ModeMismatch_Valid_Smoke_Sid_requestId$",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response_mode of this VP request does not match the endpoint used for the submission."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_NoResponseNoError_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts only state to the direct-post-jwt endpoint, with neither response (the encrypted JWE) nor error. There is nothing to process, so expects HTTP 400 with errorCode invalid_request and errorMessage \"Either vp_token or error must be provided.\" The request must stay open."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_38
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreate_ForMismatch_Valid_Sid_requestId$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Either vp_token or error must be provided."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_ResponseWithState_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts response together with state. The OpenID4VP rule is that response must be the only parameter (the state travels inside the JWE), so expects HTTP 400 with errorCode invalid_request and errorMessage \"'response' must not be sent together with any other parameter\"."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_39
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "aaa.bbb.ccc.ddd.eee",
+      "state": "$ID:DirectPostJwtCreate_ForMismatch_Valid_Sid_requestId$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "\u0027response\u0027 must not be sent together with any other parameter"
+      }'
+
+  Injiverify_DirectPostJwtSubmission_UnknownParameter_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts state and error plus an unknown form parameter named foo. Only response, state, error and error_description are accepted on this endpoint, so expects HTTP 400 with errorCode invalid_request and errorMessage \"Invalid parameter: foo\"."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_40
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreate_ForMismatch_Valid_Sid_requestId$",
+      "error": "access_denied",
+      "error_description": "$REMOVE$",
+      "foo": "bar"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Invalid parameter: foo"
+      }'
+
+  Injiverify_DirectPostJwtSubmission_ResponseNotJwe_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a response value that is not a JWE at all (a plain string with no dots). Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response is not a valid JWE or could not be decrypted.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_41
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "this-is-not-a-jwe",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response is not a valid JWE or could not be decrypted."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_SignedJws_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a signed JWS (three dot-separated parts, header alg ES256) as response instead of an encrypted JWE. OpenID4VP 1.0 requires an unsigned, encrypted response, so expects HTTP 400 with errorCode invalid_request and errorMessage \"Signed responses are not allowed; the response must be an unsigned, encrypted JWE.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_42
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.e30.c2ln",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Signed responses are not allowed; the response must be an unsigned, encrypted JWE."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_UnsupportedAlg_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part JWE whose header uses alg RSA-OAEP-256. Only alg ECDH-ES is allowed, so it is refused before any key is looked up. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_43
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJSU0EtT0FFUC0yNTYiLCJlbmMiOiJBMTI4R0NNIiwia2lkIjoidGVzdC1raWQiLCJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJCYVJBcDVHZ2hCYXVKTFpPX2pueXNEOHc4QlhpbjJkSDdxZ2tuZjZEQ3dZIiwieSI6InJqYkdQdk9ub2lKeGNSZko0Uk82V2JPZ2RBRURvNEN1Sk5YUzJxa0dSTkEifX0.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit)."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_UnknownKid_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part JWE with allowed header values (alg ECDH-ES, enc A128GCM, a valid P-256 epk) but a kid that belongs to no VP request. The header passes, the key lookup fails, so expects HTTP 400 with errorCode invalid_request and errorMessage \"Invalid state parameter: No matching VP request found.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_44
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTEyOEdDTSIsImtpZCI6InVua25vd24ta2lkLTEyMzQ1IiwiZXBrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiQmFSQXA1R2doQmF1SkxaT19qbnlzRDh3OEJYaW4yZEg3cWdrbmY2REN3WSIsInkiOiJyamJHUHZPbm9pSnhjUmZKNFJPNldiT2dkQUVEbzRDdUpOWFMycWtHUk5BIn19.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Invalid state parameter: No matching VP request found."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_WalletError_NoDescription_Accepted:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Wallet answers with state and error=access_denied but no error_description, on a direct_post.jwt request created only for this test (DirectPostJwtCreate_ForWalletErrorNoDesc). error_description is optional, so expects HTTP 200."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_45
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreate_ForWalletErrorNoDesc_Valid_Sid_requestId$",
+      "error": "access_denied",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "responseCode": "200"
+      }'
+
+  Injiverify_DirectPostJwtSubmission_WalletError_InvalidRequestCode_Accepted:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Wallet answers with state, error=invalid_request and an error_description, on a direct_post.jwt request created only for this test (DirectPostJwtCreate_ForWalletErrorInvalidRequest). Any error code is accepted as a wallet error, not only access_denied, so expects HTTP 200."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_46
+      role: noauth
+      restMethod: post
+      checkOnlyStatusCodeInResponse: true
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/responseCode
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreate_ForWalletErrorInvalidRequest_Valid_Sid_requestId$",
+      "error": "invalid_request",
+      "error_description": "Wallet could not process the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "responseCode": "200"
+      }'
+
+  Injiverify_DirectPostJwtSubmission_PlainModeRequest_ModeMismatch_Smoke_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Reverse of the plain-endpoint mismatch test. Posts a wallet error (state, error, error_description) for a plain direct_post request to the direct-post-jwt endpoint. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response_mode of this VP request does not match the endpoint used for the submission.\" The request must stay ACTIVE (see the status test after the submissions)."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_47
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreateForStatus_PlainMode_Valid_Smoke_Sid_requestId$",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response_mode of this VP request does not match the endpoint used for the submission."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_NoModeRequest_ModeMismatch_Smoke_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a wallet error (state, error, error_description) for a request created with no responseMode (which defaults to direct_post) to the direct-post-jwt endpoint. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response_mode of this VP request does not match the endpoint used for the submission.\" The request must stay ACTIVE."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_48
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreateForStatus_NoMode_Valid_Smoke_Sid_requestId$",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response_mode of this VP request does not match the endpoint used for the submission."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_ResponseWithError_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts response together with error. response must be the only parameter, so expects HTTP 400 with errorCode invalid_request and errorMessage \"'response' must not be sent together with any other parameter\"."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_49
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "aaa.bbb.ccc.ddd.eee",
+      "state": "$REMOVE$",
+      "error": "access_denied",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "\u0027response\u0027 must not be sent together with any other parameter"
+      }'
+
+  Injiverify_DirectPostJwtSubmission_ResponseWithErrorDescription_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts response together with error_description. response must be the only parameter, so expects HTTP 400 with errorCode invalid_request and errorMessage \"'response' must not be sent together with any other parameter\"."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_50
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "aaa.bbb.ccc.ddd.eee",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "\u0027response\u0027 must not be sent together with any other parameter"
+      }'
+
+  Injiverify_DirectPostJwtSubmission_ErrorDescriptionOnly_Smoke_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts state and error_description but no error and no response. error_description alone is not a result, so expects HTTP 400 with errorCode invalid_request and errorMessage \"Either vp_token or error must be provided.\" The request must stay open."
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_51
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$ID:DirectPostJwtCreateForStatus_RejectedSubmissions_Valid_Smoke_Sid_requestId$",
+      "error": "$REMOVE$",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Either vp_token or error must be provided."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_Error_MissingState_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a wallet error (error, error_description) without state, so the submission cannot be tied to a request. Expects HTTP 400 with errorCode invalid_request and errorMessage \"State parameter is required and cannot be empty.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_52
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "$REMOVE$",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "State parameter is required and cannot be empty."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_Error_BlankState_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a wallet error (error, error_description) with state sent as an empty value. Treated the same as a missing state, so expects HTTP 400 with errorCode invalid_request and errorMessage \"State parameter is required and cannot be empty.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_53
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "State parameter is required and cannot be empty."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_Error_UnknownState_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a wallet error (state, error, error_description) with a state that is not the requestId of any VP request. Expects HTTP 400 with errorCode invalid_request and errorMessage \"Invalid state parameter: No matching VP request found.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_54
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "$REMOVE$",
+      "state": "unknown-request-id",
+      "error": "access_denied",
+      "error_description": "User denied the request",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Invalid state parameter: No matching VP request found."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_EmptyResponse_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts response as an empty value and nothing else. An empty response is treated as no response and there is no error either, so expects HTTP 400 with errorCode invalid_request and errorMessage \"Either vp_token or error must be provided.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_55
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "Either vp_token or error must be provided."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_JweFourParts_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a dotted value with only four parts. It is neither a three-part JWS nor a five-part compact JWE. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response is not a valid JWE or could not be decrypted.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_56
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "aaa.bbb.ccc.ddd",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response is not a valid JWE or could not be decrypted."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_JweSixParts_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a dotted value with six parts, one more than a compact JWE has. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response is not a valid JWE or could not be decrypted.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_57
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "aaa.bbb.ccc.ddd.eee.fff",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response is not a valid JWE or could not be decrypted."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_HeaderNotBase64_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part value whose first part (the protected header) is not valid base64url JSON. The structure looks like a JWE but cannot be parsed. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response is not a valid JWE or could not be decrypted.\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_58
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "!!!.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response is not a valid JWE or could not be decrypted."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_UnsupportedEnc_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part JWE with alg ECDH-ES but enc A256CBC-HS512. Only the configured enc values (A128GCM, A256GCM) are allowed, so it is refused at header validation. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_59
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTI1NkNCQy1IUzUxMiIsImtpZCI6InRlc3Qta2lkIiwiZXBrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiQmFSQXA1R2doQmF1SkxaT19qbnlzRDh3OEJYaW4yZEg3cWdrbmY2REN3WSIsInkiOiJyamJHUHZPbm9pSnhjUmZKNFJPNldiT2dkQUVEbzRDdUpOWFMycWtHUk5BIn19.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit)."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_ZipHeader_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part JWE with allowed alg, enc, kid and a valid P-256 epk, but with the compression header zip=DEF, which is forbidden because compression is not allowed on this endpoint. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_60
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTEyOEdDTSIsImtpZCI6InRlc3Qta2lkIiwiZXBrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiQmFSQXA1R2doQmF1SkxaT19qbnlzRDh3OEJYaW4yZEg3cWdrbmY2REN3WSIsInkiOiJyamJHUHZPbm9pSnhjUmZKNFJPNldiT2dkQUVEbzRDdUpOWFMycWtHUk5BIn0sInppcCI6IkRFRiJ9.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit)."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_CritHeader_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part JWE with allowed alg, enc, kid and a valid P-256 epk, but with a crit header parameter, which is forbidden. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_61
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTEyOEdDTSIsImtpZCI6InRlc3Qta2lkIiwiZXBrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiQmFSQXA1R2doQmF1SkxaT19qbnlzRDh3OEJYaW4yZEg3cWdrbmY2REN3WSIsInkiOiJyamJHUHZPbm9pSnhjUmZKNFJPNldiT2dkQUVEbzRDdUpOWFMycWtHUk5BIn0sImNyaXQiOlsiZXhwIl0sImV4cCI6MX0.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit)."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_AlgDir_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part JWE with alg dir (direct key agreement) instead of ECDH-ES. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_62
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMTI4R0NNIiwia2lkIjoidGVzdC1raWQiLCJlcGsiOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJCYVJBcDVHZ2hCYXVKTFpPX2pueXNEOHc4QlhpbjJkSDdxZ2tuZjZEQ3dZIiwieSI6InJqYkdQdk9ub2lKeGNSZko0Uk82V2JPZ2RBRURvNEN1Sk5YUzJxa0dSTkEifX0.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit)."
+      }'
+
+  Injiverify_DirectPostJwtSubmission_MissingKidAndEpk_Neg:
+      endPoint: /v1/verify/v2/vp-submission/direct-post-jwt
+      description: "Posts a five-part JWE with allowed alg ECDH-ES and enc A128GCM but with no kid and no epk, so the verifier key cannot be located. Expects HTTP 400 with errorCode invalid_request and errorMessage \"The response JWE header is not allowed (alg, enc, kid, epk, zip or crit).\""
+      uniqueIdentifier: TC_InjiVerify_DirectPostJwt_63
+      role: noauth
+      restMethod: post
+      inputTemplate: injiverify/DirectPostJwt/DirectPostJwtSubmission
+      outputTemplate: injiverify/errorCodeAndMessage
+      input: '{
+      "response": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTEyOEdDTSJ9.YWFh.YmJi.Y2Nj.ZGRk",
+      "state": "$REMOVE$",
+      "error": "$REMOVE$",
+      "error_description": "$REMOVE$",
+      "foo": "$REMOVE$"
+      }'
+      output: '{
+      "errorCode": "invalid_request",
+      "errorMessage": "The response JWE header is not allowed (alg, enc, kid, epk, zip or crit)."
+      }'

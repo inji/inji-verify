@@ -18,7 +18,8 @@ public final class Constants {
             "RS256",
             "ES256",
             "ES256K",
-            "EdDSA");
+            "EdDSA",
+            "PS256");
 
     // COSE algorithm identifier for ES256 (RFC 9053), the only mdoc algorithm vc-verifier supports.
     public static final int COSE_ALG_ES256 = -7;
@@ -72,18 +73,31 @@ public final class Constants {
     // Method's wallet_metadata, which we don't implement). Not configurable — this is a spec-fixed
     // constant, not deployment-specific data.
     public static final String AUD_SELF_ISSUED = "https://self-issued.me/v2";
-    public static final String RSA_SIGNATURE_2018 = "RsaSignature2018";
-    public static final String ED25519_SIGNATURE_2018 = "Ed25519Signature2018";
-    public static final String ED25519_SIGNATURE_2020 = "Ed25519Signature2020";
-    public static final VpFormatsSupported VP_FORMATS_SUPPORTED = new VpFormatsSupported(new LdpVc(Arrays.asList(
-            ED25519_SIGNATURE_2018,
-            ED25519_SIGNATURE_2020,
-            RSA_SIGNATURE_2018
-    )), new SdJwt(SD_JWT_SUPPORTED_ALGORITHMS,
-            SD_JWT_SUPPORTED_ALGORITHMS), 
-        new SdJwt(SD_JWT_SUPPORTED_ALGORITHMS,
-            SD_JWT_SUPPORTED_ALGORITHMS),
-        new MsoMdoc(MDOC_ISSUERAUTH_ALG_VALUES, MDOC_DEVICEAUTH_ALG_VALUES));
+
+    private static final List<String> LDP_VC_SUPPORTED_PROOF_TYPES = Arrays.asList(
+            "Ed25519Signature2018",
+            "Ed25519Signature2020",
+            "RsaSignature2018",
+            "EcdsaSecp256k1Signature2019",
+            "EcdsaSecp256r1Signature2019",
+            "JsonWebSignature2020",
+            "DataIntegrityProof"
+    );
+
+    private static final List<String> LDP_VC_SUPPORTED_CRYPTOSUITES = Arrays.asList(
+            "eddsa-rdfc-2022",
+            "ecdsa-rdfc-2019"
+    );
+
+    public static final VpFormatsSupported VP_FORMATS_SUPPORTED = new VpFormatsSupported(
+        new LdpVc(
+                LDP_VC_SUPPORTED_PROOF_TYPES,
+                LDP_VC_SUPPORTED_CRYPTOSUITES),
+        new SdJwt(
+                SD_JWT_SUPPORTED_ALGORITHMS,
+                SD_JWT_SUPPORTED_ALGORITHMS),
+        new MsoMdoc(MDOC_ISSUERAUTH_ALG_VALUES, MDOC_DEVICEAUTH_ALG_VALUES)
+        );
 
     // Credential formats
     public static final String FORMAT_LDP_VC = "ldp_vc";

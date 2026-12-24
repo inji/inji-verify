@@ -10,7 +10,11 @@ import java.util.List;
 @AllArgsConstructor
 @Getter
 public class LdpVc {
-    @JsonProperty("proof_type")
-    @SerializedName("proof_type")
-    private List<String> proofType;
+    @JsonProperty("proof_type_values")
+    @SerializedName("proof_type_values")
+    private List<String> proofTypeValues;
+
+    @JsonProperty("cryptosuite_values")
+    @SerializedName("cryptosuite_values")
+    private List<String> cryptoSuiteValues;
 }

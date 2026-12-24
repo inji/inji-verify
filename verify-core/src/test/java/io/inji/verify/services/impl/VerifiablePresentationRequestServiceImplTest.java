@@ -1497,7 +1497,7 @@ class VerifiablePresentationRequestServiceImplTest {
     }
 
     @Test
-    void getVPRequestJwt_DirectPost_ClientMetadataUnchanged() throws Exception {
+    void getVPRequestJwt_DirectPost_ClientMetadataHasOnlyVpFormatsSupported() throws Exception {
         String requestId = "reqDirectPostClientMetadata";
         AuthorizationRequestResponseDto authzDto = new AuthorizationRequestResponseDto(DID_CLIENT_ID,
                 DcqlTestFixtures.minimalDcqlDto(), null, "nonce", "https://resp.example/post", false, false,
@@ -1508,15 +1508,16 @@ class VerifiablePresentationRequestServiceImplTest {
 
         var claims = SignedJWT.parse(service.getVPRequestJwt(requestId)).getJWTClaimsSet();
 
-        // Only vp_formats_supported, no null fields and no direct_post.jwt fields (jwks, enc values).
-        // mso_mdoc is advertised alongside the other formats (OpenID4VP 1.0 Appendix B.2.2).
-        String algs = "[\"RS256\",\"ES256\",\"ES256K\",\"EdDSA\"]";
+        // direct_post advertises only vp_formats_supported (ldp_vc, dc+sd-jwt including PS256, and mso_mdoc), with no null fields.
+        String algs = "[\"RS256\",\"ES256\",\"ES256K\",\"EdDSA\",\"PS256\"]";
         String sdJwt = "{\"sd-jwt_alg_values\":" + algs + ",\"kb-jwt_alg_values\":" + algs + "}";
         String msoMdoc = "{\"issuerauth_alg_values\":[-7],\"deviceauth_alg_values\":[-7]}";
         assertEquals(
                 com.nimbusds.jose.util.JSONObjectUtils.parse("{\"vp_formats_supported\":{"
-                        + "\"ldp_vc\":{\"proof_type\":[\"Ed25519Signature2018\",\"Ed25519Signature2020\",\"RsaSignature2018\"]},"
-                        + "\"vc+sd-jwt\":" + sdJwt + ",\"dc+sd-jwt\":" + sdJwt + ",\"mso_mdoc\":" + msoMdoc + "}}"),
+                        + "\"ldp_vc\":{\"proof_type_values\":[\"Ed25519Signature2018\",\"Ed25519Signature2020\",\"RsaSignature2018\","
+                        + "\"EcdsaSecp256k1Signature2019\",\"EcdsaSecp256r1Signature2019\",\"JsonWebSignature2020\",\"DataIntegrityProof\"],"
+                        + "\"cryptosuite_values\":[\"eddsa-rdfc-2022\",\"ecdsa-rdfc-2019\"]},"
+                        + "\"dc+sd-jwt\":" + sdJwt + ",\"mso_mdoc\":" + msoMdoc + "}}"),
                 claims.getJSONObjectClaim("client_metadata"));
     }
 

@@ -90,8 +90,20 @@ Inji Verify (via the [vc-verifier](https://github.com/inji/vc-verifier) Kotlin l
 | `Ed25519Signature2020` | EdDSA (Ed25519) | `proofValue` (multibase) |
 | `EcdsaSecp256k1Signature2019` | ES256K | `jws` (detached JWS) |
 | `EcdsaSecp256r1Signature2019` | ES256 | `jws` (detached JWS) |
+| `DataIntegrityProof` | Determined by `proof.cryptosuite` (see below) | See cryptosuite |
 
 `Ed25519Signature2020` is the recommended suite for new credentials — it uses a `proofValue` multibase encoding rather than JWS, which is simpler to implement and avoids the `b64` header complexity of 2018 suites.
+
+`JsonWebSignature2020` is accepted for the holder's Verifiable Presentation proof only (`jws` header algorithm EdDSA, ES256K or ES256), not as an issuer proof on the credential. The published `proof_type_values` list is the union of credential and presentation proof types.
+
+#### Data Integrity cryptosuites
+
+For `DataIntegrityProof`, the `proof.cryptosuite` value selects the cryptosuite. Inji Verify supports:
+
+| Cryptosuite (`proof.cryptosuite`) | Algorithm | Key type |
+|---|---|---|
+| `eddsa-rdfc-2022` | EdDSA | Ed25519 |
+| `ecdsa-rdfc-2019` | ES256 (ECDSA with SHA-256) | P-256 |
 
 ### Credential Example (Ed25519Signature2020)
 

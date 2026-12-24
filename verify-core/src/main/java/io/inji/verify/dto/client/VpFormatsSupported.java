@@ -12,10 +12,6 @@ public class VpFormatsSupported {
     @SerializedName("ldp_vc")
     private LdpVc ldpVc;
 
-    @JsonProperty("vc+sd-jwt")
-    @SerializedName("vc+sd-jwt")
-    private SdJwt sdJwt;
-
     @JsonProperty("dc+sd-jwt")
     @SerializedName("dc+sd-jwt")
     private SdJwt dcSdJwt;
@@ -24,7 +20,7 @@ public class VpFormatsSupported {
     @SerializedName("mso_mdoc")
     private MsoMdoc msoMdoc;
 
-    public VpFormatsSupported(LdpVc ldpVc, SdJwt sdJwt, SdJwt dcSdJwt) {
-        this(ldpVc, sdJwt, dcSdJwt, null);
+    public VpFormatsSupported(LdpVc ldpVc, SdJwt dcSdJwt) {
+        this(ldpVc, dcSdJwt, null);
     }
 }
