@@ -195,7 +195,7 @@ The client is signed, so the request is always delivered by `request_uri`, for Q
 
 `-7` is COSE ES256, the only mdoc algorithm the verification library supports. `deviceMac` is not supported.
 
-The `client_id`, `nonce`, `response_uri` and response-encryption key are recorded with the request. The holder proof of the response is verified against these values.
+The `client_id`, `nonce`, `response_uri` and response-encryption key are recorded with the request, so the holder proof of a response can later be checked against them. Receiving and verifying an mdoc `DeviceResponse`, including its holder proof, is not supported yet.
 
 ---
 
