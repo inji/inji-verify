@@ -55,7 +55,7 @@ Each entry in `credentials` supports:
 | Field | Description |
 |---|---|
 | `id` | Unique identifier for this credential query (alphanumeric, `_`, `-`) |
-| `format` | VC format: `ldp_vc`, `dc+sd-jwt`, `vc+sd-jwt`, etc. |
+| `format` | VC format: `ldp_vc`, `dc+sd-jwt`, `vc+sd-jwt` or `mso_mdoc` (ISO mdoc / mDL, request only; see [VC_Format_ISO_MSO_MDOC.md](./VC_Format_ISO_MSO_MDOC.md#openid4vp-request)) |
 | `meta` | Format-specific type constraints (see below) |
 | `claims` | List of specific claim paths to request from the credential |
 | `claim_sets` | Alternative sets of claims — wallet must satisfy at least one set |
@@ -69,6 +69,7 @@ This field controls whether the wallet is required to prove it holds the private
 | Format | `true` (default) | `false` |
 |---|---|---|
 | `ldp_vc` | Wallet must submit a **VerifiablePresentation** wrapping the VC, with a valid Linked Data Proof signed by the holder's key. | Wallet submits a bare **VerifiableCredential** — no VP wrapper or proof required. |
+| `mso_mdoc` | Always required: an ISO 18013-5 `DeviceResponse` always carries the holder proof (`deviceSigned`). | Refused when the request is created. |
 | `dc+sd-jwt` / `vc+sd-jwt` | SD-JWT must include a `cnf` claim and a **KB-JWT**. The KB-JWT `aud` must match the expected audience (`clientId` for `direct_post`, `origin:…` for `dc_api`) and `nonce` must match the auth request nonce. | No KB-JWT required. The SD-JWT is accepted without key binding. |
 
 Set `require_cryptographic_holder_binding: false` only when issuing or verifying credentials that do not support key binding (e.g. bearer credentials with no `cnf` claim).
@@ -79,6 +80,7 @@ Set `require_cryptographic_holder_binding: false` only when issuing or verifying
 |---|---|---|
 | `type_values` | `ldp_vc` | Array of required `type` arrays. Each inner array is an AND condition; outer array is OR. |
 | `vct_values` | `dc+sd-jwt`, `vc+sd-jwt` | Array of acceptable `vct` (Verifiable Credential Type) strings. |
+| `doctype_value` | `mso_mdoc` | Required. The ISO mdoc `docType`, e.g. `org.iso.18013.5.1.mDL`. `mso_mdoc` claim paths are exactly `[namespace, element]`, and the request must use `direct_post.jwt` with an `x509_san_dns` or `decentralized_identifier` client. |
 
 ### `credential_sets`
 

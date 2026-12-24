@@ -20,6 +20,9 @@ import io.inji.verify.dto.authorizationrequest.VPRequestCreateDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestResponseDto;
 import io.inji.verify.dto.authorizationrequest.VPRequestStatusDto;
 import io.inji.verify.dto.client.ClientMetadataDto;
+import io.inji.verify.dto.dcql.ClaimQueryDto;
+import io.inji.verify.dto.dcql.CredentialQueryDto;
+import io.inji.verify.dto.dcql.DCQLQueryDto;
 import io.inji.verify.enums.ErrorCode;
 import io.inji.verify.enums.VPRequestStatus;
 import io.inji.verify.exception.JWTCreationException;
@@ -100,7 +103,6 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
 
     ConcurrentHashMap<String, DeferredResult<VPRequestStatusDto>> vpRequestStatusListeners = new ConcurrentHashMap<>();
 
-    private static final int MAX_ECHOED_VALUE_LENGTH = 32;
     private static final Pattern NONCE_PATTERN = Pattern.compile("^[A-Za-z0-9\\-._~]{16,}$");
     private static final Set<String> LOCAL_HOSTS = Set.of("localhost", "127.0.0.1", "::1", "0.0.0.0");
     private static final Pattern DNS_NAME_PATTERN = Pattern.compile(
@@ -146,12 +148,14 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
                 : Constants.RESPONSE_MODE_DIRECT_POST;
         if (!Constants.SUPPORTED_RESPONSE_MODES.contains(responseMode)) {
             throw new VPRequestValidationException(ErrorCode.INVALID_RESPONSE_MODE,
-                    "Unsupported response mode: " + sanitizeForMessage(responseMode) + ". Supported: "
+                    "Unsupported response mode: " + Utils.sanitizeForMessage(responseMode) + ". Supported: "
                             + String.join(", ", Constants.SUPPORTED_RESPONSE_MODES) + ".");
         }
 
         boolean isDcApi = Constants.RESPONSE_MODE_DC_API.equals(responseMode);
         boolean isDirectPostJwt = Constants.RESPONSE_MODE_DIRECT_POST_JWT.equals(responseMode);
+        validateMdocResponseMode(vpRequestCreate.getDcqlQuery(), isDirectPostJwt);
+        applyIntentToRetain(vpRequestCreate.getDcqlQuery());
         // dc_api: the wallet must be able to authenticate the verifier through a signed request.
         // direct_post.jwt: the public encryption key goes in client_metadata of the signed Request
         // Object; an unsigned request could have that key swapped by an attacker.
@@ -216,6 +220,41 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
         return new VPRequestResponseDto(transactionId, requestId, authorizationRequestResponseDto, expiresAt, null, null);
     }
 
+    private static boolean requestsMdoc(DCQLQueryDto dcqlQuery) {
+        return dcqlQuery != null && dcqlQuery.getCredentials() != null && dcqlQuery.getCredentials().stream()
+                .anyMatch(cq -> Constants.FORMAT_MSO_MDOC.equals(cq.getFormat()));
+    }
+
+    /**
+     * An mso_mdoc request needs an encrypted response: the encryption key's thumbprint is part of the
+     * session transcript the holder signs. direct_post, dc_api and a missing response mode are refused.
+     * The signed client_id this needs is enforced by the existing direct_post.jwt rule.
+     */
+    private static void validateMdocResponseMode(DCQLQueryDto dcqlQuery, boolean isDirectPostJwt) {
+        if (requestsMdoc(dcqlQuery) && !isDirectPostJwt) {
+            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_ENCRYPTED_RESPONSE);
+        }
+    }
+
+    /**
+     * intent_to_retain is set by the service, not the caller: true on every mso_mdoc claim, and
+     * removed from claims of other formats, for which it is not defined.
+     */
+    private static void applyIntentToRetain(DCQLQueryDto dcqlQuery) {
+        if (dcqlQuery == null || dcqlQuery.getCredentials() == null) {
+            return;
+        }
+        for (CredentialQueryDto credential : dcqlQuery.getCredentials()) {
+            if (credential.getClaims() == null) {
+                continue;
+            }
+            boolean isMdoc = Constants.FORMAT_MSO_MDOC.equals(credential.getFormat());
+            for (ClaimQueryDto claim : credential.getClaims()) {
+                claim.setIntentToRetain(isMdoc ? Boolean.TRUE : null);
+            }
+        }
+    }
+
     private static boolean isSignedRequestScheme(String clientId) {
         return clientId != null && Constants.SIGNED_CLIENT_ID_PREFIXES.stream()
                 .anyMatch(prefix -> clientId.startsWith(prefix + ":"));
@@ -231,16 +270,8 @@ public class VerifiablePresentationRequestServiceImpl implements VerifiablePrese
         }
         throw new VPRequestValidationException(errorCode,
                 "Response mode " + responseMode + " is not supported with client identifier prefix "
-                        + sanitizeForMessage(getClientIdPrefix(clientId)) + ". Supported: "
+                        + Utils.sanitizeForMessage(getClientIdPrefix(clientId)) + ". Supported: "
                         + String.join(", ", Constants.SIGNED_CLIENT_ID_PREFIXES) + ".");
-    }
-
-    /** Caller-supplied value for error messages and logs: CR/LF removed and length capped. */
-    private static String sanitizeForMessage(String value) {
-        String singleLine = value.replaceAll("[\r\n]", "_");
-        return singleLine.length() > MAX_ECHOED_VALUE_LENGTH
-                ? singleLine.substring(0, MAX_ECHOED_VALUE_LENGTH) + "..."
-                : singleLine;
     }
 
     /**

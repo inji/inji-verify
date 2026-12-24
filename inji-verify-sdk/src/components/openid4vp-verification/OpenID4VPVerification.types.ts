@@ -53,6 +53,11 @@ export interface DcqlCredentialMeta {
   vct_values?: string[];
   /** W3C VC (JSON-LD): expanded type values. */
   type_values?: string[][];
+  /**
+   * ISO mdoc (`mso_mdoc`): doctype of the requested document, e.g. `org.iso.18013.5.1.mDL`.
+   * Required for `mso_mdoc` and not allowed with any other format.
+   */
+  doctype_value?: string;
 }
 
 /**
@@ -61,7 +66,7 @@ export interface DcqlCredentialMeta {
 export interface DcqlCredentialQuery {
   /** Unique identifier for this credential within the request and response. */
   id: string;
-  /** Credential format (e.g., "dc+sd-jwt", "vc+sd-jwt"). */
+  /** Credential format: "dc+sd-jwt", "vc+sd-jwt", "ldp_vc" or "mso_mdoc". */
   format: string;
   /** Whether multiple credentials of this type can be returned. Defaults to false. */
   multiple?: boolean;

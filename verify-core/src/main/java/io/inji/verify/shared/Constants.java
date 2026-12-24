@@ -1,6 +1,7 @@
 package io.inji.verify.shared;
 
 import io.inji.verify.dto.client.LdpVc;
+import io.inji.verify.dto.client.MsoMdoc;
 import io.inji.verify.dto.client.VpFormatsSupported;
 import io.inji.verify.dto.client.SdJwt;
 
@@ -19,6 +20,14 @@ public final class Constants {
             "ES256K",
             "EdDSA",
             "PS256");
+
+    // COSE algorithm identifier for ES256 (RFC 9053), the only mdoc algorithm vc-verifier supports.
+    private static final int COSE_ALG_ES256 = -7;
+
+    /** mdoc issuer signature (IssuerAuth) algorithms vc-verifier checks. */
+    private static final List<Integer> MDOC_ISSUERAUTH_ALG_VALUES = List.of(COSE_ALG_ES256);
+    /** mdoc holder signature (DeviceSignature) algorithms vc-verifier checks. deviceMac is not supported. */
+    private static final List<Integer> MDOC_DEVICEAUTH_ALG_VALUES = List.of(COSE_ALG_ES256);
 
     public static final int DEFAULT_EXPIRY = 300;
 
@@ -86,13 +95,15 @@ public final class Constants {
                 LDP_VC_SUPPORTED_CRYPTOSUITES),
         new SdJwt(
                 SD_JWT_SUPPORTED_ALGORITHMS,
-                SD_JWT_SUPPORTED_ALGORITHMS)
+                SD_JWT_SUPPORTED_ALGORITHMS),
+        new MsoMdoc(MDOC_ISSUERAUTH_ALG_VALUES, MDOC_DEVICEAUTH_ALG_VALUES)
         );
 
     // Credential formats
     public static final String FORMAT_LDP_VC = "ldp_vc";
     public static final String FORMAT_DC_SD_JWT = "dc+sd-jwt";
     public static final String FORMAT_VC_SD_JWT = "vc+sd-jwt";
+    public static final String FORMAT_MSO_MDOC = "mso_mdoc";
 
     // LDP VC type values
     public static final String LDP_TYPE_VERIFIABLE_PRESENTATION = "VerifiablePresentation";

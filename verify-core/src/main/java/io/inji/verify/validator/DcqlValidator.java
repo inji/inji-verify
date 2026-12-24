@@ -33,7 +33,8 @@ public class DcqlValidator {
     private static final Set<String> SUPPORTED_FORMATS = Set.of(
             Constants.FORMAT_DC_SD_JWT,
             Constants.FORMAT_VC_SD_JWT,
-            Constants.FORMAT_LDP_VC
+            Constants.FORMAT_LDP_VC,
+            Constants.FORMAT_MSO_MDOC
     );
 
     private static boolean isSdJwtFormat(String format) {
@@ -47,6 +48,7 @@ public class DcqlValidator {
         for (CredentialQueryDto credential : query.getCredentials()) {
             validateSupportedFormat(credential);
             validateCredentialMeta(credential);
+            validateMdocHolderBinding(credential);
             validateMetaValues(credential.getMeta());
             validateClaimIds(credential);
             validateClaimPaths(credential);
@@ -159,7 +161,11 @@ public class DcqlValidator {
             return;
         }
         Set<List<Object>> seenPaths = new HashSet<>();
+        boolean isMdoc = Constants.FORMAT_MSO_MDOC.equals(credential.getFormat());
         for (ClaimQueryDto claim : credential.getClaims()) {
+            if (isMdoc) {
+                validateMdocClaimPath(claim.getPath());
+            }
             for (Object element : claim.getPath()) {
                 if (element == null) continue; // null is valid (wildcard)
                 if (element instanceof String) {
@@ -188,6 +194,32 @@ public class DcqlValidator {
         }
     }
 
+    /**
+     * OpenID4VP 1.0 Section 7.2: a claims path pointer into an mdoc is exactly
+     * {@code [namespace, data element identifier]}, both non-blank strings. No wildcard, no index
+     * and no addressing into a structured value.
+     */
+    private static void validateMdocClaimPath(List<Object> path) {
+        boolean valid = path != null && path.size() == 2
+                && path.stream().allMatch(e -> e instanceof String str && !str.isBlank());
+        if (!valid) {
+            throw new VPRequestValidationException(ErrorCode.DCQL_CLAIM_PATH_INVALID,
+                    "Invalid claim path: " + Utils.sanitizeForMessage(String.valueOf(path))
+                            + ". An mso_mdoc claim path must be exactly [namespace, element identifier].");
+        }
+    }
+
+    /**
+     * An ISO 18013-5 DeviceResponse always carries the holder proof, so
+     * require_cryptographic_holder_binding: false is refused for mso_mdoc.
+     */
+    private static void validateMdocHolderBinding(CredentialQueryDto credential) {
+        if (Constants.FORMAT_MSO_MDOC.equals(credential.getFormat())
+                && Boolean.FALSE.equals(credential.getRequire_cryptographic_holder_binding())) {
+            throw new VPRequestValidationException(ErrorCode.MDOC_REQUIRES_HOLDER_BINDING);
+        }
+    }
+
     private static void validateSupportedFormat(CredentialQueryDto credential) {
         if (!SUPPORTED_FORMATS.contains(credential.getFormat())) {
             throw new VPRequestValidationException(ErrorCode.DCQL_CREDENTIAL_FORMAT_INVALID);
@@ -200,16 +232,26 @@ public class DcqlValidator {
         switch (credential.getFormat()) {
             case Constants.FORMAT_DC_SD_JWT:
             case Constants.FORMAT_VC_SD_JWT:
-                if (meta.getTypeValues() != null) {
+                if (meta.getTypeValues() != null || meta.getDoctypeValue() != null) {
                     throw new VPRequestValidationException(
                             ErrorCode.DCQL_META_NOT_MATCHING_FORMAT);
                 }
                 break;
 
             case Constants.FORMAT_LDP_VC:
-                if (meta.getVctValues() != null) {
+                if (meta.getVctValues() != null || meta.getDoctypeValue() != null) {
                     throw new VPRequestValidationException(
                             ErrorCode.DCQL_META_NOT_MATCHING_FORMAT);
+                }
+                break;
+
+            case Constants.FORMAT_MSO_MDOC:
+                if (meta.getVctValues() != null || meta.getTypeValues() != null) {
+                    throw new VPRequestValidationException(
+                            ErrorCode.DCQL_META_NOT_MATCHING_FORMAT);
+                }
+                if (meta.getDoctypeValue() == null || meta.getDoctypeValue().isBlank()) {
+                    throw new VPRequestValidationException(ErrorCode.DCQL_META_DOCTYPE_REQUIRED);
                 }
                 break;
         }

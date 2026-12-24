@@ -204,6 +204,26 @@ paths:
                             - - VerifiableCredential
                               - AgeCredential
                         require_cryptographic_holder_binding: true
+              mso_mdoc:
+                summary: ISO mdoc (mDL) with an encrypted response (by reference)
+                value:
+                  clientId: 'x509_san_dns:verify.example.com'
+                  responseMode: direct_post.jwt
+                  dcqlQuery:
+                    credentials:
+                      - id: mdl
+                        format: mso_mdoc
+                        meta:
+                          doctype_value: org.iso.18013.5.1.mDL
+                        claims:
+                          - path:
+                              - org.iso.18013.5.1
+                              - family_name
+                          - path:
+                              - org.iso.18013.5.1
+                              - age_over_18
+                            values:
+                              - true
               decentralized_identifier:
                 summary: DID-based clientId with DCQL query (by reference)
                 value:
@@ -335,6 +355,8 @@ paths:
             | `invalid_request` | responseCodeValidationRequired is not supported with response_mode=dc_api. |
             | `invalid_request` | Unable to determine verifier origin from Origin or Referer headers. |
             | `invalid_request` | For the redirect_uri client_id scheme, the value after the prefix must be a non-empty, well-formed absolute https URI. |
+            | `invalid_request` | This credential format requires an encrypted response: mso_mdoc is only supported with response_mode direct_post.jwt. |
+            | `invalid_request` | This credential format requires holder binding: require_cryptographic_holder_binding must not be false for mso_mdoc. |
 
             **DCQL structure validation errors:**
 
@@ -353,7 +375,8 @@ paths:
             | `dcql_query_meta_duplicates` | DCQL meta must not contain duplicate values. |
             | `dcql_query_meta_not_matching_format` | DCQL meta fields must match the specified credential format. |
             | `dcql_query_claim_path_required` | Each claim must contain path. |
-            | `dcql_query_claim_path_invalid` | DCQL claim path must be a valid path. |
+            | `dcql_query_claim_path_invalid` | DCQL claim path must be a valid path. For `mso_mdoc`: Invalid claim path: {path}. An mso_mdoc claim path must be exactly [namespace, element identifier]. |
+            | `dcql_query_meta_doctype_required` | Document type is required: meta.doctype_value must be a non-blank string for the mso_mdoc format. |
             | `dcql_query_duplicate_claim_path` | Duplicate claim paths are not allowed within a single credential query. |
             | `dcql_query_claim_id_invalid` | Claim id must contain only alphanumeric characters, underscores, and hyphens. |
             | `dcql_query_duplicate_claim_id` | Duplicate claim ids are not allowed. |
@@ -579,6 +602,26 @@ paths:
                             - - VerifiableCredential
                               - AgeCredential
                         require_cryptographic_holder_binding: true
+              mso_mdoc:
+                summary: ISO mdoc (mDL) with an encrypted response (by reference)
+                value:
+                  clientId: 'x509_san_dns:verify.example.com'
+                  responseMode: direct_post.jwt
+                  dcqlQuery:
+                    credentials:
+                      - id: mdl
+                        format: mso_mdoc
+                        meta:
+                          doctype_value: org.iso.18013.5.1.mDL
+                        claims:
+                          - path:
+                              - org.iso.18013.5.1
+                              - family_name
+                          - path:
+                              - org.iso.18013.5.1
+                              - age_over_18
+                            values:
+                              - true
               decentralized_identifier:
                 summary: DID-based clientId with DCQL query (by reference)
                 value:
@@ -1931,11 +1974,16 @@ components:
           example: age_credential_query
         format:
           type: string
-          description: 'Credential format to request. Supported values: `ldp_vc`, `dc+sd-jwt`, `vc+sd-jwt`.'
           enum:
             - ldp_vc
             - dc+sd-jwt
             - vc+sd-jwt
+            - mso_mdoc
+          description: |-
+            Credential format. `mso_mdoc` (ISO/IEC 18013-5 mdoc, e.g. an mDL) requires `meta.doctype_value`,
+            claim paths of exactly `[namespace, element]`, `responseMode` `direct_post.jwt`, an
+            `x509_san_dns` or `decentralized_identifier` `clientId`, and holder binding
+            (`require_cryptographic_holder_binding: false` is refused).
           example: ldp_vc
         meta:
           $ref: '#/components/schemas/DcqlMeta'
@@ -1994,6 +2042,10 @@ components:
           example:
             - - VerifiableCredential
               - AgeCredential
+        doctype_value:
+          type: string
+          description: '`mso_mdoc` only, and required for it. The ISO mdoc `docType` of the requested document.'
+          example: org.iso.18013.5.1.mDL
     DcqlClaim:
       type: object
       required:
@@ -2011,6 +2063,8 @@ components:
             - string: object key lookup
             - integer: array index
             - null: array wildcard (expands to all array elements)
+
+            For `mso_mdoc` the path is exactly `[namespace, element identifier]`, two non-blank strings.
           items:
             oneOf:
               - type: string
@@ -2023,6 +2077,11 @@ components:
           type: array
           description: 'Optional. The resolved claim value must type-and-value match at least one declared value (OR). Supported types: null, string, boolean, integer.'
           items: {}
+        intent_to_retain:
+          type: boolean
+          readOnly: true
+          description: '`mso_mdoc` only. Set to `true` by the service on every `mso_mdoc` claim, because Inji Verify stores the submission; any value sent by the caller is ignored, and it is never sent for other formats.'
+
     DcqlCredentialSet:
       type: object
       required:
@@ -2202,6 +2261,22 @@ components:
                   example:
                     - ES256
                     - EdDSA
+            mso_mdoc:
+              type: object
+              description: ISO mdoc (OpenID4VP 1.0 Appendix B.2.2). COSE algorithm identifiers; `-7` is ES256, the only algorithm supported. `deviceMac` is not supported.
+              properties:
+                issuerauth_alg_values:
+                  type: array
+                  items:
+                    type: integer
+                  example:
+                    - -7
+                deviceauth_alg_values:
+                  type: array
+                  items:
+                    type: integer
+                  example:
+                    - -7
       example:
         vp_formats_supported:
           ldp_vc:
@@ -2219,6 +2294,11 @@ components:
           dc+sd-jwt:
             sd-jwt_alg_values: [RS256, ES256, ES256K, EdDSA, PS256]
             kb-jwt_alg_values: [RS256, ES256, ES256K, EdDSA, PS256]
+          mso_mdoc:
+            issuerauth_alg_values:
+              - -7
+            deviceauth_alg_values:
+              - -7
     VPRequestStatus:
       type: object
       description: Status of a VP request transaction.

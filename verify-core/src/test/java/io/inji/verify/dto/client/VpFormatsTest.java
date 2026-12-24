@@ -16,7 +16,7 @@ public class VpFormatsTest {
         List<String> cryptoSuites = Arrays.asList("eddsa-rdfc-2022", "ecdsa-rdfc-2019");
         LdpVc ldpVc = new LdpVc(proofTypes, cryptoSuites);
 
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc, null);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc, null, null);
 
         assertNotNull(vpFormatsSupported.getLdpVc(), "The LdpVp object should not be null.");
         assertEquals(ldpVc, vpFormatsSupported.getLdpVc(), "The LdpVp object should match the one set in the constructor.");
@@ -34,7 +34,7 @@ public class VpFormatsTest {
 
     @Test
     public void testVpFormats_WithNullLdpVp() {
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null, null);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null, null, null);
 
         assertNull(vpFormatsSupported.getLdpVc(), "The LdpVp object should be null when initialized with null.");
     }
@@ -45,7 +45,7 @@ public class VpFormatsTest {
         List<String> cryptoSuites = Arrays.asList();
         LdpVc ldpVc = new LdpVc(proofTypes, cryptoSuites);
 
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc, null);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(ldpVc, null, null);
 
         assertNotNull(vpFormatsSupported.getLdpVc(), "The LdpVp object should not be null.");
         assertEquals(ldpVc, vpFormatsSupported.getLdpVc(), "The LdpVp object should match the one set in the constructor.");
@@ -65,7 +65,7 @@ public class VpFormatsTest {
 
         SdJwt sdJwt = new SdJwt(algs, proofTypes);
 
-        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null, sdJwt);
+        VpFormatsSupported vpFormatsSupported = new VpFormatsSupported(null, sdJwt, null);
 
         assertNotNull(vpFormatsSupported.getDcSdJwt(), "The SdJwt object should not be null.");
         assertEquals(sdJwt, vpFormatsSupported.getDcSdJwt(), "The SdJwt object should match the one set in the constructor.");

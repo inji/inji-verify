@@ -1,12 +1,13 @@
 # VC Format: ISO mdoc / mDL (`mso_mdoc`)
 
-Inji Verify supports ISO/IEC 18013-5 mobile documents (mdocs), including the mobile driving licence (mDL), on the **scan and upload** path.
+Inji Verify supports ISO/IEC 18013-5 mobile documents (mdocs), including the mobile driving licence (mDL), on the **scan and upload** path. A relying party can also **request** an mdoc from a wallet over **OpenID4VP 1.0**.
 
 | Format identifier | Specification | Status |
 |---|---|---|
 | `mso_mdoc` | [ISO/IEC 18013-5](https://www.iso.org/standard/69084.html) | Supported for scan, upload, and `POST /v2/vc-verification` |
+| `mso_mdoc` | [OpenID4VP 1.0 Appendix B.2](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B.2) | Request creation supported (DCQL query, request rules, `vp_formats_supported`). See [OpenID4VP Request](#openid4vp-request) |
 
-> **Out of scope:** OpenID4VP presentation of `mso_mdoc` is not supported in this release. Do not request this format in a DCQL query.
+> **Not supported yet:** receiving and verifying the wallet's `DeviceResponse`. A submitted `mso_mdoc` `vp_token` is refused. mdoc over the Digital Credentials API (`dc_api` / `dc_api.jwt`) is out of scope.
 
 ---
 
@@ -18,7 +19,8 @@ Inji Verify supports ISO/IEC 18013-5 mobile documents (mdocs), including the mob
 4. [VC Verification API](#vc-verification-api)
 5. [Integration with Scan and Upload](#integration-with-scan-and-upload)
 6. [UI Decoding](#ui-decoding)
-7. [Limitations](#limitations)
+7. [OpenID4VP Request](#openid4vp-request)
+8. [Limitations](#limitations)
 
 ---
 
@@ -138,12 +140,71 @@ The UI decodes the credential into a namespace-grouped claim map matching the ba
 
 ---
 
+## OpenID4VP Request
+
+A relying party asks a wallet for an mdoc with the same API and DCQL query as for `ldp_vc` and SD-JWT (OpenID4VP 1.0 Section 6 and Appendix B.2).
+
+```json
+POST /v2/vp-session-request
+{
+  "clientId": "x509_san_dns:verify.example.com",
+  "responseMode": "direct_post.jwt",
+  "dcqlQuery": {
+    "credentials": [{
+      "id": "mdl",
+      "format": "mso_mdoc",
+      "meta": { "doctype_value": "org.iso.18013.5.1.mDL" },
+      "claims": [
+        { "path": ["org.iso.18013.5.1", "family_name"] },
+        { "path": ["org.iso.18013.5.1", "age_over_18"], "values": [true] }
+      ]
+    }]
+  }
+}
+```
+
+### DCQL query
+
+| Rule | Refusal (`errorCode`, message) |
+|---|---|
+| `meta.doctype_value` is required and non-blank | `dcql_query_meta_doctype_required`, *Document type is required...* |
+| `meta.vct_values` / `meta.type_values` are not allowed with `mso_mdoc`, and `doctype_value` is not allowed with any other format | `dcql_query_meta_not_matching_format` |
+| Each `claims[].path` is exactly `[namespace, element]`: two non-blank strings, no wildcard (`null`) and no index | `dcql_query_claim_path_invalid`, *Invalid claim path: {path}...* |
+
+`values`, `claim_sets`, `credential_sets` and `multiple` work as for the other formats, and an `mso_mdoc` query can be combined with `ldp_vc` and SD-JWT queries.
+
+### Request rules
+
+These apply when any credential in the query is `mso_mdoc`. Each is checked when the request is created, and nothing is sent to the wallet on failure.
+
+| Rule | Refusal (`errorCode`, message) |
+|---|---|
+| `responseMode` must be `direct_post.jwt`. `direct_post`, `dc_api` or no response mode is refused | `invalid_request`, *This credential format requires an encrypted response...* |
+| `clientId` must be `x509_san_dns` or `decentralized_identifier` (the existing `direct_post.jwt` rule) | `invalid_request`, *Response mode direct_post.jwt is not supported with client identifier prefix ...* |
+| `require_cryptographic_holder_binding: false` is refused: an ISO 18013-5 `DeviceResponse` always carries the holder proof (`deviceSigned`) | `invalid_request`, *This credential format requires holder binding...* |
+
+The service sets `intent_to_retain: true` on every `mso_mdoc` claim, because Inji Verify stores the submission. A value sent by the caller is ignored, and the field is never sent for other formats.
+
+### Request sent to the wallet
+
+The client is signed, so the request is always delivered by `request_uri`, for QR code, link, redirect and server-to-server requests. The signed Request Object carries the query with `doctype_value`, the claim paths and `intent_to_retain`. Its `client_metadata.vp_formats_supported` advertises:
+
+```json
+"mso_mdoc": { "issuerauth_alg_values": [-7], "deviceauth_alg_values": [-7] }
+```
+
+`-7` is COSE ES256, the only mdoc algorithm the verification library supports. `deviceMac` is not supported.
+
+The `client_id`, `nonce`, `response_uri` and response-encryption key are recorded with the request, so the holder proof of a response can later be checked against them. Receiving and verifying an mdoc `DeviceResponse`, including its holder proof, is not supported yet.
+
+---
+
 ## Limitations
 
 | Topic | Behaviour |
 |---|---|
 | Signature algorithm | ES256 only (from the COSE `alg` header); other algorithms are not tested or supported |
-| OpenID4VP | Not supported for `mso_mdoc` |
+| OpenID4VP | Request creation only, with `direct_post.jwt`. A submitted `mso_mdoc` `vp_token` is refused. `dc_api` / `dc_api.jwt` are not supported |
 | Issuer trust | Not enforced; certificate-chain validation is out of scope until IACA trust-anchor support ships. Even an mdoc signed by a self-signed certificate can show as verified. |
 | Multi-document submissions | Only `documents[0]` is verified and used for displayed claims, matching the library; all remaining documents are ignored. |
 | Inji Certify mDLs | Current Certify mDLs lack the ISO mandatory mDL elements ([inji-certify#1123](https://github.com/inji/inji-certify/issues/1123)), so they fail with `ERR_INVALID_MDL_ELEMENT` even with the strict profile off |

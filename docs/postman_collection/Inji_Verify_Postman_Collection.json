@@ -16022,6 +16022,587 @@
                   ]
                 }
               ]
+            },
+            {
+              "name": "14. mso_mdoc (ISO mdoc / mDL) - request creation only",
+              "description": "OpenID4VP requests for an ISO mdoc (mso_mdoc), e.g. an mDL. Request creation only: the signed request object carries doctype_value, the [namespace, element identifier] claim paths and intent_to_retain, and client_metadata.vp_formats_supported.mso_mdoc. Submission and result requests are added with #2272.",
+              "item": [
+                {
+                  "name": "14.1. mso_mdoc - vp-request with a decentralized_identifier client",
+                  "item": [
+                    {
+                      "name": "vp request using dcql",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "get jwt vp request from request_uri",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request/{{14_1_requestId}}",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request",
+                            "{{14_1_requestId}}"
+                          ]
+                        }
+                      },
+                      "response": []
+                    }
+                  ]
+                },
+                {
+                  "name": "14.2. mso_mdoc - vp-session-request with an x509_san_dns client",
+                  "description": "Needs the x509_san_dns setup used by openid4vp > direct_post > 1.4.",
+                  "item": [
+                    {
+                      "name": "vp session request using dcql",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"x509_san_dns:test.example.com\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-session-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-session-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "get jwt vp request from request_uri (x5c header)",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request/{{14_2_requestId}}",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request",
+                            "{{14_2_requestId}}"
+                          ]
+                        }
+                      },
+                      "response": []
+                    }
+                  ]
+                },
+                {
+                  "name": "14.3. mso_mdoc combined with dc+sd-jwt and ldp_vc",
+                  "description": "intent_to_retain is set to true on every mso_mdoc claim and removed from the dc+sd-jwt claim.",
+                  "item": [
+                    {
+                      "name": "vp request using dcql",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"pid\",\r\n                \"format\": \"dc+sd-jwt\",\r\n                \"meta\": {\r\n                    \"vct_values\": [\r\n                        \"urn:eudi:pid:1\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"given_name\",\r\n                        \"path\": [\r\n                            \"given_name\"\r\n                        ],\r\n                        \"intent_to_retain\": true\r\n                    }\r\n                ]\r\n            },\r\n            {\r\n                \"id\": \"mosip_verifiable_credential_id\",\r\n                \"format\": \"ldp_vc\",\r\n                \"meta\": {\r\n                    \"type_values\": [\r\n                        [\r\n                            \"https://www.w3.org/2018/credentials#VerifiableCredential\",\r\n                            \"https://example.org/credentials#MOSIPVerifiableCredential\"\r\n                        ]\r\n                    ]\r\n                }\r\n            }\r\n        ],\r\n        \"credential_sets\": [\r\n            {\r\n                \"options\": [\r\n                    [\r\n                        \"mdl\"\r\n                    ],\r\n                    [\r\n                        \"pid\",\r\n                        \"mosip_verifiable_credential_id\"\r\n                    ]\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "get jwt vp request from request_uri",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request/{{14_3_requestId}}",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request",
+                            "{{14_3_requestId}}"
+                          ]
+                        }
+                      },
+                      "response": []
+                    }
+                  ]
+                },
+                {
+                  "name": "14.4. mso_mdoc - refused requests",
+                  "description": "Each request is refused at creation with 400; nothing is stored or sent to a wallet.",
+                  "item": [
+                    {
+                      "name": "response_mode direct_post - encrypted response required",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "response_mode dc_api - encrypted response required",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"dc_api\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "no response_mode (defaults to direct_post) - encrypted response required",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "unsigned (pre_registered) client_id - signed request required",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"injiverify.dev-int-inji.mosip.net\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "require_cryptographic_holder_binding false - holder binding required",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"require_cryptographic_holder_binding\": false,\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "doctype_value missing",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {},\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "doctype_value blank",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \" \"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "vct_values sent with mso_mdoc - meta does not match the format",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\",\r\n                    \"vct_values\": [\r\n                        \"urn:eudi:pid:1\"\r\n                    ]\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"id\": \"family_name\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"family_name\"\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"id\": \"birth_date\",\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"birth_date\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "claim path one element - invalid mso_mdoc claim path",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "claim path three elements - invalid mso_mdoc claim path",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            \"driving_privileges\",\r\n                            \"vehicle_category_code\"\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "claim path null (wildcard) - invalid mso_mdoc claim path",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            null\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    },
+                    {
+                      "name": "claim path array index - invalid mso_mdoc claim path",
+                      "request": {
+                        "auth": {
+                          "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\r\n    \"clientId\": \"decentralized_identifier:did:web:injiverify.dev-int-inji.mosip.net:v1:verify\",\r\n    \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\",\r\n    \"responseCodeValidationRequired\": false,\r\n    \"responseMode\": \"direct_post.jwt\",\r\n    \"dcqlQuery\": {\r\n        \"credentials\": [\r\n            {\r\n                \"id\": \"mdl\",\r\n                \"format\": \"mso_mdoc\",\r\n                \"meta\": {\r\n                    \"doctype_value\": \"org.iso.18013.5.1.mDL\"\r\n                },\r\n                \"claims\": [\r\n                    {\r\n                        \"path\": [\r\n                            \"org.iso.18013.5.1\",\r\n                            0\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        ]\r\n    }\r\n}",
+                          "options": {
+                            "raw": {
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{base_url}}/v1/verify/v2/vp-request",
+                          "host": [
+                            "{{base_url}}"
+                          ],
+                          "path": [
+                            "v1",
+                            "verify",
+                            "v2",
+                            "vp-request"
+                          ]
+                        }
+                      },
+                      "response": []
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "description": "OpenID4VP 1.0 response_mode direct_post.jwt (encrypted Wallet response, Section 8.3). Mirrors openid4vp > direct_post scenarios 1.x-5.x as 7.x-11.x (same request names), request side only. The DCQL query matching scenarios (direct_post 6.x) are not repeated, because they do not depend on the response mode. For each request: a per-request EC P-256 (ECDH-ES) public key is sent in client_metadata.jwks of the signed request object, together with encrypted_response_enc_values_supported. Scenarios whose direct_post twin uses a pre_registered client_id use the decentralized_identifier client_id here, because direct_post.jwt needs a signed request.\n\nPrerequisite: the server must have a wrapping key. Deployed environments: the inji-verify-response-encryption secret, mounted by the chart (see deploy/inji-verify-service/README.md); never set inji.verify.response-encryption.wrapping-key or INJI_VERIFY_RESPONSE_ENCRYPTION_WRAPPING_KEY there, or the service does not start. docker-compose generates one. Standalone local profile: inji.verify.response-encryption.wrapping-key. Without a key (possible only in the local profile), direct_post.jwt requests fail with 500 RESPONSE_ENCRYPTION_NOT_CONFIGURED. Folder 7.4 also needs the x509_san_dns setup used by openid4vp > direct_post > 1.4.\n\n**Shared scripts.** The vp-request / request_uri / negative-response checks and the JWE builder are folder-level scripts (this folder's Pre-request and Post-response/Tests tabs). Which request uses which check is listed in the ROUTES table at the top of each script.\n\n**vp tokens.** `<section>_vpToken` (e.g. `7_1_vpToken`) stay in the collection variables, as before.",
@@ -16361,7 +16942,25 @@
                   "  \"13.6.2|get jwt vp request from request_uri\": {\"role\": \"B\", \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\"},",
                   "  \"13.6.2|vp submission (JWE-wrapped failing vp_token) - rejected at submission\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"invalid_request\", \"message\": \"vp_token credential format does not match the format declared in the DCQL query\", \"requireJson\": true, \"echoVars\": [\"jwe\"], \"echoLiterals\": []}},",
                   "  \"13.6.2|vp results\": {\"role\": \"C\", \"expect\": {\"status\": 404, \"code\": \"VP_TOKEN_CREDENTIAL_FORMAT_MISMATCH\", \"message\": \"vp_token credential format does not match the format declared in the DCQL query\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
-                  "  \"13.6.2|vp results v2\": {\"role\": \"C\", \"expect\": {\"status\": 404, \"code\": \"VP_TOKEN_CREDENTIAL_FORMAT_MISMATCH\", \"message\": \"vp_token credential format does not match the format declared in the DCQL query\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}}",
+                  "  \"13.6.2|vp results v2\": {\"role\": \"C\", \"expect\": {\"status\": 404, \"code\": \"VP_TOKEN_CREDENTIAL_FORMAT_MISMATCH\", \"message\": \"vp_token credential format does not match the format declared in the DCQL query\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.1|vp request using dcql\": {\"role\": \"A\"},",
+                  "  \"14.1|get jwt vp request from request_uri\": {\"role\": \"B\", \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\", \"mdoc\": true},",
+                  "  \"14.2|vp session request using dcql\": {\"role\": \"A\", \"cookie\": true},",
+                  "  \"14.2|get jwt vp request from request_uri (x5c header)\": {\"role\": \"B\", \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\", \"clientId\": \"x509_san_dns:test.example.com\", \"signing\": \"x5c\", \"mdoc\": true},",
+                  "  \"14.3|vp request using dcql\": {\"role\": \"A\"},",
+                  "  \"14.3|get jwt vp request from request_uri\": {\"role\": \"B\", \"nonce\": \"yMRlSK2ZT31GdWbedhk4hA\", \"mdoc\": true},",
+                  "  \"14.4|response_mode direct_post - encrypted response required\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"invalid_request\", \"message\": \"requires an encrypted response\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|response_mode dc_api - encrypted response required\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"invalid_request\", \"message\": \"requires an encrypted response\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|no response_mode (defaults to direct_post) - encrypted response required\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"invalid_request\", \"message\": \"requires an encrypted response\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|unsigned (pre_registered) client_id - signed request required\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"invalid_request\", \"message\": \"Response mode direct_post.jwt is not supported with client identifier prefix pre_registered\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|require_cryptographic_holder_binding false - holder binding required\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"invalid_request\", \"message\": \"requires holder binding\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|doctype_value missing\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"dcql_query_meta_doctype_required\", \"message\": \"meta.doctype_value must be a non-blank string\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|doctype_value blank\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"dcql_query_meta_doctype_required\", \"message\": \"meta.doctype_value must be a non-blank string\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|vct_values sent with mso_mdoc - meta does not match the format\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"dcql_query_meta_not_matching_format\", \"message\": \"DCQL meta fields must match the specified credential format\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|claim path one element - invalid mso_mdoc claim path\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"dcql_query_claim_path_invalid\", \"message\": \"An mso_mdoc claim path must be exactly [namespace, element identifier]\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|claim path three elements - invalid mso_mdoc claim path\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"dcql_query_claim_path_invalid\", \"message\": \"An mso_mdoc claim path must be exactly [namespace, element identifier]\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|claim path null (wildcard) - invalid mso_mdoc claim path\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"dcql_query_claim_path_invalid\", \"message\": \"An mso_mdoc claim path must be exactly [namespace, element identifier]\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}},",
+                  "  \"14.4|claim path array index - invalid mso_mdoc claim path\": {\"role\": \"C\", \"expect\": {\"status\": 400, \"code\": \"dcql_query_claim_path_invalid\", \"message\": \"An mso_mdoc claim path must be exactly [namespace, element identifier]\", \"requireJson\": true, \"echoVars\": [], \"echoLiterals\": []}}",
                   "};",
                   "",
                   "// ---- which route applies to the request that has just been answered ----",
@@ -16596,6 +17195,26 @@
                   "        pm.expect(enc).to.be.an(\"array\").that.is.not.empty;",
                   "        enc.forEach(function (value) { pm.expect([\"A128GCM\", \"A256GCM\"]).to.include(value); });",
                   "    });",
+                  "",
+                  "    // Optional: an mso_mdoc request carries doctype_value and intent_to_retain, and advertises vp_formats_supported.mso_mdoc.",
+                  "    if (route.mdoc) {",
+                  "        pm.test(\"mso_mdoc query carries doctype_value and intent_to_retain\", function () {",
+                  "            const credentials = (payload.dcql_query && payload.dcql_query.credentials) || [];",
+                  "            const mdocs = credentials.filter(function (c) { return c.format === \"mso_mdoc\"; });",
+                  "            pm.expect(mdocs).to.not.be.empty;",
+                  "            mdocs.forEach(function (c) {",
+                  "                pm.expect(c.meta.doctype_value).to.eql(\"org.iso.18013.5.1.mDL\");",
+                  "                (c.claims || []).forEach(function (claim) { pm.expect(claim.intent_to_retain).to.eql(true); });",
+                  "            });",
+                  "            credentials.filter(function (c) { return c.format !== \"mso_mdoc\"; }).forEach(function (c) {",
+                  "                (c.claims || []).forEach(function (claim) { pm.expect(claim).to.not.have.property(\"intent_to_retain\"); });",
+                  "            });",
+                  "        });",
+                  "",
+                  "        pm.test(\"vp_formats_supported advertises mso_mdoc (ES256)\", function () {",
+                  "            pm.expect(clientMetadata.vp_formats_supported.mso_mdoc).to.eql({ issuerauth_alg_values: [-7], deviceauth_alg_values: [-7] });",
+                  "        });",
+                  "    }",
                   "",
                   "    // Optional: remember this fetch's public key so a later fetch of the same request can be compared with it.",
                   "    if (route.saveKeyAs) {",
@@ -17835,6 +18454,54 @@
     },
     {
       "key": "7_1_jwe",
+      "value": ""
+    },
+    {
+      "key": "14_1_requestId",
+      "value": ""
+    },
+    {
+      "key": "14_1_transactionId",
+      "value": ""
+    },
+    {
+      "key": "14_1_kid",
+      "value": ""
+    },
+    {
+      "key": "14_1_verifierPublicKey",
+      "value": ""
+    },
+    {
+      "key": "14_2_requestId",
+      "value": ""
+    },
+    {
+      "key": "14_2_transactionId",
+      "value": ""
+    },
+    {
+      "key": "14_2_kid",
+      "value": ""
+    },
+    {
+      "key": "14_2_verifierPublicKey",
+      "value": ""
+    },
+    {
+      "key": "14_3_requestId",
+      "value": ""
+    },
+    {
+      "key": "14_3_transactionId",
+      "value": ""
+    },
+    {
+      "key": "14_3_kid",
+      "value": ""
+    },
+    {
+      "key": "14_3_verifierPublicKey",
       "value": ""
     }
   ]

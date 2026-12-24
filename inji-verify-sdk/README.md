@@ -727,6 +727,34 @@ dcqlQuery={{
 }}
 ```
 
+**Request an ISO mdoc / mDL (`mso_mdoc`):**
+
+```javascript
+<OpenID4VPVerification
+  clientId="x509_san_dns:verify.example.com"   // or decentralized_identifier:…
+  responseMode="direct_post.jwt"                // required for mso_mdoc
+  dcqlQuery={{
+    credentials: [{
+      id: "mdl",
+      format: "mso_mdoc",
+      meta: { doctype_value: "org.iso.18013.5.1.mDL" },
+      claims: [
+        { path: ["org.iso.18013.5.1", "family_name"] },
+        { path: ["org.iso.18013.5.1", "age_over_18"], values: [true] }
+      ]
+    }]
+  }}
+  // ...other props
+/>
+```
+
+For `mso_mdoc`:
+- `meta.doctype_value` is required, and `vct_values` / `type_values` are not allowed.
+- Each claim `path` is exactly `[namespace, element]`.
+- `responseMode` must be `direct_post.jwt`, with a signed `clientId` (`x509_san_dns` or `decentralized_identifier`). `direct_post` and `dc_api` are rejected.
+- `require_cryptographic_holder_binding: false` is rejected: an mdoc presentation always carries the holder proof.
+- The verifier service sets `intent_to_retain: true` on every mdoc claim.
+
 **Request multiple credential types (OR logic via credential_sets):**
 
 ```javascript
